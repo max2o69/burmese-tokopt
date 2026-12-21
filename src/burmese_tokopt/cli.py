@@ -14,6 +14,11 @@ from rich.table import Table
 
 from burmese_tokopt import __version__
 from burmese_tokopt.alias import compress_aliases, decode_aliases
+from burmese_tokopt.eval_challenge import (
+    default_challenge_path,
+    evaluate_challenge_set,
+    load_challenge_set,
+)
 from burmese_tokopt.normalize import (
     LosslessMode,
     NormalizeConfig,
@@ -570,6 +575,66 @@ def demo(
             "[dim]Tip: Pass --translator m2m100 (after `uv sync --extra translate`, or run "
             "notebooks/win2_colab_demo.ipynb on free Colab) to include live Selective Hybrid & Full MT Pivot.[/dim]"
         )
+
+
+@app.command("eval-challenge")
+def eval_challenge(
+    dataset: Annotated[
+        Path | None, typer.Option("--dataset", "-d", help="Path to minimal-pair JSONL file.")
+    ] = None,
+    target: Annotated[
+        str, typer.Option("--target", "-t", help="Target tokenizer (e.g. o200k_base, cl100k_base).")
+    ] = "o200k_base",
+    translator: Annotated[
+        str, typer.Option("--translator", help="Optional MT backend: none, nllb, m2m100.")
+    ] = "none",
+    device: Annotated[
+        str | None, typer.Option("--device", help="Force device for MT backend (cpu or cuda).")
+    ] = None,
+    show_failures: Annotated[
+        int, typer.Option("--show-failures", help="Max failure examples to display.")
+    ] = 10,
+) -> None:
+    """Audit all strategies on the 40-item Burmese Minimal-Pair Challenge Set."""
+    path = dataset or default_challenge_path()
+    items = load_challenge_set(path)
+    mt_backend = _load_optional_translator(translator, device)
+    report = evaluate_challenge_set(items, tokenizer=target, translator=mt_backend)
+
+    table = Table(
+        title=f"Burmese Minimal-Pair Challenge Audit ({report.item_count} items | {report.tokenizer} | mt={report.translator})"
+    )
+    table.add_column("Strategy", style="cyan", no_wrap=True)
+    table.add_column("Orig Tok", justify="right")
+    table.add_column("Comp Tok", justify="right", style="bold")
+    table.add_column("Savings", justify="right", style="bold green")
+    table.add_column("Entity Survival", justify="right", style="yellow")
+    table.add_column("Polarity", justify="center")
+    table.add_column("Shan/Mon Guard", justify="center")
+
+    for st in report.strategies:
+        pol_s = f"{st.polarity_passed}/{st.polarity_total}" if st.polarity_total else "-"
+        cs_s = f"{st.cousin_script_intact}/{st.cousin_script_total}" if st.cousin_script_total else "-"
+        table.add_row(
+            st.strategy,
+            str(st.total_original_tokens),
+            str(st.total_compressed_tokens),
+            f"{-st.savings_pct:+.1f}%",
+            f"{st.preserved_hits}/{st.preserved_total} ({st.entity_survival_pct:.1f}%)",
+            pol_s,
+            cs_s,
+        )
+    console.print(table)
+
+    if report.failures and show_failures > 0:
+        console.print(
+            f"\n[bold yellow]Sample Detected Failures ({min(show_failures, len(report.failures))} of {len(report.failures)}):[/bold yellow]"
+        )
+        for fail in report.failures[:show_failures]:
+            console.print(
+                f"  - [{fail.strategy}] [cyan]{fail.item_id}[/cyan] ({fail.category}): "
+                f"[red]{fail.reason}[/red]\n    out: {fail.output}"
+            )
 
 
 if __name__ == "__main__":

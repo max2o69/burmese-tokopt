@@ -17,6 +17,9 @@ from burmese_tokopt.translators import TranslatorBackend
 
 _MY_SENTENCE_SPLIT_RE = re.compile(r"(?<=။)\s*")
 _HAS_BURMESE_RE = re.compile(r"[\u1000-\u103F\u104C-\u104F]")
+# Clean Unicode Shan/Mon/Karen/Palaung/Extended Myanmar codepoints (never occur in standard
+# Unicode Burmese, so Burmese-specific MT should leave such sentences untouched).
+_NON_BURMESE_MYANMAR_SCRIPT_RE = re.compile(r"[\u1050-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]")
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,12 +182,15 @@ def selective_translate(
                 )
 
             masked, placeholders = _mask_sentence(sent, spans)
-            # Only invoke MT if untranslated Burmese prose remains outside protected spans
+            # Only invoke Burmese->English MT if untranslated Burmese prose remains AND
+            # the sentence does not contain non-Burmese Myanmar-script languages (Shan/Mon/Karen).
             residual = masked
             for ph, _orig in placeholders:
                 residual = residual.replace(ph, "")
-            needs_mt = bool(_HAS_BURMESE_RE.search(residual)) or (
-                not keep_untranslated_non_burmese and bool(sent.strip())
+            is_cousin_script = bool(_NON_BURMESE_MYANMAR_SCRIPT_RE.search(sent))
+            needs_mt = (not is_cousin_script) and (
+                bool(_HAS_BURMESE_RE.search(residual))
+                or (not keep_untranslated_non_burmese and bool(sent.strip()))
             )
 
             rec_idx = len(sentence_records)
