@@ -173,6 +173,20 @@ def route_compression(
             )
         )
 
+        # Layer exact-reversible repeated-span aliasing on top of protected Burmese entities
+        sel_alias = compress_aliases(sel_res.text, tokenizer=backend)
+        candidates.append(
+            _make_report(
+                "selective_alias",
+                LosslessMode.SEMANTIC,
+                sem_eligible,
+                sel_alias.text,
+                f"selective + {len(sel_alias.entries)} entity aliases"
+                if sel_alias.applied
+                else "no extra alias gain",
+            )
+        )
+
         # Full MT pivot baseline (protects nothing; eligible only if allow_full_mt=True)
         full_cfg = SpanProtectConfig(
             protect_quotes=False,

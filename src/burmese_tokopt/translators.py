@@ -57,6 +57,8 @@ class M2M100Translator:
         dtype = torch.float16 if self._device.startswith("cuda") else torch.float32
         self._tokenizer = M2M100Tokenizer.from_pretrained(model_id)
         self._model = M2M100ForConditionalGeneration.from_pretrained(model_id, torch_dtype=dtype)
+        if getattr(self._model, "generation_config", None) is not None:
+            self._model.generation_config.max_length = None
         self._model.to(self._device)
         self._model.eval()
 
@@ -136,6 +138,8 @@ class NLLBTranslator:
         dtype = torch.float16 if self._device.startswith("cuda") else torch.float32
         self._tokenizer = AutoTokenizer.from_pretrained(model_id)
         self._model = AutoModelForSeq2SeqLM.from_pretrained(model_id, torch_dtype=dtype)
+        if getattr(self._model, "generation_config", None) is not None:
+            self._model.generation_config.max_length = None
         self._model.to(self._device)
         self._model.eval()
 

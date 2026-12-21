@@ -195,6 +195,21 @@ def test_router_non_expansion_fallback_when_mt_bloats() -> None:
     assert res.winner.strategy in ("original", "canonical_hygiene", "exact_alias", "canonical_alias")
 
 
+def test_router_selective_alias_compresses_repeated_protected_entities() -> None:
+    res = route_compression(
+        REPEATED_ENTITY_REPORT,
+        mode=LosslessMode.SEMANTIC,
+        tokenizer="o200k_base",
+        translator=_FakeCompactTranslator(),
+        allow_full_mt=False,
+    )
+    by_name = {c.strategy: c for c in res.candidates}
+    assert "selective_alias" in by_name
+    assert by_name["selective_alias"].tokens < by_name["selective_hybrid"].tokens
+    assert res.winner.strategy == "selective_alias"
+    assert res.winner.tokens < res.original_tokens
+
+
 def test_custom_protected_terms() -> None:
     text = "ကွန်ပျူတာစနစ်အသစ်ကို စမ်းသပ်နေပါသည်။"
     spans = detect_protected_spans(text, SpanProtectConfig(custom_terms=("ကွန်ပျူတာစနစ်",)))
