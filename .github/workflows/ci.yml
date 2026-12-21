@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+      - name: Sync dependencies (Python 3.12)
+        run: uv sync --python 3.12 --extra dev
+      - name: Run ruff lint
+        run: uv run ruff check src tests
+      - name: Run pytest
+        run: uv run pytest -v

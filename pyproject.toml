@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "burmese-tokopt"
+version = "0.1.0"
+description = "Open-source Burmese token-efficiency toolkit and cross-frontier benchmark for LLMs"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10,<3.14"
+authors = [
+    { name = "burmese-tokopt contributors" }
+]
+keywords = ["burmese", "myanmar", "llm", "tokenizer", "prompt-compression", "nlp"]
+dependencies = [
+    "tiktoken>=0.8.0",
+    "rich>=13.9.0",
+    "typer>=0.15.0",
+    "myanmartools>=1.2.1",
+    "paraencoder>=0.2.1",
+]
+
+[project.optional-dependencies]
+hf = [
+    "transformers>=4.48.0",
+    "tokenizers>=0.21.0",
+    "huggingface-hub>=0.27.0",
+]
+translate = [
+    "transformers>=4.48.0",
+    "tokenizers>=0.21.0",
+    "sentencepiece>=0.2.0",
+    "torch>=2.5.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/max2o69/burmese-tokopt"
+Repository = "https://github.com/max2o69/burmese-tokopt"
+Issues = "https://github.com/max2o69/burmese-tokopt/issues"
+
+[project.scripts]
+burmese-tokopt = "burmese_tokopt.cli:app"
+btok = "burmese_tokopt.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/burmese_tokopt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

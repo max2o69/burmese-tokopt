@@ -1,0 +1,61 @@
+"""burmese-tokopt: Burmese token-efficiency toolkit & cross-frontier benchmark for LLMs."""
+
+from burmese_tokopt.alias import AliasResult, compress_aliases, decode_aliases
+from burmese_tokopt.normalize import (
+    LosslessMode,
+    NormalizeConfig,
+    NormalizeResult,
+    detect_zawgyi_probability,
+    normalize_text,
+)
+from burmese_tokopt.romanize import romanize_burmese
+from burmese_tokopt.router import CandidateReport, RouterResult, route_compression
+from burmese_tokopt.selective import SelectiveResult, selective_translate
+from burmese_tokopt.spans import ProtectedSpan, SpanProtectConfig, detect_protected_spans
+from burmese_tokopt.sylbreak import SyllableSpan, count_burmese_syllables, segment_syllables
+from burmese_tokopt.tokenizers import (
+    TokenizerBackend,
+    TokenStats,
+    get_tokenizer,
+    inspect_text,
+)
+from burmese_tokopt.translators import (
+    M2M100Translator,
+    NLLBTranslator,
+    TranslatorBackend,
+    get_translator,
+)
+
+__version__ = "0.2.0"
+
+__all__ = [
+    "AliasResult",
+    "CandidateReport",
+    "LosslessMode",
+    "M2M100Translator",
+    "NLLBTranslator",
+    "NormalizeConfig",
+    "NormalizeResult",
+    "ProtectedSpan",
+    "RouterResult",
+    "SelectiveResult",
+    "SpanProtectConfig",
+    "SyllableSpan",
+    "TokenStats",
+    "TokenizerBackend",
+    "TranslatorBackend",
+    "__version__",
+    "compress_aliases",
+    "count_burmese_syllables",
+    "decode_aliases",
+    "detect_protected_spans",
+    "detect_zawgyi_probability",
+    "get_tokenizer",
+    "get_translator",
+    "inspect_text",
+    "normalize_text",
+    "romanize_burmese",
+    "route_compression",
+    "segment_syllables",
+    "selective_translate",
+]

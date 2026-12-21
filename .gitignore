@@ -1,0 +1,26 @@
+# Python & uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.local
+
+# Data & experiment outputs
+data/raw/
+results/*.jsonl
+!results/.gitkeep
+*.parquet
+*.arrow
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

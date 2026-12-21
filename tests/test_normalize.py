@@ -1,0 +1,73 @@
+"""Tests for conservative Burmese normalization and losslessness contracts."""
+
+from burmese_tokopt.normalize import (
+    LosslessMode,
+    NormalizeConfig,
+    detect_zawgyi_probability,
+    has_cousin_script_chars,
+    normalize_text,
+)
+from burmese_tokopt.samples import MESSY_ZAWGYI_SAMPLE
+
+
+def test_exact_mode_never_mutates_text() -> None:
+    res = normalize_text(MESSY_ZAWGYI_SAMPLE, NormalizeConfig(mode=LosslessMode.EXACT))
+    assert res.text == MESSY_ZAWGYI_SAMPLE
+    assert res.changed is False
+    assert res.actions == ()
+
+
+def test_canonical_mode_preserves_valid_unicode() -> None:
+    clean = "မင်္ဂလာပါ မြန်မာနိုင်ငံ။ ရန်ကုန်မြို့မှ မန္တလေးမြို့သို့။"
+    res = normalize_text(clean, NormalizeConfig(mode=LosslessMode.CANONICAL))
+    assert res.text == clean
+    assert res.changed is False
+    assert res.zawgyi_converted is False
+    assert res.zawgyi_probability < 0.05
+
+
+def test_canonical_mode_converts_high_confidence_zawgyi_and_hygiene() -> None:
+    zg = "မဂၤလာပါ\u200b ျမန္မာႏိုင္ငံ  ၂၀၂၆"
+    assert detect_zawgyi_probability(zg) > 0.95
+    res = normalize_text(zg, NormalizeConfig(mode=LosslessMode.CANONICAL))
+    assert res.zawgyi_converted is True
+    assert res.text == "မင်္ဂလာပါ မြန်မာနိုင်ငံ 2026"
+    assert "strip_invisible" in res.actions
+    assert "burmese_digits_to_ascii" in res.actions
+    assert "collapse_spaces" in res.actions
+
+
+def test_canonical_mode_fixes_utn11_visual_order_pairs() -> None:
+    # Asat before dot-below (\u103A\u1037 -> NFC \u1037\u103A) and anusvara before lower u (\u1036\u102F -> \u102F\u1036)
+    non_canonical = "ကြောင\u103a\u1037 သ\u1036\u102fး"
+    res = normalize_text(non_canonical, NormalizeConfig(mode=LosslessMode.CANONICAL))
+    assert res.text == "ကြောင\u1037\u103a သ\u102f\u1036း"
+    assert "fix_utn11_mark_pairs" in res.actions
+
+
+def test_canonical_mode_respects_keep_digits() -> None:
+    text = "၂၀၂၆ ခုနှစ်"
+    res = normalize_text(text, NormalizeConfig(mode=LosslessMode.CANONICAL, normalize_digits=False))
+    assert res.text == text
+
+
+def test_cousin_script_guard_protects_shan_and_mon_text() -> None:
+    # Shan text is protected statistically by ZawgyiDetector (p << 0.95)
+    shan = "မႂ်ႇသုင်ၶႃႈ ၵိၼ်ၶဝ်ႈယဝ်ႉႁႃႉ ယူႇလီယူႇႁႃႉ"
+    res_shan = normalize_text(shan, NormalizeConfig(mode=LosslessMode.CANONICAL))
+    assert res_shan.zawgyi_probability < 0.05
+    assert res_shan.zawgyi_converted is False
+    assert res_shan.text == shan
+
+    # Non-Zawgyi cousin-script codepoints (Mon U+105B..105D / Shan digits U+1090..1099) trigger guard
+    mon = "မ္ၚဵုရအဴ ၜၝ ႐႑႒"
+    assert has_cousin_script_chars(mon) is True
+    res_mon = normalize_text(mon, NormalizeConfig(mode=LosslessMode.CANONICAL))
+    assert res_mon.has_cousin_script_chars is True
+    assert res_mon.zawgyi_converted is False
+
+
+def test_short_string_guard_avoids_blind_zawgyi_conversion() -> None:
+    short_zg = "မ်း"  # fewer than 8 Myanmar codepoints
+    res = normalize_text(short_zg, NormalizeConfig(mode=LosslessMode.CANONICAL))
+    assert res.zawgyi_converted is False
