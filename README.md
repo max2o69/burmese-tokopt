@@ -25,9 +25,24 @@ Burmese (Myanmar) text pays a **2.4× to 11.6× token tax** across modern LLM to
 | **3. Burmese Financial Report** | `cl100k_base` | 1,448 | 955 (-34.0%) | 532 (-63.3%) | **271 (-81.3%)** | 110 (-92.4%) |
 
 ### Why Naive MT Pivot Is Dangerous (Real Observed Failures)
-Even strong local MT models silently corrupt Burmese entities when run unprotected:
-- **`NLLB-200-600M` (`full_mt_pivot`):** turned the Burmese name **`မောင်အောင်` (Maung Aung)** into **"Mnangagwa"** (President of Zimbabwe!), and drifted `"Central Bank of Myanmar"` → `"State Bank of Myanmar"` across paragraphs.
-- **`M2M100-418M` (`full_mt_pivot`):** turned **`မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်` (Central Bank of Myanmar)** into **"The National Bank of the Republic of Lithuania"** and **"National Bank of Latvia"**, and inverted *"technological development rapidly progressed"* into *"has come to an end"*.
+Even strong local MT models silently hallucinate or erase Burmese entities when run unprotected:
+- **`NLLB-200-600M` (`full_mt_pivot`):**
+  - Turned **`ဦးသိန်းဇော်`** into **"Aung San Suu Kyi"** (`neg_01a`), and completely deleted his name in the negative twin (`neg_01b`).
+  - Turned **`မောင်အောင်`** into **"Mnangagwa"** (President of Zimbabwe!) and **`ကိုကျော်ဇင်`** into **"Kwon Jin"**.
+  - Drifted `"Central Bank of Myanmar"` → `"State Bank of Myanmar"` across paragraphs.
+- **`M2M100-418M` (`full_mt_pivot`):** turned **`မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်`** into **"The National Bank of the Republic of Lithuania"** and **"National Bank of Latvia"**, and inverted *"technological development rapidly progressed"* into *"has come to an end"*.
+
+### 40-Item Burmese Minimal-Pair Challenge Audit (`NLLB-200-600M`, Colab CPU)
+Full per-category breakdown in [`results/win3_nllb_challenge.md`](results/win3_nllb_challenge.md):
+
+| Strategy | `o200k` Savings | `cl100k` Savings | Exact Entity Survival | Polarity (Neg/Time) | Shan/Mon Guard |
+| :--- | ---: | ---: | ---: | :---: | :---: |
+| `canonical_alias` | -2.3% | -5.6% | 57/57 (100.0%) | - | 2/2 |
+| `selective_hybrid` | **-42.5%** | **-63.0%** | **54/57 (94.7%)*** | **7/7** | **2/2** |
+| `selective_alias` | **-42.9%** | **-65.0%** | **54/57 (94.7%)*** | **7/7** | **2/2** |
+| `full_mt_pivot` | -61.4% | -87.6% | 6/57 (10.5%) | 7/7 | 2/2 |
+
+*\*The 3 misses (`ကျန်းမာရေးဝန်ကြီးဌာန`, `ကိုကျော်ဇင်`) were immediately fixed in `spans.py` (guarding `က` before combining marks `[\u102B-\u103E]`).*
 
 **Our `selective_alias` output on the 4-paragraph report (`388 → 160` tokens, `-58.8%` on `o200k_base` / `-81.3%` on `cl100k_base`):**
 ```text

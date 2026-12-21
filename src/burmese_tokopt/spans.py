@@ -53,12 +53,15 @@ _DATE_OR_NUM_RE = re.compile(
 # Burmese honorific prefixes anchoring personal names
 _HONORIFICS = r"(?:ဒေါက်တာ|ဗိုလ်ချုပ်|သမ္မတ|ဝန်ကြီး|ဆရာမ|ဆရာ|မောင်|ဦး|ဒေါ်|ကို)"
 
-# Common Burmese postpositions/case markers that terminate a noun phrase cleanly
+# Common Burmese postpositions/case markers that terminate a noun phrase cleanly.
+# Single-consonant case markers like က/မှ/သို့ must NOT match mid-syllable (e.g., ကျော်, ကွန်)
+# where the consonant is followed by a medial/vowel/asat/virama mark [\u102B-\u103E].
 _CASE_MARKERS = (
-    r"သည်|က|ကို|မှ|သို့|တွင်|၏|နှင့်|၌|အား|ဟု|မှာ|ထံ|အတွက်|အပေါ်|အတွင်း|အရ|များ|တို့"
+    r"သည်|ကို(?![\u102B-\u103E])|က(?![\u102B-\u103E])|မှ(?![\u102B-\u103E])|သို့|"
+    r"တွင်|၏|နှင့်|၌|အား|ဟု|မှာ|ထံ|အတွက်|အပေါ်|အတွင်း|အရ|များ|တို့"
 )
 
-# Honorific + 1..20 Myanmar letters/marks, stopping greedily before case markers / whitespace / punct
+# Honorific + 1..20 Myanmar letters/marks, stopping cleanly before case markers / whitespace / punct
 _HONORIFIC_NAME_RE = re.compile(
     rf"(?<![\u1000-\u103F])(?:{_HONORIFICS})(?:(?!{_CASE_MARKERS}){_MY_WORD_CHAR}){{1,20}}"
 )
@@ -68,9 +71,11 @@ _ORG_PLACE_SUFFIXES = (
     r"တိုင်းဒေသကြီး|ပြည်နယ်|တက္ကသိုလ်|ဗဟိုဘဏ်|ဝန်ကြီးဌာန|ကုမ္ပဏီ|ဆေးရုံ|လေဆိပ်|မြို့နယ်|မြို့"
 )
 
-# Prefix tokens that are grammatical words/particles, not part of a preceding entity name
+# Prefix tokens that are grammatical words/particles, not part of a preceding entity name.
+# Guard single-consonant particles (က/မှ/ကို) from stripping onsets with combining marks (e.g. ကျန်း).
 _LEADING_PARTICLE_RE = re.compile(
-    r"^(?:အဆိုပါ|ထို့အပြင်|ထို့နောက်|၎င်း|ဤ|ထို|ယင်း|အတွင်းရှိ|ရှိ|မှ|သို့|တွင်|နှင့်|သည်|က|ကို|၏|၌|အား)+"
+    r"^(?:အဆိုပါ|ထို့အပြင်|ထို့နောက်|၎င်း|ဤ|ထို|ယင်း|အတွင်းရှိ|ရှိ|"
+    r"မှ(?![\u102B-\u103E])|သို့|တွင်|နှင့်|သည်|က(?![\u102B-\u103E])|ကို(?![\u102B-\u103E])|၏|၌|အား)+"
 )
 
 _ORG_PLACE_RE = re.compile(

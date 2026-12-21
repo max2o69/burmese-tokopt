@@ -90,12 +90,22 @@ def test_challenge_evaluator_with_stub_mt_achieves_high_survival_and_markdown() 
     by_name = {s.strategy: s for s in report.strategies}
     assert by_name["selective_hybrid"].non_expansion_violations == 0
     assert by_name["selective_hybrid"].cousin_script_intact == 2
-    assert by_name["selective_hybrid"].entity_survival_pct >= 90.0
+    assert by_name["selective_hybrid"].entity_survival_pct == 100.0
+    assert by_name["selective_alias"].entity_survival_pct == 100.0
     assert by_name["selective_hybrid"].polarity_passed == by_name["selective_hybrid"].polarity_total
 
     md = render_markdown_report(report)
     assert "| `selective_hybrid` |" in md
     assert "| `selective_alias` |" in md
+
+
+def test_span_regression_health_ministry_and_ko_kyaw_zin() -> None:
+    from burmese_tokopt.spans import detect_protected_spans
+
+    s1 = "ကျန်းမာရေးဝန်ကြီးဌာနသည် ရှမ်းပြည်နယ် နှင့် မွန်ပြည်နယ် ရှိ ဆေးရုံများသို့ ဆေးဝါးများ ပေးပို့ခဲ့သည်။"
+    s2 = "ကိုကျော်ဇင်က ဒီလအတွက် ကျပ် 50,000 ပေးချေခဲ့တယ်။"
+    assert "ကျန်းမာရေးဝန်ကြီးဌာန" in [s.text for s in detect_protected_spans(s1)]
+    assert "ကိုကျော်ဇင်" in [s.text for s in detect_protected_spans(s2)]
 
 
 def test_cli_eval_challenge_offline() -> None:

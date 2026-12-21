@@ -6,6 +6,7 @@ Usage:
 
 from __future__ import annotations
 
+import importlib
 import subprocess
 import sys
 import time
@@ -26,9 +27,13 @@ def _ensure_installed() -> Path:
 
     print("Installing burmese-tokopt[translate]...", flush=True)
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-q", "-e", f"{repo_dir}[translate]"],
+        [sys.executable, "-m", "pip", "install", "-q", f"{repo_dir}[translate]"],
         check=True,
     )
+    src_path = str(repo_dir / "src")
+    if src_path not in sys.path:
+        sys.path.insert(0, src_path)
+    importlib.invalidate_caches()
     return repo_dir
 
 
