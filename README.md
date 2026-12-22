@@ -14,7 +14,45 @@ Burmese (Myanmar) text pays a **2.4× to 11.6× token tax** across modern LLM to
 
 ---
 
-## End-to-End Live Accuracy & Output Compression (`Qwen/Qwen3-4B` on Colab T4)
+## v2 Flagship: Native Burmese Tokenizer Surgery for Qwen3 (`8.98× → 1.21×` English, `-86.5%` Tokens)
+
+![v2 Tokenizer Surgery Sweep on 488 Held-Out FLORES-200 Passages](results/v2_tokenizer_sweep.png)
+
+Why does Qwen3 burn **~9× more tokens** on Burmese than English? We diagnosed two root causes and fixed both natively inside HuggingFace's Rust `ByteLevel BPE` `tokenizer.json` ([`tokenizer_surgery.py`](src/burmese_tokopt/tokenizer_surgery.py)):
+1. **Qwen3's `\p{M}` pre-tokenizer bug:** Qwen3's regex (`[^\r\n\p{L}\p{N}]?\p{L}+`) treats Myanmar combining marks (`\p{M}`) as non-letters and **steals every syllable's trailing vowel/asat/tone mark onto the *next* consonant**, shattering `မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်` into **38 byte crumbs**.
+2. **Naive ByteLevel BPE wastes ~85–91% of added slots on broken 3-byte UTF-8 prefixes:** Because every Myanmar character starts with `0xE1 0x80`, standard ByteLevel BPE glues partial UTF-8 lead bytes onto preceding characters (`12.6%` valid UTF-8, `6.9%` reachable at `+8k`).
+
+**Our Solution — UTF-8-Atomic Two-Stage Syllable → Concept SuperBPE (`two_stage_superbpe`):**
+- **Phase 0 (~80 merges):** Complete all observed 3-byte Myanmar Unicode characters atomically (**100.0% valid UTF-8**, zero partial-byte waste).
+- **Phase 1:** Syllable-bounded BPE learns clean Burmese orthographic syllables (zero cross-syllable mark leakage).
+- **Phase 2:** Multi-syllable concept BPE over whole Myanmar runs creates Chinese-style **1-concept = 1-token** merges (`မြန်မာနိုင်ငံတော်`, `ညွှန်ကြားချက်`, `ထုတ်ပြန်ခဲ့သည်`)—registered contiguously past Qwen3's special tokens so `<|im_start|>` IDs and all English/code/Chinese tokenizations stay **100.0% bit-identical**.
+
+### Controlled Sweep on 488 Held-Out Parallel FLORES-200 Passages (`mya_Mymr` vs. `eng_Latn`)
+Trained on 8,295 cleaned, decontaminated Burmese docs (24.58M chars from `FineWeb-2` + `Wikipedia`, [`results/v2_tokenizer_sweep.json`](results/v2_tokenizer_sweep.json)):
+
+| Mode | +Tokens | MY Tok | **MY / EN** | vs. Base | Tok / Syl | Bytes / Tok | Valid UTF-8 | Reachable | Eval Util | Safety |
+| :--- | ---: | ---: | :---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| `base_qwen3` | 0 | 432,893 | **8.98×** | 0.0% | 5.17 | 1.89 | - | - | - | BASE |
+| `unconstrained` *(naive BPE)* | +8,192 | 251,206 | **5.21×** | -42.0% | 3.00 | 3.25 | 12.6% | 6.9% | 2.3% | PASS |
+| `unconstrained` *(naive BPE)* | +16,384 | 247,815 | **5.14×** | -42.8% | 2.96 | 3.30 | 16.5% | 4.6% | 1.4% | PASS |
+| `syllable_only` *(UTF-8-atomic)* | +2,048 | 94,717 | **1.96×** | -78.1% | 1.13 | 8.63 | 100.0% | 96.6% | 89.7% | PASS |
+| `syllable_only` *(UTF-8-atomic)* | +8,192 | 91,697 | **1.90×** | -78.8% | 1.10 | 8.91 | 100.0% | 96.6% | 35.3% | PASS |
+| **`two_stage_superbpe` *(Ours)*** | **+1,024** | 97,425 | **2.02×** | -77.5% | 1.16 | 8.39 | 99.9% | **100.0%** | **94.2%** | **PASS** |
+| **`two_stage_superbpe` *(Ours)*** | **+2,048** | 83,569 | **1.73×** | -80.7% | 1.00 | 9.78 | **100.0%** | **100.0%** | **89.9%** | **PASS** |
+| **`two_stage_superbpe` *(Ours)*** | **+4,096** | 71,773 | **1.49×** | -83.4% | 0.86 | 11.38 | **100.0%** | **100.0%** | **80.6%** | **PASS** |
+| **`two_stage_superbpe` *(Ours)*** | **+8,192** | 64,642 | **1.34×** | -85.1% | 0.77 | 12.64 | **100.0%** | **100.0%** | 62.1% | **PASS** |
+| **`two_stage_superbpe` *(Ours)*** | **+16,384** | **58,362** | **1.21×** | **-86.5%** | **0.70** | **14.00** | **100.0%** | **100.0%** | 43.1% | **PASS** |
+
+*`Safety = PASS` requires: 100% special token ID invariance (`<|im_start|>`, `<|endoftext|>`), 0.00% English/Python/JSON/Chinese token regression, and 100.0% exact NFC round-trip across all 488 held-out FLORES passages.*
+
+**Real Sentence Showcase — Base Qwen3 (`145` tokens) → `two_stage_superbpe +16k` (`19` tokens — fewer than the 23-token English translation!):**
+```text
+မြန်မာနိုင်ငံတော် | ဗဟို | ဘဏ် | သည် |  | ၂ | ၀ | ၂ | ၆ |  ခုနှစ် |  ဒီဇင်ဘာလ |  | ၁ | ၅ |  ရက်နေ့တွင် |  ညွှန်ကြားချက် | အသစ် |  ထုတ်ပြန်ခဲ့သည် | ။
+```
+
+---
+
+## v1: Universal Black-Box Prompt & Output Compression (`Qwen/Qwen3-4B` on Colab T4)
 
 ![Win 4 Pareto Chart: Token Savings vs. Real Qwen3-4B QA Accuracy](results/pareto_win4_qwen3.png)
 
