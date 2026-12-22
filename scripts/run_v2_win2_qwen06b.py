@@ -376,15 +376,17 @@ def main() -> None:
 
     assert torch.cuda.is_available(), "v2 Win 2 requires a CUDA GPU (Colab L4/T4)."
     gpu_name = torch.cuda.get_device_name(0)
-    use_bf16 = torch.cuda.is_bf16_supported()
-    # Native bf16 on L4/A100; NaN-safe fp32 master weights + fp16 GradScaler autocast on T4!
+    cc_major, _cc_minor = torch.cuda.get_device_capability(0)
+    # Require real Ampere/Ada+ hardware bf16 (sm_80+); on Turing T4 (sm_75) PyTorch emulates bf16
+    # slowly in software, whereas fp32 master weights + fp16 GradScaler uses fast T4 Tensor Cores!
+    use_bf16 = cc_major >= 8 and torch.cuda.is_bf16_supported()
     dtype = torch.bfloat16 if use_bf16 else torch.float32
     use_amp_fp16 = not use_bf16
-    micro_bs = 8 if use_bf16 else 4
-    grad_acc = 2 if use_bf16 else 4
+    micro_bs = 4 if use_bf16 else 2
+    grad_acc = 4 if use_bf16 else 8
     print(
-        f"Runtime: PyTorch {torch.__version__} | GPU={gpu_name} | weights={dtype} | "
-        f"amp_fp16={use_amp_fp16} | batch={micro_bs}x{grad_acc}",
+        f"Runtime: PyTorch {torch.__version__} | GPU={gpu_name} (sm_{cc_major}x) | "
+        f"weights={dtype} | amp_fp16={use_amp_fp16} | batch={micro_bs}x{grad_acc}",
         flush=True,
     )
 
@@ -464,8 +466,8 @@ def main() -> None:
     eval_table: dict[str, dict[str, Any]] = {}
 
     def _eval_and_record(tag: str, mdl: Any, tok_obj: Any, extra: dict[str, Any] | None = None) -> None:
-        my_bpb = evaluate_bpb(mdl, tok_obj, eval_my, max_length=512, batch_size=8, bos_or_eos_id=eos_id)
-        en_bpb = evaluate_bpb(mdl, tok_obj, eval_en, max_length=512, batch_size=8, bos_or_eos_id=eos_id)
+        my_bpb = evaluate_bpb(mdl, tok_obj, eval_my, max_length=512, batch_size=4, bos_or_eos_id=eos_id)
+        en_bpb = evaluate_bpb(mdl, tok_obj, eval_en, max_length=512, batch_size=4, bos_or_eos_id=eos_id)
         row = {
             "my_bpb": round(my_bpb.bpb, 4),
             "en_bpb": round(en_bpb.bpb, 4),
@@ -492,6 +494,8 @@ def main() -> None:
     print(f"  M0 decode speed: {m0_gen['burmese_chars_per_sec']} MY chars/s ({m0_gen['chars_per_token']} chars/tok)", flush=True)
 
     m0.config.use_cache = False
+    m0.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    m0.enable_input_require_grads()
     m1 = get_peft_model(m0, lora_cfg)
     opt_m1 = torch.optim.AdamW(
         [p for p in m1.parameters() if p.requires_grad], lr=2e-4, weight_decay=0.01
@@ -537,6 +541,7 @@ def main() -> None:
             "last_loss": round(loss_m1b, 4),
         },
     )
+    m1.gradient_checkpointing_disable()
     m1.config.use_cache = True
     m1_gen = _benchmark_generation(m1, base_tok, gen_prompts, eos_id=eos_id)
 
@@ -586,6 +591,7 @@ def main() -> None:
 
     # M3: Stage-1 Embedding Warmup ONLY on the EXACT SAME eq_text_docs (zero extra docs!)
     m_ext.config.use_cache = False
+    m_ext.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     opt_m3 = torch.optim.AdamW([emb_param], lr=3e-3, weight_decay=0.0)
     loss_m3, dt_m3 = _run_training_loop(
         m_ext,
@@ -607,6 +613,7 @@ def main() -> None:
 
     # Attach LoRA while keeping tied embed_tokens trainable with our exact row mask!
     grad_hook.remove()
+    m_ext.enable_input_require_grads()
     m4 = get_peft_model(m_ext, lora_cfg)
     # Re-enable tied embedding weight with exact new-row gradient mask
     base_emb = m4.get_input_embeddings().weight
@@ -684,6 +691,7 @@ def main() -> None:
     grad_hook2.remove()
 
     # Measure real Burmese generation speed & new-token emission on M4_eq_compute!
+    m4.gradient_checkpointing_disable()
     m4.config.use_cache = True
     m4_gen = _benchmark_generation(
         m4,
