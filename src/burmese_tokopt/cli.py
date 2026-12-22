@@ -34,6 +34,7 @@ from burmese_tokopt.samples import (
     REPEATED_ENTITY_REPORT,
 )
 from burmese_tokopt.spans import SpanProtectConfig, detect_protected_spans
+from burmese_tokopt.structured import build_indexed_prompt, measure_output_savings
 from burmese_tokopt.sylbreak import burmese_syllables, count_burmese_syllables
 from burmese_tokopt.tokenizers import DEFAULT_TIKTOKEN_MODELS, get_tokenizer, inspect_text
 from burmese_tokopt.translators import TranslatorBackend, get_translator
@@ -635,6 +636,44 @@ def eval_challenge(
                 f"  - [{fail.strategy}] [cyan]{fail.item_id}[/cyan] ({fail.category}): "
                 f"[red]{fail.reason}[/red]\n    out: {fail.output}"
             )
+
+
+@app.command("output-demo")
+def output_demo(
+    target: Annotated[
+        str, typer.Option("--target", "-t", help="Target tokenizer (e.g. o200k_base, cl100k_base).")
+    ] = "o200k_base",
+) -> None:
+    """Demonstrate output-side token compression via indexed Burmese spans (offline, $0)."""
+    sp = build_indexed_prompt(
+        REPEATED_ENTITY_REPORT,
+        fields=["issuer", "regions", "effective_date"],
+    )
+    compact_response = {
+        "issuer": sp.text_to_id.get("မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်", "E1"),
+        "regions": [
+            sp.text_to_id.get("ရန်ကုန်တိုင်းဒေသကြီး", "E3"),
+            sp.text_to_id.get("မန္တလေးတိုင်းဒေသကြီး", "E4"),
+        ],
+        "effective_date": sp.text_to_id.get("၂၀၂၆ ခုနှစ် ဒီဇင်ဘာလ ၁၅ ရက်နေ့", "E2"),
+    }
+    rep = measure_output_savings(compact_response, sp.id_to_text, tokenizer=target)
+
+    table = Table(title=f"Output-Side Token Compression ({rep.tokenizer})")
+    table.add_column("Output Format", style="cyan")
+    table.add_column("Output Tokens", justify="right", style="bold")
+    table.add_column("Saved", justify="right", style="bold green")
+    table.add_row("Raw Burmese JSON Output", str(rep.burmese_output_tokens), "-")
+    table.add_row(
+        f"Indexed Span-ID JSON ({rep.ids_resolved} IDs resolved)",
+        str(rep.compact_output_tokens),
+        f"-{rep.tokens_saved} (-{rep.savings_pct:.1f}%)",
+    )
+    console.print(table)
+    console.print(Panel(rep.compact_json, title="LLM Emits (Compact ASCII IDs)", border_style="yellow"))
+    console.print(
+        Panel(rep.reconstructed_json, title="Locally Reconstructed Exact Burmese", border_style="green")
+    )
 
 
 if __name__ == "__main__":
