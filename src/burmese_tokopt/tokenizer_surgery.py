@@ -174,20 +174,51 @@ def _extract_split_regex(raw_json: dict[str, Any]) -> tuple[dict[str, Any], str]
     raise ValueError("Could not find a Split Regex pre-tokenizer inside tokenizer.json.")
 
 
-def _make_contiguous_base(raw_json: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """Register all ``added_tokens`` into ``model.vocab`` at their exact original IDs.
+def _make_contiguous_base(
+    raw_json: dict[str, Any],
+    base_tokenizer_config: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], int]:
+    """Register all ``added_tokens`` (including config-only Qwen3 tokens like ``<think>`` at
+    151665..151668) into ``model.vocab`` and ``added_tokens`` at their exact original IDs.
 
-    Prevents HuggingFace Rust ``tokenizers`` from shifting ``added_tokens`` IDs when new BPE
-    entries are appended after them.
+    Prevents HuggingFace Rust ``tokenizers`` from shifting ``added_tokens`` IDs AND prevents
+    new Burmese tokens from colliding with ``tokenizer_config.json``'s ``added_tokens_decoder``.
     """
     out = copy.deepcopy(raw_json)
     vocab: dict[str, int] = out["model"]["vocab"]
-    for tok_obj in out.get("added_tokens", []):
+    added_list: list[dict[str, Any]] = out.setdefault("added_tokens", [])
+    existing_added_ids: set[int] = {int(t["id"]) for t in added_list}
+
+    for tok_obj in added_list:
         content = tok_obj["content"]
         tid = int(tok_obj["id"])
         if content not in vocab:
             vocab[content] = tid
 
+    # Also absorb any extra special tokens defined only in tokenizer_config.json
+    # (e.g., Qwen3-4B-Base puts <tool_response>, </tool_response>, <think>, </think> at 151665..151668)
+    if base_tokenizer_config:
+        atd = base_tokenizer_config.get("added_tokens_decoder", {})
+        for id_str, meta in sorted(atd.items(), key=lambda kv: int(kv[0])):
+            tid = int(id_str)
+            content = str(meta["content"])
+            if content not in vocab:
+                vocab[content] = tid
+            if tid not in existing_added_ids:
+                added_list.append(
+                    {
+                        "id": tid,
+                        "content": content,
+                        "single_word": bool(meta.get("single_word", False)),
+                        "lstrip": bool(meta.get("lstrip", False)),
+                        "rstrip": bool(meta.get("rstrip", False)),
+                        "normalized": bool(meta.get("normalized", False)),
+                        "special": bool(meta.get("special", True)),
+                    }
+                )
+                existing_added_ids.add(tid)
+
+    added_list.sort(key=lambda t: int(t["id"]))
     first_new_id = max(vocab.values()) + 1
     return out, first_new_id
 
@@ -462,6 +493,7 @@ def extend_qwen_tokenizer(
     base_tokenizer_path: str | Path,
     burmese_corpus: list[str],
     *,
+    base_tokenizer_config_path: str | Path | None = None,
     mode: SurgeryMode = "two_stage_superbpe",
     target_added_tokens: int = 8192,
     stage1_ratio: float = 0.5,
@@ -469,15 +501,14 @@ def extend_qwen_tokenizer(
 ) -> SurgeryResult:
     """Extend a Qwen3/Qwen2 ByteLevel BPE ``tokenizer.json`` with native Burmese tokens."""
     raw_base = json.loads(Path(base_tokenizer_path).read_text(encoding="utf-8"))
-    base_vocab_size = (
-        max(
-            max(raw_base["model"]["vocab"].values()),
-            max((int(t["id"]) for t in raw_base.get("added_tokens", [])), default=-1),
-        )
-        + 1
+    base_cfg = (
+        json.loads(Path(base_tokenizer_config_path).read_text(encoding="utf-8"))
+        if base_tokenizer_config_path is not None and Path(base_tokenizer_config_path).exists()
+        else None
     )
 
-    merged_json, first_new_id = _make_contiguous_base(raw_base)
+    merged_json, first_new_id = _make_contiguous_base(raw_base, base_cfg)
+    base_vocab_size = first_new_id
     split_node, orig_regex = _extract_split_regex(merged_json)
 
     if mode == "unconstrained":
@@ -702,17 +733,20 @@ def export_hf_tokenizer(
 
     (out / "tokenizer.json").write_text(surgery_result.tokenizer_json, encoding="utf-8")
 
-    # Preserve exact chat_template, eos_token, pad_token, and special tokens from base config
+    # Preserve exact chat_template, eos_token, pad_token, and special tokens from base config.
+    # CRITICAL: Use "PreTrainedTokenizerFast" (NOT "Qwen2TokenizerFast"), because in
+    # transformers v5 Qwen2Tokenizer overwrites tokenizer.json's custom pre_tokenizer with
+    # Qwen2's hardcoded broken \p{L} regex! PreTrainedTokenizerFast loads tokenizer.json verbatim.
     if base_tokenizer_config_path is not None and Path(base_tokenizer_config_path).exists():
         cfg = json.loads(Path(base_tokenizer_config_path).read_text(encoding="utf-8"))
     else:
         cfg = {
-            "tokenizer_class": "Qwen2TokenizerFast",
+            "tokenizer_class": "PreTrainedTokenizerFast",
             "clean_up_tokenization_spaces": False,
             "eos_token": "<|endoftext|>",
             "pad_token": "<|endoftext|>",
         }
-    cfg["tokenizer_class"] = "Qwen2TokenizerFast"
+    cfg["tokenizer_class"] = "PreTrainedTokenizerFast"
     (out / "tokenizer_config.json").write_text(
         json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -743,21 +777,32 @@ def verify_hf_autotokenizer_load(
     *,
     sample_burmese: str = "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။",
 ) -> dict[str, Any]:
-    """Verify an exported tokenizer directory loads cleanly via ``transformers.AutoTokenizer``."""
+    """Verify an exported tokenizer directory loads cleanly via ``transformers.AutoTokenizer``
+    and produces 100% bit-identical IDs to the underlying Rust ``tokenizer.json``.
+    """
+    from tokenizers import Tokenizer
     from transformers import AutoTokenizer
 
     orig = AutoTokenizer.from_pretrained(base_model_id, trust_remote_code=False)
     ext = AutoTokenizer.from_pretrained(str(exported_dir), trust_remote_code=False)
+    raw = Tokenizer.from_file(str(Path(exported_dir) / "tokenizer.json"))
 
-    # Check special token IDs + chat template + English invariance + Burmese compression
+    # Check special token IDs (including Qwen3 <think> / </think>) + English invariance
     assert ext.eos_token_id == orig.eos_token_id
     assert ext.pad_token_id == orig.pad_token_id
+    for special_tok in ("<|im_start|>", "<|im_end|>", "<think>", "</think>"):
+        orig_sid = orig.convert_tokens_to_ids(special_tok)
+        if orig_sid is not None and orig_sid != orig.unk_token_id:
+            assert ext.convert_tokens_to_ids(special_tok) == orig_sid, f"ID drift on {special_tok}"
+
     for s in _NON_MYANMAR_REGRESSION_SUITE[:5]:
         assert ext.encode(s, add_special_tokens=False) == orig.encode(s, add_special_tokens=False)
 
     nfc_my = unicodedata.normalize("NFC", sample_burmese)
     orig_ids = orig.encode(nfc_my, add_special_tokens=False)
     ext_ids = ext.encode(nfc_my, add_special_tokens=False)
+    raw_ids = raw.encode(nfc_my, add_special_tokens=False).ids
+    assert ext_ids == raw_ids, f"AutoTokenizer ({len(ext_ids)}) diverged from Rust tokenizer.json ({len(raw_ids)})!"
     assert ext.decode(ext_ids, skip_special_tokens=False) == nfc_my
 
     chat_ok = True
@@ -775,6 +820,7 @@ def verify_hf_autotokenizer_load(
         "vocab_size": len(ext),
         "orig_sample_tokens": len(orig_ids),
         "ext_sample_tokens": len(ext_ids),
+        "bit_identical_to_rust": ext_ids == raw_ids,
         "sample_reduction_pct": round(100.0 * (len(orig_ids) - len(ext_ids)) / len(orig_ids), 1),
         "chat_template_roundtrip_ok": chat_ok,
     }

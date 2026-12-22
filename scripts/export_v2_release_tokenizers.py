@@ -127,7 +127,8 @@ def _measure_domain(tok: Any, texts: list[str]) -> dict[str, Any]:
 
 
 def main() -> None:
-    base_model = sys.argv[1] if len(sys.argv) > 1 else "Qwen/Qwen3-4B-Base"
+    cli_arg = sys.argv[1] if (len(sys.argv) > 1 and not sys.argv[1].startswith("-")) else ""
+    base_model = cli_arg or "Qwen/Qwen3-4B-Base"
     repo_dir = _ensure_installed()
 
     from huggingface_hub import hf_hub_download
@@ -183,6 +184,7 @@ def main() -> None:
         sres = extend_qwen_tokenizer(
             base_tok_path,
             clean_docs,
+            base_tokenizer_config_path=base_cfg_path,
             mode="two_stage_superbpe",
             target_added_tokens=budget,
             stage1_ratio=0.5,

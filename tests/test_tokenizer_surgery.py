@@ -169,27 +169,54 @@ def test_export_hf_tokenizer_writes_valid_reusable_package(tmp_path: Path) -> No
     from burmese_tokopt.tokenizer_surgery import export_hf_tokenizer, extend_qwen_tokenizer
 
     base_path = _build_synthetic_qwen_base_tokenizer(tmp_path)
+    # Simulate Qwen3-4B-Base config having extra <think>/</think> tokens right after tokenizer.json
+    base_raw = json.loads(base_path.read_text(encoding="utf-8"))
+    next_special = max(int(t["id"]) for t in base_raw["added_tokens"]) + 1
+    cfg_path = tmp_path / "base_tokenizer_config.json"
+    cfg_path.write_text(
+        json.dumps(
+            {
+                "tokenizer_class": "Qwen2Tokenizer",
+                "eos_token": "<|endoftext|>",
+                "pad_token": "<|endoftext|>",
+                "added_tokens_decoder": {
+                    str(next_special): {"content": "<think>", "special": True},
+                    str(next_special + 1): {"content": "</think>", "special": True},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
     sres = extend_qwen_tokenizer(
         base_path,
         [REPEATED_ENTITY_REPORT, PARALLEL_MY] * 10,
+        base_tokenizer_config_path=cfg_path,
         mode="two_stage_superbpe",
         target_added_tokens=160,
         min_frequency=2,
     )
+    assert sres.first_new_token_id == next_special + 2
     out_dir = export_hf_tokenizer(
         sres,
         tmp_path / "exported_tok",
         base_model_id="Qwen/Qwen3-4B-Base",
+        base_tokenizer_config_path=cfg_path,
         metadata={"corpus_docs": 20},
     )
     assert (out_dir / "tokenizer.json").exists()
     assert (out_dir / "tokenizer_config.json").exists()
     assert (out_dir / "surgery_metadata.json").exists()
 
+    out_cfg = json.loads((out_dir / "tokenizer_config.json").read_text(encoding="utf-8"))
+    assert out_cfg["tokenizer_class"] == "PreTrainedTokenizerFast"
+
     meta = json.loads((out_dir / "surgery_metadata.json").read_text(encoding="utf-8"))
-    assert meta["first_new_token_id"] == sres.first_new_token_id
+    assert meta["first_new_token_id"] == next_special + 2
     assert meta["corpus_docs"] == 20
 
     reloaded = tokenizers.Tokenizer.from_file(str(out_dir / "tokenizer.json"))
+    assert reloaded.token_to_id("<think>") == next_special
+    assert reloaded.token_to_id("</think>") == next_special + 1
     enc = reloaded.encode(unicodedata.normalize("NFC", PARALLEL_MY), add_special_tokens=False)
     assert reloaded.decode(enc.ids) == unicodedata.normalize("NFC", PARALLEL_MY)

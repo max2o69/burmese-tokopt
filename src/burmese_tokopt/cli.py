@@ -723,6 +723,7 @@ def train_tokenizer(
     sres = extend_qwen_tokenizer(
         base_tok_path,
         clean_docs,
+        base_tokenizer_config_path=base_cfg_path,
         mode=mode,  # type: ignore[arg-type]
         target_added_tokens=added,
         min_frequency=min_freq,

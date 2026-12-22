@@ -1,0 +1,149 @@
+{
+  "base_model": "Qwen/Qwen3-4B-Base",
+  "corpus_stats": {
+    "seen_docs": 26000,
+    "kept_docs": 24339,
+    "total_chars": 74642952,
+    "dropped_cousin_script": 1496,
+    "dropped_duplicate": 4,
+    "dropped_spam": 49,
+    "dropped_contaminated": 0
+  },
+  "baseline_domains": {
+    "flores_488": {
+      "tokens": 432893,
+      "tok_per_syl": 5.172,
+      "bytes_per_tok": 1.89,
+      "roundtrip_pct": 100.0
+    },
+    "spoken": {
+      "tokens": 784,
+      "tok_per_syl": 4.994,
+      "bytes_per_tok": 1.88,
+      "roundtrip_pct": 100.0
+    },
+    "literary": {
+      "tokens": 3061,
+      "tok_per_syl": 5.37,
+      "bytes_per_tok": 1.88,
+      "roundtrip_pct": 100.0
+    },
+    "code_switched": {
+      "tokens": 327,
+      "tok_per_syl": 5.45,
+      "bytes_per_tok": 2.09,
+      "roundtrip_pct": 100.0
+    }
+  },
+  "baseline_flores_en_tokens": 48219,
+  "releases": [
+    {
+      "slug": "qwen3-myanmar-superbpe-4k",
+      "base_model": "Qwen/Qwen3-4B-Base",
+      "added_tokens": 4096,
+      "first_new_token_id": 151669,
+      "extended_vocab_size": 155765,
+      "flores_my_to_en": 1.584,
+      "flores_reduction_pct": 82.35,
+      "spoken_reduction_pct": 79.34,
+      "literary_reduction_pct": 83.5,
+      "code_switched_reduction_pct": 75.54,
+      "valid_utf8_pct": 99.95,
+      "reachable_pct": 98.5,
+      "eval_util_pct": 63.67,
+      "special_tokens_intact": true,
+      "non_myanmar_zero_regression": true,
+      "roundtrip_exact_rate": 100.0,
+      "hf_autotokenizer_verify": {
+        "autotokenizer_class": "TokenizersBackend",
+        "vocab_size": 155765,
+        "orig_sample_tokens": 118,
+        "ext_sample_tokens": 20,
+        "bit_identical_to_rust": true,
+        "sample_reduction_pct": 83.1,
+        "chat_template_roundtrip_ok": true
+      },
+      "domains": {
+        "flores_488": {
+          "tokens": 76388,
+          "tok_per_syl": 0.913,
+          "bytes_per_tok": 10.7,
+          "roundtrip_pct": 100.0
+        },
+        "spoken": {
+          "tokens": 162,
+          "tok_per_syl": 1.032,
+          "bytes_per_tok": 9.11,
+          "roundtrip_pct": 100.0
+        },
+        "literary": {
+          "tokens": 505,
+          "tok_per_syl": 0.886,
+          "bytes_per_tok": 11.38,
+          "roundtrip_pct": 100.0
+        },
+        "code_switched": {
+          "tokens": 80,
+          "tok_per_syl": 1.333,
+          "bytes_per_tok": 8.53,
+          "roundtrip_pct": 100.0
+        }
+      },
+      "elapsed_sec": 199.4
+    },
+    {
+      "slug": "qwen3-myanmar-superbpe-8k",
+      "base_model": "Qwen/Qwen3-4B-Base",
+      "added_tokens": 8192,
+      "first_new_token_id": 151669,
+      "extended_vocab_size": 159861,
+      "flores_my_to_en": 1.398,
+      "flores_reduction_pct": 84.43,
+      "spoken_reduction_pct": 81.25,
+      "literary_reduction_pct": 85.2,
+      "code_switched_reduction_pct": 77.68,
+      "valid_utf8_pct": 99.98,
+      "reachable_pct": 100.0,
+      "eval_util_pct": 51.49,
+      "special_tokens_intact": true,
+      "non_myanmar_zero_regression": true,
+      "roundtrip_exact_rate": 100.0,
+      "hf_autotokenizer_verify": {
+        "autotokenizer_class": "TokenizersBackend",
+        "vocab_size": 159861,
+        "orig_sample_tokens": 118,
+        "ext_sample_tokens": 19,
+        "bit_identical_to_rust": true,
+        "sample_reduction_pct": 83.9,
+        "chat_template_roundtrip_ok": true
+      },
+      "domains": {
+        "flores_488": {
+          "tokens": 67412,
+          "tok_per_syl": 0.805,
+          "bytes_per_tok": 12.12,
+          "roundtrip_pct": 100.0
+        },
+        "spoken": {
+          "tokens": 147,
+          "tok_per_syl": 0.936,
+          "bytes_per_tok": 10.04,
+          "roundtrip_pct": 100.0
+        },
+        "literary": {
+          "tokens": 453,
+          "tok_per_syl": 0.795,
+          "bytes_per_tok": 12.69,
+          "roundtrip_pct": 100.0
+        },
+        "code_switched": {
+          "tokens": 73,
+          "tok_per_syl": 1.217,
+          "bytes_per_tok": 9.34,
+          "roundtrip_pct": 100.0
+        }
+      },
+      "elapsed_sec": 200.9
+    }
+  ]
+}

@@ -50,6 +50,22 @@ Trained on 8,295 cleaned, decontaminated Burmese docs (24.58M chars from `FineWe
 မြန်မာနိုင်ငံတော် | ဗဟို | ဘဏ် | သည် |  | ၂ | ၀ | ၂ | ၆ |  ခုနှစ် |  ဒီဇင်ဘာလ |  | ၁ | ၅ |  ရက်နေ့တွင် |  ညွှန်ကြားချက် | အသစ် |  ထုတ်ပြန်ခဲ့သည် | ။
 ```
 
+### Ready-to-Use Release Tokenizers (`v0.2.0` — 74.64M Pali-Safe Burmese Chars)
+Download `qwen3-myanmar-superbpe-4k.zip` or `qwen3-myanmar-superbpe-8k.zip` directly from the [GitHub Releases](https://github.com/max2o69/burmese-tokopt/releases/tag/v0.2.0) page (trained on `24,339` Pali-safe FineWeb-2 + Burmese Wikipedia docs, verified **100% bit-identical** in `transformers.AutoTokenizer` with `<|im_start|>`, `<think>`, `</think>`, and `apply_chat_template` preserved—full audit in [`results/v2_release_audit.json`](results/v2_release_audit.json)):
+
+| Release Package | Vocab Size (New IDs) | FLORES MY/EN | Spoken | Literary | Code-Switched | Valid UTF-8 | Reachable | `AutoTokenizer` |
+| :--- | :---: | :---: | ---: | ---: | ---: | ---: | ---: | :---: |
+| **`qwen3-myanmar-superbpe-4k`** | `155,765` (`151669..155764`) | **1.58×** (-82.4%) | **-79.3%** | **-83.5%** | **-75.5%** | 99.95% | 98.5% | **100% exact** |
+| **`qwen3-myanmar-superbpe-8k`** | `159,861` (`151669..159860`) | **1.40×** (-84.4%) | **-81.2%** | **-85.2%** | **-77.7%** | **99.98%** | **100.0%** | **100% exact** |
+
+```python
+from transformers import AutoTokenizer
+
+tok = AutoTokenizer.from_pretrained("./qwen3-myanmar-superbpe-8k")
+ids = tok.encode("မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။")
+# 19 tokens instead of Base Qwen3's 118 tokens (-83.9%)!
+```
+
 ### v2 Win 2: Controlled M0–M4 Adaptation Study on `Qwen/Qwen3-0.6B-Base` (Colab T4)
 
 ![v2 Win 2 Controlled M0-M4 Study on Qwen3-0.6B-Base](results/v2_win2_qwen06b.png)
