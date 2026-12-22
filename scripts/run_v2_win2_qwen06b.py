@@ -415,22 +415,22 @@ def main() -> None:
         flush=True,
     )
 
-    # Protocol A (Equal Text = strictly the same 1,600 Burmese docs, ZERO extra Burmese docs in M3/M4_eq_text!)
-    eq_text_docs = train_my[:1600]
-    extra_docs = train_my[1600:]
+    # Protocol A (Equal Text = strictly the same 900 Burmese docs, ZERO extra Burmese docs in M3/M4_eq_text!)
+    eq_text_docs = train_my[:900]
+    extra_docs = train_my[900:]
     eq_text_bytes = sum(len(d.encode("utf-8")) for d in eq_text_docs)
     seq_len = 512
-    eff_batch = 16  # micro_batch=8 x grad_accum=2 -> 8,192 tokens/step (fits easily in 24GB L4 bf16)
+    eff_batch = 16  # 8,192 tokens/step (8x2 on bf16 L4/A100, 4x4 on amp_fp16 T4)
 
     m1_blocks = _pack_token_blocks(base_tok, eq_text_docs, train_en, eos_id=eos_id, seq_len=seq_len)
     m4_eq_text_blocks = _pack_token_blocks(ext_tok, eq_text_docs, train_en, eos_id=eos_id, seq_len=seq_len)
     m4_extra_blocks = _pack_token_blocks(ext_tok, extra_docs, train_en, eos_id=eos_id, seq_len=seq_len)
     m4_full_blocks = m4_eq_text_blocks + m4_extra_blocks
 
-    # Exact step budgets linking Protocol A (Equal Text) and Protocol B (Equal Compute)
+    # Exact step budgets linking Protocol A (Equal Text) and Protocol B (Equal Compute = exact total step parity!)
     steps_eq_text_m4 = max(25, len(m4_eq_text_blocks) // eff_batch)
-    steps_eq_text_m1 = min(280, max(steps_eq_text_m4 * 3, len(m1_blocks) // eff_batch))
-    steps_warmup_m3 = max(40, steps_eq_text_m4)
+    steps_warmup_m3 = 60
+    steps_eq_text_m1 = min(240, max(steps_warmup_m3 + steps_eq_text_m4 + 40, len(m1_blocks) // eff_batch))
     print(
         f"Protocol A (Equal Text = {eq_text_bytes / 1e6:.2f}M MY bytes): "
         f"M4 needs {steps_eq_text_m4} steps ({len(m4_eq_text_blocks) * seq_len / 1e6:.2f}M tok) "
