@@ -43,17 +43,23 @@ def main() -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5.2), dpi=180)
     fig.patch.set_facecolor("#ffffff")
 
+    offsets_map = {
+        "original": (8, -28, "left"),
+        "canonical_alias": (10, 6, "left"),
+        "burglish_ascii": (10, -10, "left"),
+        "selective_alias": (-6, 10, "center"),
+        "full_mt_pivot": (-8, -34, "right"),
+    }
+
     # Left panel: Cost-Quality Pareto (Qwen3 Context Token Savings % vs. Real QA Accuracy %)
     for strat, metrics in qa.items():
         x = metrics["qwen3_ctx_savings_pct"]
         y = metrics["accuracy_pct"]
         color = colors_map.get(strat, "#334155")
-        size = 220 if strat == "selective_alias" else 130
+        size = 260 if strat == "selective_alias" else 135
         marker = "*" if strat == "selective_alias" else "o"
         ax1.scatter(x, y, s=size, c=color, marker=marker, zorder=5, edgecolors="#0f172a", linewidths=0.8)
-        dx = -4 if x > 70 else 2.2
-        dy = -5.5 if strat == "full_mt_pivot" else 2.2
-        ha = "right" if x > 70 else "left"
+        dx, dy, ha = offsets_map.get(strat, (6, 6, "left"))
         ax1.annotate(
             f"{labels_map.get(strat, strat)}\n({y:.1f}%, -{x:.1f}%)",
             (x, y),
@@ -63,13 +69,16 @@ def main() -> None:
             fontweight="bold" if strat == "selective_alias" else "normal",
             color="#0f172a",
             ha=ha,
+            arrowprops={"arrowstyle": "-", "color": "#94a3b8", "lw": 0.7}
+            if strat in ("original", "canonical_alias")
+            else None,
         )
 
-    ax1.set_title(f"Token Savings vs. Real QA Accuracy ({model_name})", fontsize=11, fontweight="bold")
+    ax1.set_title(f"Token Savings vs. Real QA Accuracy ({model_name})", fontsize=11, fontweight="bold", pad=12)
     ax1.set_xlabel("Qwen3 Context Token Reduction (%)  ->  Cheaper", fontsize=9.5)
     ax1.set_ylabel("38-Item Burmese Minimal-Pair Accuracy (%)  ->  Better", fontsize=9.5)
-    ax1.set_xlim(-8, 100)
-    ax1.set_ylim(0, 108)
+    ax1.set_xlim(-8, 102)
+    ax1.set_ylim(0, 118)
     ax1.grid(True, linestyle="--", alpha=0.35)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)

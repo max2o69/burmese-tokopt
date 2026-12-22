@@ -34,7 +34,7 @@ _ITEM_REQUIRED_GROUPS: dict[str, tuple[tuple[str, ...], ...]] = {
     # Digits, currency & direction (strict numeric magnitude!)
     "num_01a": ((r"(?<!\d)50,?000(?!\d)", r"50\s*thousand"),),
     "num_01b": ((r"(?<!\d)500,?000(?!\d)", r"500\s*thousand", r"5\s*lakh"),),
-    "num_02a": ((r"(?<!\d)3\s*(?:သိန်း|lakh|lakhs|00,?000)", r"(?<!\d)300,?000(?!\d)"), (r"(?<!\d)5(?!\d)", r"\bfifth\b")),
+    "num_02a": ((r"(?<!\d)3\s*(?:သိန်း|lakh|lakhs|00,?000|00\s*thousand)", r"(?<!\d)300,?000(?!\d)"), (r"(?<!\d)5(?!\d)", r"\bfifth\b")),
     "num_02b": ((r"(?<!\d)30\s*(?:သိန်း|lakh|lakhs)", r"(?<!\d)3,?000,?000(?!\d)", r"3\s*million"), (r"(?<!\d)25(?!\d)",)),
     "num_03a": ((r"(?<!\d)12\.5(?!\d)",),),
     "num_03b": ((r"\bdecreas", r"\bdrop", r"\bdeclin", r"\bfell\b", r"\bfall\b", r"လျော့ကျ"), (r"(?<!\d)2\.5(?!\d)",)),

@@ -14,7 +14,28 @@ Burmese (Myanmar) text pays a **2.4× to 11.6× token tax** across modern LLM to
 
 ---
 
-## Live Benchmark Results (`NLLB-200-distilled-600M`, Colab CPU — 0 GPU Units)
+## End-to-End Live Accuracy & Output Compression (`Qwen/Qwen3-4B` on Colab T4)
+
+![Win 4 Pareto Chart: Token Savings vs. Real Qwen3-4B QA Accuracy](results/pareto_win4_qwen3.png)
+
+Evaluated end-to-end across all **38 QA-eligible Burmese minimal pairs** (`data/burmese_minimal_pairs.jsonl`, full predictions saved in [`results/win4_qwen3_results.json`](results/win4_qwen3_results.json)):
+
+| Strategy | Real `Qwen3-4B` Accuracy | Qwen3 Ctx Tok | Qwen3 Saved | `o200k` Saved | `cl100k` Saved | Qwen3 Tok / Correct |
+| :--- | :---: | ---: | ---: | ---: | ---: | ---: |
+| `original` *(Raw Burmese)* | 36/38 (94.7%) | 4,316 | 0.0% | 0.0% | 0.0% | 119.9 |
+| `canonical_alias` *(Zero-ML)* | 37/38 (97.4%) | 4,167 | -3.5% | -2.4% | -4.8% | 112.6 |
+| `burglish_ascii` *(Exploratory)* | 9/38 (23.7%) | 1,359 | -68.5% | -21.7% | -76.0% | 151.0 *(worse!)* |
+| **`selective_alias` *(Ours)*** | **37/38 (97.4%)** | **1,645** | **-61.9%** | **-44.6%** | **-65.1%** | **44.5 *(2.7× better)*** |
+| `full_mt_pivot` *(Unprotected)* | 32/38 (84.2%)* | 614 | -85.8% | -64.3% | -89.6% | 19.2 |
+
+- **Higher accuracy than raw Burmese at 2.7× lower cost per right answer:** `selective_alias` cut **61.9%** of Qwen3 context tokens (**-44.6%** `o200k`, **-65.1%** `cl100k`) while *beating* raw Burmese accuracy (**97.4% vs. 94.7%**, because canonical ASCII digits prevented Qwen3 from misreading Burmese `၃၀ သိန်း` as `30,000` on `num_02b`). Its only miss (`rep_01a`) was output truncation at `max_new_tokens=48`—on all items fitting the output cap it scored **37/37 (100%)**.
+- **Unprotected `full_mt_pivot` caused 5 real entity-hallucination QA failures:** Qwen3 faithfully repeated NLLB's corrupted names (`Mnangagwa`, `Ms. Mahwah`, `Dr. Zhuhai`, `Aung San Suu Kyi`) and even flipped a legal contract question (`neg_01a`) from **Yes → No** because `ဦးသိန်းဇော်` became `Aung San Suu Kyi`. *(Note: 1 of the 6 strict regex misses on `full_mt_pivot`, `num_02a` `"300 thousand"`, was semantically valid; even crediting it leaves `full_mt_pivot` at **33/38 = 86.8%** vs. **97.4%** for `selective_alias`.)*
+- **Plain-ASCII Burglish destroyed comprehension (23.7% accuracy):** Despite cutting 68.5% of Qwen3 tokens, its cost per correct answer (**151.0**) was *worse* than sending raw Burmese (**119.9**).
+- **Output-side compression (`structured.py`) cut real `Qwen3-4B` output tokens by 72.3% (`473 → 131`, 5/5 valid JSON, 100% exact Burmese reconstruction):** Instead of generating expensive Burmese strings (`{"bank":"မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်",...}` = 116 Qwen3 tokens), Qwen3 emitted `{"bank":"E1","regions":["E2","E3"]}` (22 Qwen3 tokens) and `burmese-tokopt` restored exact Myanmar Unicode locally.
+
+---
+
+## Live Compression Workloads (`NLLB-200-distilled-600M`, Colab CPU — 0 GPU Units)
 
 | Workload | Tokenizer | Original | Exact Alias | Selective Hybrid | **Selective + Alias** | Full MT Pivot |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -75,6 +96,9 @@ uv run btok compare "မောင်အောင်သည် ရန်ကုန�
 
 # Run the 40-item Burmese minimal-pair challenge audit (offline or with --translator nllb)
 uv run btok eval-challenge
+
+# Demo output-side token compression (-67.2% o200k / -90.1% cl100k output tokens)
+uv run btok output-demo
 ```
 
 ## Enabling Protected-Span Selective Translation
@@ -94,6 +118,7 @@ uv run btok compress --file sample.txt --mode semantic --translator nllb --show-
 ```bash
 colab run -s burmese-nllb --timeout 0 scripts/run_win2_benchmark.py nllb
 colab run -s burmese-win3 --timeout 0 scripts/run_win3_challenge.py nllb
+colab run --gpu T4 -s burmese-win4 --timeout 0 scripts/run_win4_qwen_eval.py Qwen/Qwen3-4B
 ```
 
 ## Burmese Minimal-Pair Challenge Set (`data/burmese_minimal_pairs.jsonl`)

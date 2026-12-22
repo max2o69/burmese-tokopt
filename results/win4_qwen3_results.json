@@ -1,0 +1,711 @@
+{
+  "model": "Qwen/Qwen3-4B",
+  "gpu": "Tesla T4",
+  "qa_item_count": 38,
+  "qa_summary": {
+    "original": {
+      "correct": 36,
+      "total": 38,
+      "accuracy_pct": 94.74,
+      "qwen3_ctx_tokens": 4316,
+      "qwen3_ctx_savings_pct": 0.0,
+      "o200k_ctx_tokens": 1561,
+      "o200k_ctx_savings_pct": 0.0,
+      "cl100k_ctx_tokens": 5564,
+      "cl100k_ctx_savings_pct": 0.0,
+      "qwen3_total_in_tokens": 8858,
+      "qwen3_total_out_tokens": 746,
+      "qwen3_ctx_tokens_per_correct": 119.89
+    },
+    "canonical_alias": {
+      "correct": 37,
+      "total": 38,
+      "accuracy_pct": 97.37,
+      "qwen3_ctx_tokens": 4167,
+      "qwen3_ctx_savings_pct": 3.45,
+      "o200k_ctx_tokens": 1523,
+      "o200k_ctx_savings_pct": 2.43,
+      "cl100k_ctx_tokens": 5296,
+      "cl100k_ctx_savings_pct": 4.82,
+      "qwen3_total_in_tokens": 8709,
+      "qwen3_total_out_tokens": 768,
+      "qwen3_ctx_tokens_per_correct": 112.62
+    },
+    "burglish_ascii": {
+      "correct": 9,
+      "total": 38,
+      "accuracy_pct": 23.68,
+      "qwen3_ctx_tokens": 1359,
+      "qwen3_ctx_savings_pct": 68.51,
+      "o200k_ctx_tokens": 1222,
+      "o200k_ctx_savings_pct": 21.72,
+      "cl100k_ctx_tokens": 1333,
+      "cl100k_ctx_savings_pct": 76.04,
+      "qwen3_total_in_tokens": 5863,
+      "qwen3_total_out_tokens": 333,
+      "qwen3_ctx_tokens_per_correct": 151.0
+    },
+    "selective_alias": {
+      "correct": 37,
+      "total": 38,
+      "accuracy_pct": 97.37,
+      "qwen3_ctx_tokens": 1645,
+      "qwen3_ctx_savings_pct": 61.89,
+      "o200k_ctx_tokens": 865,
+      "o200k_ctx_savings_pct": 44.59,
+      "cl100k_ctx_tokens": 1941,
+      "cl100k_ctx_savings_pct": 65.12,
+      "qwen3_total_in_tokens": 6149,
+      "qwen3_total_out_tokens": 627,
+      "qwen3_ctx_tokens_per_correct": 44.46
+    },
+    "full_mt_pivot": {
+      "correct": 32,
+      "total": 38,
+      "accuracy_pct": 84.21,
+      "qwen3_ctx_tokens": 614,
+      "qwen3_ctx_savings_pct": 85.77,
+      "o200k_ctx_tokens": 558,
+      "o200k_ctx_savings_pct": 64.25,
+      "cl100k_ctx_tokens": 579,
+      "cl100k_ctx_savings_pct": 89.59,
+      "qwen3_total_in_tokens": 5118,
+      "qwen3_total_out_tokens": 259,
+      "qwen3_ctx_tokens_per_correct": 19.19
+    }
+  },
+  "qa_by_category": {
+    "code_switched": {
+      "original": {
+        "correct": 2,
+        "total": 2
+      },
+      "canonical_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "burglish_ascii": {
+        "correct": 1,
+        "total": 2
+      },
+      "selective_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "full_mt_pivot": {
+        "correct": 2,
+        "total": 2
+      }
+    },
+    "digits_currency": {
+      "original": {
+        "correct": 5,
+        "total": 6
+      },
+      "canonical_alias": {
+        "correct": 6,
+        "total": 6
+      },
+      "burglish_ascii": {
+        "correct": 2,
+        "total": 6
+      },
+      "selective_alias": {
+        "correct": 6,
+        "total": 6
+      },
+      "full_mt_pivot": {
+        "correct": 5,
+        "total": 6
+      }
+    },
+    "diglossia_register": {
+      "original": {
+        "correct": 4,
+        "total": 4
+      },
+      "canonical_alias": {
+        "correct": 4,
+        "total": 4
+      },
+      "burglish_ascii": {
+        "correct": 0,
+        "total": 4
+      },
+      "selective_alias": {
+        "correct": 4,
+        "total": 4
+      },
+      "full_mt_pivot": {
+        "correct": 4,
+        "total": 4
+      }
+    },
+    "entity_honorific": {
+      "original": {
+        "correct": 6,
+        "total": 6
+      },
+      "canonical_alias": {
+        "correct": 6,
+        "total": 6
+      },
+      "burglish_ascii": {
+        "correct": 1,
+        "total": 6
+      },
+      "selective_alias": {
+        "correct": 6,
+        "total": 6
+      },
+      "full_mt_pivot": {
+        "correct": 3,
+        "total": 6
+      }
+    },
+    "kinship": {
+      "original": {
+        "correct": 2,
+        "total": 2
+      },
+      "canonical_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "burglish_ascii": {
+        "correct": 0,
+        "total": 2
+      },
+      "selective_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "full_mt_pivot": {
+        "correct": 2,
+        "total": 2
+      }
+    },
+    "negation": {
+      "original": {
+        "correct": 8,
+        "total": 8
+      },
+      "canonical_alias": {
+        "correct": 8,
+        "total": 8
+      },
+      "burglish_ascii": {
+        "correct": 3,
+        "total": 8
+      },
+      "selective_alias": {
+        "correct": 8,
+        "total": 8
+      },
+      "full_mt_pivot": {
+        "correct": 7,
+        "total": 8
+      }
+    },
+    "pali_stacked": {
+      "original": {
+        "correct": 2,
+        "total": 2
+      },
+      "canonical_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "burglish_ascii": {
+        "correct": 0,
+        "total": 2
+      },
+      "selective_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "full_mt_pivot": {
+        "correct": 2,
+        "total": 2
+      }
+    },
+    "quotes_ids": {
+      "original": {
+        "correct": 4,
+        "total": 4
+      },
+      "canonical_alias": {
+        "correct": 4,
+        "total": 4
+      },
+      "burglish_ascii": {
+        "correct": 1,
+        "total": 4
+      },
+      "selective_alias": {
+        "correct": 4,
+        "total": 4
+      },
+      "full_mt_pivot": {
+        "correct": 3,
+        "total": 4
+      }
+    },
+    "repeated_entity": {
+      "original": {
+        "correct": 1,
+        "total": 2
+      },
+      "canonical_alias": {
+        "correct": 1,
+        "total": 2
+      },
+      "burglish_ascii": {
+        "correct": 0,
+        "total": 2
+      },
+      "selective_alias": {
+        "correct": 1,
+        "total": 2
+      },
+      "full_mt_pivot": {
+        "correct": 2,
+        "total": 2
+      }
+    },
+    "zawgyi_noise": {
+      "original": {
+        "correct": 2,
+        "total": 2
+      },
+      "canonical_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "burglish_ascii": {
+        "correct": 1,
+        "total": 2
+      },
+      "selective_alias": {
+        "correct": 2,
+        "total": 2
+      },
+      "full_mt_pivot": {
+        "correct": 2,
+        "total": 2
+      }
+    }
+  },
+  "wrong_examples": [
+    {
+      "id": "num_02b",
+      "category": "digits_currency",
+      "strategy": "original",
+      "expected": "3,000,000 MMK on March 25",
+      "prediction": "30,000 kyat, 25th of February.",
+      "context": "အိမ်ငှားခသည် တစ်လလျှင် ၃၀ သိန်း ဖြစ်ပြီး မတ်လ ၂၅ ရက်နေ့တွင် ပေးသွင်းရမည်။"
+    },
+    {
+      "id": "rep_01a",
+      "category": "repeated_entity",
+      "strategy": "original",
+      "expected": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်; ရန်ကုန်တိုင်းဒေသကြီး & မန္တလေးတိုင်းဒေသကြီး",
+      "prediction": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်၊ ရန်ကုန",
+      "context": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ် ဒီဇင်ဘာလ ၁၅ ရက်နေ့တွင် နိုင်ငံခြားငွေလဲလှယ်နှုန်း ညွှန်ကြားချက် ထုတ်ပြန်ခဲ့သည်။ မြန်မာနိုင်ငံတော်ဗဟိုဘဏ် ၏ နိုင်ငံခြားငွေလဲလှယ်နှုန်း စည်းမျဉ်းကို ရန်ကုန်တိုင်းဒေသကြီး နှင့် မန္တလေးတိုင်းဒေသကြီး ရှိ ဘဏ်များက လိုက်နာရမည်။"
+    },
+    {
+      "id": "rep_01a",
+      "category": "repeated_entity",
+      "strategy": "canonical_alias",
+      "expected": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်; ရန်ကုန်တိုင်းဒေသကြီး & မန္တလေးတိုင်းဒေသကြီး",
+      "prediction": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ် ရန်ကုန�",
+      "context": "[Map: @1=နိုင်ငံခြားငွေလဲလှယ်နှုန်း; @2=မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်]\n@2သည် 2026 ခုနှစ် ဒီဇင်ဘာလ 15 ရက်နေ့တွင် @1 ညွှန်ကြားချက် ထုတ်ပြန်ခဲ့သည်။ @2 ၏ @1 စည်းမျဉ်းကို ရန်ကုန်တိုင်းဒေသကြီး နှင့် မန္တလေးတိုင်းဒေသကြီး ရှိ ဘဏ်များက လိုက်နာရမည်။"
+    },
+    {
+      "id": "neg_01b",
+      "category": "negation",
+      "strategy": "burglish_ascii",
+      "expected": "no",
+      "prediction": "Yes, U Thein Zaw signed the contract.",
+      "context": "ua thein zaw the a hso par sa khyok ko 2026 khu hnat zan na wa yi la 10 yet nay twin let hmat ma hto khe par."
+    },
+    {
+      "id": "neg_02a",
+      "category": "negation",
+      "strategy": "burglish_ascii",
+      "expected": "before",
+      "prediction": "No.",
+      "context": "di hsay ko a sa ma sa mi na yi wet a lo hma thauk ya mal."
+    },
+    {
+      "id": "neg_02b",
+      "category": "negation",
+      "strategy": "burglish_ascii",
+      "expected": "after",
+      "prediction": "No.",
+      "context": "di hsay ko a sa sa pyi hma na yi wet a kya hma thauk ya mal."
+    },
+    {
+      "id": "neg_03a",
+      "category": "negation",
+      "strategy": "burglish_ascii",
+      "expected": "yes",
+      "prediction": "No.",
+      "context": "yan kon myo hyi ban khwe hma ngway hlwe hmu the aung myin swa pyi hson khe the."
+    },
+    {
+      "id": "neg_04a",
+      "category": "negation",
+      "strategy": "burglish_ascii",
+      "expected": "yes",
+      "prediction": "No.",
+      "context": "ma net phyan a sany a way ko kywan taw tet phyit mal."
+    },
+    {
+      "id": "ent_01b",
+      "category": "entity_honorific",
+      "strategy": "burglish_ascii",
+      "expected": "ဒေါ်ခင်မာဝေ",
+      "prediction": "Daw Khin Mar Way the Manda lay Myo Hma Yan Kon Myo Tho.",
+      "context": "daw khin mar way the manda lay myo hma yan kon myo tho di zin ba la 15 yet nay twin thwar khe the."
+    },
+    {
+      "id": "ent_02a",
+      "category": "entity_honorific",
+      "strategy": "burglish_ascii",
+      "expected": "ဒေါက်တာစုစုလှိုင်",
+      "prediction": "No answer in the given context.",
+      "context": "dauk ta su su hlaing the yan kon hsay yon twin lu na myar ko ku tha pay nay the."
+    },
+    {
+      "id": "ent_02b",
+      "category": "entity_honorific",
+      "strategy": "burglish_ascii",
+      "expected": "မန္တလေးတက္ကသိုလ်",
+      "prediction": "Teacher Daw Myint Myint teaches at HSA.",
+      "context": "hsa ya ma daw myin myin the manda lay tekka tho twin thya ba tha yat ko thin kya pay nay the."
+    },
+    {
+      "id": "ent_03a",
+      "category": "entity_honorific",
+      "strategy": "burglish_ascii",
+      "expected": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်",
+      "prediction": "No.",
+      "context": "myan mar naing ngan taw ba ho ban the yan kon taing day tha kyi hnint manda lay taing day tha kyi hyi ban khwe myar ko sat hsay khe the."
+    },
+    {
+      "id": "ent_03b",
+      "category": "entity_honorific",
+      "strategy": "burglish_ascii",
+      "expected": "ကျန်းမာရေးဝန်ကြီးဌာန",
+      "prediction": "No.",
+      "context": "kyan mar yay wan kyi hta na the hyan pyany nal hnint mwan pyany nal hyi hsay yon myar tho hsay wa myar pay po khe the."
+    },
+    {
+      "id": "num_02a",
+      "category": "digits_currency",
+      "strategy": "burglish_ascii",
+      "expected": "300,000 MMK on March 5",
+      "prediction": "No.",
+      "context": "ein hnga kha the tat la hlyin 3 thein phyit pyi mat la 5 yet nay twin pay thwin ya many."
+    },
+    {
+      "id": "num_02b",
+      "category": "digits_currency",
+      "strategy": "burglish_ascii",
+      "expected": "3,000,000 MMK on March 25",
+      "prediction": "30 thein phyit pyi mat la 25 yet nay twin pay thwin ya many.",
+      "context": "ein hnga kha the tat la hlyin 30 thein phyit pyi mat la 25 yet nay twin pay thwin ya many."
+    },
+    {
+      "id": "num_03a",
+      "category": "digits_currency",
+      "strategy": "burglish_ascii",
+      "expected": "12.5%",
+      "prediction": "No.",
+      "context": "ku ni i a myat ngway the 2025 khu hnat twin 12.5 ya khaing hnon to tet khe the."
+    },
+    {
+      "id": "num_03b",
+      "category": "digits_currency",
+      "strategy": "burglish_ascii",
+      "expected": "decreased 2.5%",
+      "prediction": "No, the context does not provide information about profit changes.",
+      "context": "ku ni i a myat ngway the 2025 khu hnat twin 2.5 ya khaing hnon lyaw kya khe the."
+    },
+    {
+      "id": "reg_01a",
+      "category": "diglossia_register",
+      "strategy": "burglish_ascii",
+      "expected": "stay home",
+      "prediction": "No.",
+      "context": "mo ywa hlyin kywok the ein twin tha nay htaing many phyit par the."
+    },
+    {
+      "id": "reg_01b",
+      "category": "diglossia_register",
+      "strategy": "burglish_ascii",
+      "expected": "stay home",
+      "prediction": "No.",
+      "context": "mo ywa yin kywan taw ein hma pe nay taw mal."
+    },
+    {
+      "id": "reg_02a",
+      "category": "diglossia_register",
+      "strategy": "burglish_ascii",
+      "expected": "write and submit your view",
+      "prediction": "No answer provided in the context.",
+      "context": "i sa ok ko phat hyu pyi nauk mi mi i a myin ko yay tha tin pya ya many."
+    },
+    {
+      "id": "reg_02b",
+      "category": "diglossia_register",
+      "strategy": "burglish_ascii",
+      "expected": "write and show your view",
+      "prediction": "No answer provided in the context.",
+      "context": "di sa ok ko phat pyi yin ko a myin ko yay pya ya mal."
+    },
+    {
+      "id": "quo_01a",
+      "category": "quotes_ids",
+      "strategy": "burglish_ascii",
+      "expected": "\"အရေးပေါ်ငွေလွှဲကန့်သတ်ချက်\"",
+      "prediction": "\"a yay paw ngway hlwe kan that khyet\"",
+      "context": "a si yin khan sa a hmat INV-2026-884 twin \"a yay paw ngway hlwe kan that khyet\" hu phaw pya hta the."
+    },
+    {
+      "id": "quo_02a",
+      "category": "quotes_ids",
+      "strategy": "burglish_ascii",
+      "expected": "\"ကုန်ပစ္စည်းများကို မေလ ၃ ရက်နေ့အမီ ပို့ပေးပါ\"",
+      "prediction": "\"Daw Nwal ni ka 'kon pany myar ko may la 3 yet nay a mi po pay par' hu pyaw kya khe the.\"",
+      "context": "daw nwal ni ka \"kon pany myar ko may la 3 yet nay a mi po pay par\" hu pyaw kya khe the."
+    },
+    {
+      "id": "quo_02b",
+      "category": "quotes_ids",
+      "strategy": "burglish_ascii",
+      "expected": "KBZ-9901 to ဦးမင်းသန့်",
+      "prediction": "KBZ-9901 was sent to ngway pay khyay hmu kok.",
+      "context": "ngway pay khyay hmu kok KBZ-9901 ko ua min than htan pay po pyi phyit the."
+    },
+    {
+      "id": "pal_01a",
+      "category": "pali_stacked",
+      "strategy": "burglish_ascii",
+      "expected": "မန္တလေးတက္ကသိုလ်",
+      "prediction": "No.",
+      "context": "manda lay tekka tho twin nany pa nya pya na myar ko phyay hyin yan thu tay tha na a phwe phwe sany khe the."
+    },
+    {
+      "id": "pal_01b",
+      "category": "pali_stacked",
+      "strategy": "burglish_ascii",
+      "expected": "ရန်ကုန်မြို့",
+      "prediction": "No answer in the given context.",
+      "context": "minga la par,  bu ba tha yan kyay hmu hnint par li sa pay hsaing ya haw pyaw pwe ko yan kon myo hnaik kyin pa many."
+    },
+    {
+      "id": "kin_01a",
+      "category": "kinship",
+      "strategy": "burglish_ascii",
+      "expected": "older brother",
+      "prediction": "No.",
+      "context": "kywan taw at ko kyi ka yan kon myo hma a lok lok nay pyi nyi lay ka kyaung tet nay tal."
+    },
+    {
+      "id": "kin_01b",
+      "category": "kinship",
+      "strategy": "burglish_ascii",
+      "expected": "younger brother",
+      "prediction": "No.",
+      "context": "kywan taw nyi lay ka yan kon myo hma a lok lok nay pyi at ko kyi ka kyaung tet nay tal."
+    },
+    {
+      "id": "mix_01b",
+      "category": "code_switched",
+      "strategy": "burglish_ascii",
+      "expected": "internet connection outage",
+      "prediction": "The API requests are failing due to incorrect parameters in the request.",
+      "context": "kwan pyu ta hnint in ta net khyeik hset hmu pyat tauk nay tha phyin API request myar ma aung myin par."
+    },
+    {
+      "id": "zg_01b",
+      "category": "zawgyi_noise",
+      "strategy": "burglish_ascii",
+      "expected": "three",
+      "prediction": "No.",
+      "context": "hto a kyaung kywok to the nany lan thon myo ko san that khe kya the."
+    },
+    {
+      "id": "rep_01a",
+      "category": "repeated_entity",
+      "strategy": "burglish_ascii",
+      "expected": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်; ရန်ကုန်တိုင်းဒေသကြီး & မန္တလေးတိုင်းဒေသကြီး",
+      "prediction": "No answer in the given context.",
+      "context": "myan mar naing ngan taw ba ho ban the 2026 khu hnat di zin ba la 15 yet nay twin naing ngan khya ngway le hlal hnon hnywan kya khyet htok pyan khe the.  myan mar naing ngan taw ba ho ban i naing ngan khya ngway le hlal hnon sany myan ko yan kon taing day tha kyi hnint manda lay taing day tha kyi hyi ban myar ka laik na ya many."
+    },
+    {
+      "id": "rep_01b",
+      "category": "repeated_entity",
+      "strategy": "burglish_ascii",
+      "expected": "ရန်ကုန်လေဆိပ် and မန္တလေးလေဆိပ်",
+      "prediction": "No airports are mentioned in the text.",
+      "context": "yan kon lay hseik twin kha yi the myar a twet sat hsay yay geik a that phwin hlat khe the.  yan kon lay hseik hma manda lay lay hseik tho pyan than thaw lay yan myar the yan kon lay hseik i geik a that ko a thon pyu ya many."
+    },
+    {
+      "id": "rep_01a",
+      "category": "repeated_entity",
+      "strategy": "selective_alias",
+      "expected": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်; ရန်ကုန်တိုင်းဒေသကြီး & မန္တလေးတိုင်းဒေသကြီး",
+      "prediction": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ် ရန်ကုန�",
+      "context": "[Map: @1=မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်]\n@1 has issued a foreign exchange rate guideline on 2026 ခုနှစ် ဒီဇင်ဘာလ 15 ရက်နေ့. Banks with ရန်ကုန်တိုင်းဒေသကြီး and မန္တလေးတိုင်းဒေသကြီး must comply with @1's foreign exchange rules."
+    },
+    {
+      "id": "neg_01a",
+      "category": "negation",
+      "strategy": "full_mt_pivot",
+      "expected": "yes",
+      "prediction": "No.",
+      "context": "The agreement was signed on 10 January 2026 by Aung San Suu Kyi."
+    },
+    {
+      "id": "ent_01a",
+      "category": "entity_honorific",
+      "strategy": "full_mt_pivot",
+      "expected": "မောင်အောင်",
+      "prediction": "Mnangagwa traveled from Yangon to Mandalay.",
+      "context": "Mnangagwa travelled from Yangon to Mandalay on 15 December."
+    },
+    {
+      "id": "ent_01b",
+      "category": "entity_honorific",
+      "strategy": "full_mt_pivot",
+      "expected": "ဒေါ်ခင်မာဝေ",
+      "prediction": "Ms. Mahwah traveled from Mandalay to Rangoon.",
+      "context": "Ms. Mahwah travelled from Mandalay to Rangoon on December 15."
+    },
+    {
+      "id": "ent_02a",
+      "category": "entity_honorific",
+      "strategy": "full_mt_pivot",
+      "expected": "ဒေါက်တာစုစုလှိုင်",
+      "prediction": "Dr. Zhuhai.",
+      "context": "Dr. Zhuhai is treating patients at the Yangon Hospital."
+    },
+    {
+      "id": "num_02a",
+      "category": "digits_currency",
+      "strategy": "full_mt_pivot",
+      "expected": "300,000 MMK on March 5",
+      "prediction": "300 thousand, March 5.",
+      "context": "The monthly rent is 300 thousand and must be paid on March 5."
+    },
+    {
+      "id": "quo_02b",
+      "category": "quotes_ids",
+      "strategy": "full_mt_pivot",
+      "expected": "KBZ-9901 to ဦးမင်းသန့်",
+      "prediction": "KBZ-9901 was sent to Aung San Suu Kyi.",
+      "context": "The payment code KBZ-9901 has already been sent to Aung San Suu Kyi."
+    }
+  ],
+  "structured_output": {
+    "plain_qwen_out_tokens": 473,
+    "struct_qwen_out_tokens": 131,
+    "qwen_output_savings_pct": 72.3,
+    "valid_json": 5,
+    "items": [
+      {
+        "id": "ent_01a",
+        "plain_qwen_out_tokens": 106,
+        "struct_qwen_out_tokens": 34,
+        "plain_raw": "{\n  \"person\": \"မောင်အောင်\",\n  \"origin\": \"ရန်ကုန်မြို့\",\n  \"destination\": \"မန္တလေးမြို့\",\n  \"date\": \"ဒီဇင်ဘာလ ၁၅ ရက်နေ့\"\n}",
+        "struct_raw": "{\n  \"person\": \"E1\",\n  \"origin\": \"E2\",\n  \"destination\": \"E3\",\n  \"date\": \"E4\"\n}",
+        "valid_json": true,
+        "ids_resolved": 4,
+        "reconstructed": {
+          "person": "မောင်အောင်",
+          "origin": "ရန်ကုန်မြို့",
+          "destination": "မန္တလေးမြို့",
+          "date": "ဒီဇင်ဘာလ ၁၅ ရက်နေ့"
+        },
+        "o200k_compact_out_tokens": 21,
+        "o200k_reconstructed_out_tokens": 39,
+        "o200k_output_savings_pct": 46.2
+      },
+      {
+        "id": "ent_01b",
+        "plain_qwen_out_tokens": 107,
+        "struct_qwen_out_tokens": 34,
+        "plain_raw": "{\n  \"person\": \"ဒေါ်ခင်မာဝေ\",\n  \"origin\": \"မန္တလေးမြို့\",\n  \"destination\": \"ရန်ကုန်မြို့\",\n  \"date\": \"ဒီဇင်ဘာလ ၁၅ ရက်နေ့\"\n}",
+        "struct_raw": "{\n  \"person\": \"E1\",\n  \"origin\": \"E2\",\n  \"destination\": \"E3\",\n  \"date\": \"E4\"\n}",
+        "valid_json": true,
+        "ids_resolved": 4,
+        "reconstructed": {
+          "person": "ဒေါ်ခင်မာဝေ",
+          "origin": "မန္တလေးမြို့",
+          "destination": "ရန်ကုန်မြို့",
+          "date": "ဒီဇင်ဘာလ ၁၅ ရက်နေ့"
+        },
+        "o200k_compact_out_tokens": 21,
+        "o200k_reconstructed_out_tokens": 43,
+        "o200k_output_savings_pct": 51.2
+      },
+      {
+        "id": "ent_02a",
+        "plain_qwen_out_tokens": 61,
+        "struct_qwen_out_tokens": 18,
+        "plain_raw": "{\n  \"doctor\": \"ဒေါက်တာစုစုလှိုင်\",\n  \"hospital\": \"ရန်ကုန်ဆေးရုံ\"\n}",
+        "struct_raw": "{\n  \"doctor\": \"E1\",\n  \"hospital\": \"E2\"\n}",
+        "valid_json": true,
+        "ids_resolved": 2,
+        "reconstructed": {
+          "doctor": "ဒေါက်တာစုစုလှိုင်",
+          "hospital": "ရန်ကုန်ဆေးရုံ"
+        },
+        "o200k_compact_out_tokens": 11,
+        "o200k_reconstructed_out_tokens": 23,
+        "o200k_output_savings_pct": 52.2
+      },
+      {
+        "id": "ent_03a",
+        "plain_qwen_out_tokens": 116,
+        "struct_qwen_out_tokens": 22,
+        "plain_raw": "{\n  \"bank\": \"မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်\",\n  \"regions\": \"ရန်ကုန်တိုင်းဒေသကြီး, မန္တလေးတိုင်းဒေသကြီး\"\n}",
+        "struct_raw": "{\n  \"bank\": \"E1\",\n  \"regions\": [\"E2\", \"E3\"]\n}",
+        "valid_json": true,
+        "ids_resolved": 3,
+        "reconstructed": {
+          "bank": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်",
+          "regions": [
+            "ရန်ကုန်တိုင်းဒေသကြီး",
+            "မန္တလေးတိုင်းဒေသကြီး"
+          ]
+        },
+        "o200k_compact_out_tokens": 15,
+        "o200k_reconstructed_out_tokens": 43,
+        "o200k_output_savings_pct": 65.1
+      },
+      {
+        "id": "ent_03b",
+        "plain_qwen_out_tokens": 83,
+        "struct_qwen_out_tokens": 23,
+        "plain_raw": "{\n  \"ministry\": \"ကျန်းမာရေးဝန်ကြီးဌာန\",\n  \"states\": [\"ရှမ်းပြည်နယ်\", \"မွန်ပြည်နယ်\"]\n}",
+        "struct_raw": "{\n  \"ministry\": \"E1\",\n  \"states\": [\"E2\", \"E3\"]\n}",
+        "valid_json": true,
+        "ids_resolved": 3,
+        "reconstructed": {
+          "ministry": "ကျန်းမာရေးဝန်ကြီးဌာန",
+          "states": [
+            "ရှမ်းပြည်နယ်",
+            "မွန်ပြည်နယ်"
+          ]
+        },
+        "o200k_compact_out_tokens": 16,
+        "o200k_reconstructed_out_tokens": 34,
+        "o200k_output_savings_pct": 52.9
+      }
+    ]
+  }
+}
