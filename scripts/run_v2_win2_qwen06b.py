@@ -176,12 +176,14 @@ def _run_training_loop(
     grad_accum: int = 4,
     log_every: int = 40,
     label: str = "train",
+    use_amp_fp16: bool = False,
 ) -> tuple[float, float]:
-    """Run causal LM training in bf16 with cosine LR schedule; return (final_loss, elapsed_sec)."""
+    """Run causal LM training with cosine LR schedule (native bf16 or fp32+GradScaler fp16)."""
     import torch
 
     device = next(model.parameters()).device
     model.train()
+    scaler = torch.amp.GradScaler("cuda", enabled=use_amp_fp16)
 
     base_lrs = [pg["lr"] for pg in optimizer.param_groups]
     warmup_steps = max(5, int(0.08 * num_steps))
@@ -209,15 +211,25 @@ def _run_training_loop(
                 batch_rows.append(blocks[cursor % n_blocks])
                 cursor += 1
             inp = torch.tensor(batch_rows, dtype=torch.long, device=device)
-            out = model(input_ids=inp, labels=inp)
-            loss = out.loss / grad_accum
-            loss.backward()
+            with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp_fp16):
+                out = model(input_ids=inp, labels=inp)
+                loss = out.loss / grad_accum
+            if use_amp_fp16:
+                scaler.scale(loss).backward()
+            else:
+                loss.backward()
             step_loss += float(loss.item())
 
+        if use_amp_fp16:
+            scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(
             [p for p in model.parameters() if p.requires_grad], max_norm=1.0
         )
-        optimizer.step()
+        if use_amp_fp16:
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            optimizer.step()
         running_loss += step_loss
         last_loss = step_loss
 
@@ -365,8 +377,16 @@ def main() -> None:
     assert torch.cuda.is_available(), "v2 Win 2 requires a CUDA GPU (Colab L4/T4)."
     gpu_name = torch.cuda.get_device_name(0)
     use_bf16 = torch.cuda.is_bf16_supported()
-    dtype = torch.bfloat16 if use_bf16 else torch.float16
-    print(f"Runtime: PyTorch {torch.__version__} | GPU={gpu_name} | dtype={dtype}", flush=True)
+    # Native bf16 on L4/A100; NaN-safe fp32 master weights + fp16 GradScaler autocast on T4!
+    dtype = torch.bfloat16 if use_bf16 else torch.float32
+    use_amp_fp16 = not use_bf16
+    micro_bs = 8 if use_bf16 else 4
+    grad_acc = 2 if use_bf16 else 4
+    print(
+        f"Runtime: PyTorch {torch.__version__} | GPU={gpu_name} | weights={dtype} | "
+        f"amp_fp16={use_amp_fp16} | batch={micro_bs}x{grad_acc}",
+        flush=True,
+    )
 
     # 1. Load held-out parallel FLORES-200 eval (488 MY + 488 EN) + clean training corpora
     eval_my, eval_en = _load_parallel_flores()
@@ -483,9 +503,10 @@ def main() -> None:
         m1_blocks,
         opt_m1,
         num_steps=steps_eq_text_m4,
-        micro_batch=8,
-        grad_accum=2,
+        micro_batch=micro_bs,
+        grad_accum=grad_acc,
         label="M1_ctrl_part1",
+        use_amp_fp16=use_amp_fp16,
     )
     _eval_and_record(
         "M1_eq_step_short",
@@ -501,9 +522,10 @@ def main() -> None:
         m1_blocks[steps_eq_text_m4 * eff_batch :],
         opt_m1,
         num_steps=rem_m1,
-        micro_batch=8,
-        grad_accum=2,
+        micro_batch=micro_bs,
+        grad_accum=grad_acc,
         label="M1_ctrl_part2",
+        use_amp_fp16=use_amp_fp16,
     )
     _eval_and_record(
         "M1_ctrl_full",
@@ -570,9 +592,10 @@ def main() -> None:
         m4_eq_text_blocks,
         opt_m3,
         num_steps=steps_warmup_m3,
-        micro_batch=8,
-        grad_accum=2,
+        micro_batch=micro_bs,
+        grad_accum=grad_acc,
         label="M3_emb_warmup",
+        use_amp_fp16=use_amp_fp16,
     )
     _eval_and_record(
         "M3_emb_warmup",
@@ -610,9 +633,10 @@ def main() -> None:
         m4_eq_text_blocks,
         opt_m4_a,
         num_steps=steps_eq_text_m4,
-        micro_batch=8,
-        grad_accum=2,
+        micro_batch=micro_bs,
+        grad_accum=grad_acc,
         label="M4_eq_text",
+        use_amp_fp16=use_amp_fp16,
     )
     _eval_and_record(
         "M4_eq_text",
@@ -639,9 +663,10 @@ def main() -> None:
         m4_extra_blocks if m4_extra_blocks else m4_full_blocks,
         opt_m4_b,
         num_steps=rem_m4,
-        micro_batch=8,
-        grad_accum=2,
+        micro_batch=micro_bs,
+        grad_accum=grad_acc,
         label="M4_eq_compute",
+        use_amp_fp16=use_amp_fp16,
     )
     _eval_and_record(
         "M4_eq_compute",
