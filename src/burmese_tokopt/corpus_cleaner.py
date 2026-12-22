@@ -16,7 +16,9 @@ from burmese_tokopt.normalize import (
 )
 
 _MY_CORE_RE = re.compile(r"[\u1000-\u104F]")
-_NON_BURMESE_MY_RE = re.compile(r"[\u1050-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]")
+# Shan/Karen/Mon/Extended Myanmar codepoints (excluding Pali/Sanskrit extensions U+1050..U+1059
+# which appear legitimately inside Burmese literary, historical, and Wikipedia articles).
+_COUSIN_SCRIPT_ONLY_RE = re.compile(r"[\u105A-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]")
 _WS_NORM_RE = re.compile(r"\s+")
 
 # Common SEA gambling / spam keywords that pollute web crawls
@@ -71,13 +73,16 @@ def clean_burmese_corpus(
     eval_texts_to_exclude: Iterable[str] = (),
     min_chars: int = 40,
     min_burmese_ratio: float = 0.35,
+    max_cousin_script_ratio: float = 0.05,
     max_docs: int | None = None,
     keep_burmese_digits: bool = True,
 ) -> tuple[list[str], CleanStats]:
     """Clean, Zawgyi-convert, deduplicate, and decontaminate a Burmese training corpus.
 
-    By default ``keep_burmese_digits=True`` so the tokenizer still sees authentic Myanmar
-    documents while canonicalizing Zawgyi, ZWSP noise, and NFC mark ordering.
+    Uses a ratio-based Shan/Mon/Karen cousin-script filter (``max_cousin_script_ratio``)
+    *after* Zawgyi detection/conversion so legitimate Burmese Wikipedia & Pali articles
+    containing occasional Pali letters or parenthetical ethnic terms are preserved while
+    true Shan/Mon/Karen documents are still excluded.
     """
     norm_cfg = NormalizeConfig(
         mode=LosslessMode.CANONICAL,
@@ -110,25 +115,30 @@ def clean_burmese_corpus(
             dropped_short += 1
             continue
 
-        # Skip Shan/Mon/Karen cousin-script docs before any Burmese processing
-        if has_cousin_script_chars(doc):
-            dropped_cousin += 1
-            continue
-
+        # Normalize conservatively (auto-converts high-confidence Zawgyi -> Unicode while
+        # skipping true Shan/Mon docs where ZawgyiDetector scores ~0)
         norm_res = normalize_text(doc, norm_cfg)
         cleaned = unicodedata.normalize("NFC", norm_res.text).strip()
         if len(cleaned) < min_chars:
             dropped_short += 1
             continue
 
-        # Post-Zawgyi check: clean Unicode Burmese should not carry Shan/Mon/Karen codepoints
-        if _NON_BURMESE_MY_RE.search(cleaned):
+        # Ratio-based cousin-script check AFTER Zawgyi conversion:
+        # True Shan/Mon/Karen docs have >15-40% cousin codepoints, whereas Burmese Wikipedia
+        # articles with an occasional Shan/Mon gloss or Pali term stay well below 5%.
+        my_core_count = len(_MY_CORE_RE.findall(cleaned))
+        cousin_count = len(_COUSIN_SCRIPT_ONLY_RE.findall(cleaned))
+        total_my_script = my_core_count + cousin_count
+        if total_my_script > 0 and (cousin_count / total_my_script) > max_cousin_script_ratio:
+            dropped_cousin += 1
+            continue
+        # Also catch residual unconverted high-confidence cousin-only strings
+        if has_cousin_script_chars(cleaned) and total_my_script > 0 and (cousin_count / total_my_script) > max_cousin_script_ratio:
             dropped_cousin += 1
             continue
 
         non_ws_len = len(_WS_NORM_RE.sub("", cleaned))
-        my_chars = len(_MY_CORE_RE.findall(cleaned))
-        if non_ws_len == 0 or (my_chars / non_ws_len) < min_burmese_ratio:
+        if non_ws_len == 0 or (my_core_count / non_ws_len) < min_burmese_ratio:
             dropped_low_ratio += 1
             continue
 

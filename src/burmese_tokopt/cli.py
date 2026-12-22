@@ -676,5 +676,74 @@ def output_demo(
     )
 
 
+@app.command("train-tokenizer")
+def train_tokenizer(
+    corpus: Annotated[
+        Path, typer.Option("--corpus", "-c", help="UTF-8 Burmese text file (one document per line).")
+    ],
+    out_dir: Annotated[
+        Path, typer.Option("--out", "-o", help="Output directory for Hugging Face tokenizer package.")
+    ],
+    base_model: Annotated[
+        str, typer.Option("--base", "-b", help="Base Hugging Face model ID (e.g. Qwen/Qwen3-4B-Base).")
+    ] = "Qwen/Qwen3-4B-Base",
+    added: Annotated[
+        int, typer.Option("--added", "-n", help="Number of Burmese tokens to add (e.g. 4096, 8192).")
+    ] = 4096,
+    mode: Annotated[
+        str,
+        typer.Option("--mode", "-m", help="Surgery mode: two_stage_superbpe, syllable_only, unconstrained."),
+    ] = "two_stage_superbpe",
+    min_freq: Annotated[
+        int, typer.Option("--min-freq", help="Minimum token/merge frequency.")
+    ] = 2,
+) -> None:
+    """Extend a Qwen3 ByteLevel BPE tokenizer with native Burmese tokens and export HF package."""
+    try:
+        from huggingface_hub import hf_hub_download
+    except ImportError as exc:
+        console.print("[bold red]Requires optional HF dependencies:[/bold red] uv sync --extra hf")
+        raise typer.Exit(code=2) from exc
+
+    from burmese_tokopt.corpus_cleaner import clean_burmese_corpus
+    from burmese_tokopt.tokenizer_surgery import export_hf_tokenizer, extend_qwen_tokenizer
+
+    raw_lines = corpus.read_text(encoding="utf-8").splitlines()
+    clean_docs, cstats = clean_burmese_corpus(raw_lines, min_chars=20, min_burmese_ratio=0.35)
+    console.print(
+        f"[cyan]Cleaned corpus:[/cyan] kept {cstats.kept_docs}/{cstats.seen_docs} docs "
+        f"({cstats.total_chars:,} chars)"
+    )
+    if not clean_docs:
+        console.print("[bold red]No valid Burmese documents remained after cleaning.[/bold red]")
+        raise typer.Exit(code=2)
+
+    base_tok_path = Path(hf_hub_download(base_model, "tokenizer.json"))
+    base_cfg_path = Path(hf_hub_download(base_model, "tokenizer_config.json"))
+    sres = extend_qwen_tokenizer(
+        base_tok_path,
+        clean_docs,
+        mode=mode,  # type: ignore[arg-type]
+        target_added_tokens=added,
+        min_frequency=min_freq,
+    )
+    exported = export_hf_tokenizer(
+        sres,
+        out_dir,
+        base_model_id=base_model,
+        base_tokenizer_config_path=base_cfg_path,
+    )
+    console.print(
+        Panel(
+            f"[bold green]Exported Hugging Face tokenizer to:[/bold green] {exported}\n"
+            f"Base: {base_model} ({sres.base_vocab_size:,} tokens)\n"
+            f"Added: +{sres.actual_added_tokens:,} ({sres.mode}) -> {sres.extended_vocab_size:,} total\n"
+            f"First new token ID: {sres.first_new_token_id}",
+            title="Burmese Tokenizer Surgery Complete",
+            border_style="green",
+        )
+    )
+
+
 if __name__ == "__main__":
     app()

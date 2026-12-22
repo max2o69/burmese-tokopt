@@ -148,3 +148,48 @@ def test_corpus_cleaner_dedup_cousin_spam_and_decontamination() -> None:
     assert stats.dropped_contaminated == 1
     assert stats.dropped_short == 1
     assert any("မြန်မာနိုင်ငံတွင်" in d for d in kept)
+
+
+def test_corpus_cleaner_preserves_burmese_pali_wikipedia_while_dropping_shan() -> None:
+    # Legitimate Burmese Wikipedia article containing Pali/Sanskrit codepoints (U+1050..1055)
+    # and a tiny parenthetical Shan gloss (<5% cousin chars) must be KEPT!
+    pali_wiki = (
+        "မြန်မာနိုင်ငံ၏ သမိုင်းနှင့် ပါဠိစာပေဆိုင်ရာ အသုံးအနှုန်းများတွင် ၐ ၑ ၒ ကဲ့သို့သော "
+        "အက္ခရာများ ပါဝင်ပြီး ရန်ကုန်မြို့နှင့် မန္တလေးမြို့တို့တွင် သင်ကြားလေ့လာကြသည်။"
+    )
+    true_shan = "မႂ်ႇသုင်ၶႃႈ ၵိၼ်ၶဝ်ႈယဝ်ႉႁႃႉ ယူႇလီယူႇႁႃႉ ၶဝ်ႈမႃးလႄႈ တၢင်းႁၵ်ႉမႂ်ႇသုင်ၶႃႈ"
+    kept, stats = clean_burmese_corpus([pali_wiki, true_shan], min_chars=30)
+    assert stats.kept_docs == 1
+    assert stats.dropped_cousin_script == 1
+    assert "ပါဠိစာပေ" in kept[0]
+
+
+def test_export_hf_tokenizer_writes_valid_reusable_package(tmp_path: Path) -> None:
+    from burmese_tokopt.samples import PARALLEL_MY, REPEATED_ENTITY_REPORT
+    from burmese_tokopt.tokenizer_surgery import export_hf_tokenizer, extend_qwen_tokenizer
+
+    base_path = _build_synthetic_qwen_base_tokenizer(tmp_path)
+    sres = extend_qwen_tokenizer(
+        base_path,
+        [REPEATED_ENTITY_REPORT, PARALLEL_MY] * 10,
+        mode="two_stage_superbpe",
+        target_added_tokens=160,
+        min_frequency=2,
+    )
+    out_dir = export_hf_tokenizer(
+        sres,
+        tmp_path / "exported_tok",
+        base_model_id="Qwen/Qwen3-4B-Base",
+        metadata={"corpus_docs": 20},
+    )
+    assert (out_dir / "tokenizer.json").exists()
+    assert (out_dir / "tokenizer_config.json").exists()
+    assert (out_dir / "surgery_metadata.json").exists()
+
+    meta = json.loads((out_dir / "surgery_metadata.json").read_text(encoding="utf-8"))
+    assert meta["first_new_token_id"] == sres.first_new_token_id
+    assert meta["corpus_docs"] == 20
+
+    reloaded = tokenizers.Tokenizer.from_file(str(out_dir / "tokenizer.json"))
+    enc = reloaded.encode(unicodedata.normalize("NFC", PARALLEL_MY), add_special_tokens=False)
+    assert reloaded.decode(enc.ids) == unicodedata.normalize("NFC", PARALLEL_MY)

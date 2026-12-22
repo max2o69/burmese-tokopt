@@ -680,3 +680,101 @@ def audit_extended_tokenizer(
         active_new_tokens_on_eval=len(used_new_ids),
         new_token_utilization_pct=(100.0 * len(used_new_ids) / total_new) if total_new else 0.0,
     )
+
+
+def export_hf_tokenizer(
+    surgery_result: SurgeryResult,
+    output_dir: str | Path,
+    *,
+    base_model_id: str,
+    base_tokenizer_config_path: str | Path | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> Path:
+    """Export an extended tokenizer as a standard Hugging Face ``AutoTokenizer`` directory.
+
+    Writes:
+    - ``tokenizer.json`` (native Rust ByteLevel BPE, loadable in ``transformers`` / ``vLLM``)
+    - ``tokenizer_config.json`` (copied from base model with ``tokenizer_class="Qwen2TokenizerFast"``)
+    - ``surgery_metadata.json`` (exact ``first_new_token_id``, mode, vocab bounds for v3 training)
+    """
+    out = Path(output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+
+    (out / "tokenizer.json").write_text(surgery_result.tokenizer_json, encoding="utf-8")
+
+    # Preserve exact chat_template, eos_token, pad_token, and special tokens from base config
+    if base_tokenizer_config_path is not None and Path(base_tokenizer_config_path).exists():
+        cfg = json.loads(Path(base_tokenizer_config_path).read_text(encoding="utf-8"))
+    else:
+        cfg = {
+            "tokenizer_class": "Qwen2TokenizerFast",
+            "clean_up_tokenization_spaces": False,
+            "eos_token": "<|endoftext|>",
+            "pad_token": "<|endoftext|>",
+        }
+    cfg["tokenizer_class"] = "Qwen2TokenizerFast"
+    (out / "tokenizer_config.json").write_text(
+        json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+
+    meta_payload: dict[str, Any] = {
+        "base_model_id": base_model_id,
+        "mode": surgery_result.mode,
+        "target_added_tokens": surgery_result.target_added_tokens,
+        "actual_added_tokens": surgery_result.actual_added_tokens,
+        "stage1_added_tokens": surgery_result.stage1_added_tokens,
+        "stage2_added_tokens": surgery_result.stage2_added_tokens,
+        "base_vocab_size": surgery_result.base_vocab_size,
+        "first_new_token_id": surgery_result.first_new_token_id,
+        "extended_vocab_size": surgery_result.extended_vocab_size,
+        "new_merges_added": surgery_result.new_merges_added,
+    }
+    if metadata:
+        meta_payload.update(metadata)
+    (out / "surgery_metadata.json").write_text(
+        json.dumps(meta_payload, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return out
+
+
+def verify_hf_autotokenizer_load(
+    exported_dir: str | Path,
+    base_model_id: str,
+    *,
+    sample_burmese: str = "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။",
+) -> dict[str, Any]:
+    """Verify an exported tokenizer directory loads cleanly via ``transformers.AutoTokenizer``."""
+    from transformers import AutoTokenizer
+
+    orig = AutoTokenizer.from_pretrained(base_model_id, trust_remote_code=False)
+    ext = AutoTokenizer.from_pretrained(str(exported_dir), trust_remote_code=False)
+
+    # Check special token IDs + chat template + English invariance + Burmese compression
+    assert ext.eos_token_id == orig.eos_token_id
+    assert ext.pad_token_id == orig.pad_token_id
+    for s in _NON_MYANMAR_REGRESSION_SUITE[:5]:
+        assert ext.encode(s, add_special_tokens=False) == orig.encode(s, add_special_tokens=False)
+
+    nfc_my = unicodedata.normalize("NFC", sample_burmese)
+    orig_ids = orig.encode(nfc_my, add_special_tokens=False)
+    ext_ids = ext.encode(nfc_my, add_special_tokens=False)
+    assert ext.decode(ext_ids, skip_special_tokens=False) == nfc_my
+
+    chat_ok = True
+    if getattr(ext, "chat_template", None):
+        rendered = ext.apply_chat_template(
+            [{"role": "user", "content": nfc_my}],
+            tokenize=False,
+            add_generation_prompt=True,
+        )
+        chat_ids = ext.encode(rendered, add_special_tokens=False)
+        chat_ok = ext.decode(chat_ids, skip_special_tokens=False) == rendered
+
+    return {
+        "autotokenizer_class": type(ext).__name__,
+        "vocab_size": len(ext),
+        "orig_sample_tokens": len(orig_ids),
+        "ext_sample_tokens": len(ext_ids),
+        "sample_reduction_pct": round(100.0 * (len(orig_ids) - len(ext_ids)) / len(orig_ids), 1),
+        "chat_template_roundtrip_ok": chat_ok,
+    }
