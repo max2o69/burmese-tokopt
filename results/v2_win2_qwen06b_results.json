@@ -1,0 +1,159 @@
+{
+  "base_model": "Qwen/Qwen3-0.6B-Base",
+  "gpu": "Tesla T4",
+  "dtype": "torch.float32",
+  "added_tokens": 4096,
+  "first_new_token_id": 151665,
+  "extended_vocab_size": 155761,
+  "eq_text_my_bytes": 6066444,
+  "preflight": {
+    "tied": true,
+    "preflight_loss": 11.228,
+    "orig_row_max_grad": 0.0,
+    "new_row_max_grad": 22.947529
+  },
+  "init_summary": {
+    "old_embedding_rows": 151936,
+    "new_embedding_rows": 155776,
+    "initialized_count": 4096,
+    "mean_subtokens_per_new_token": 8.59,
+    "weights_tied": true
+  },
+  "bpb_results": {
+    "M0_base": {
+      "my_bpb": 0.7118,
+      "en_bpb": 0.8828,
+      "my_eval_tokens": 247250,
+      "my_bytes_per_tok": 1.89,
+      "steps": 0,
+      "train_sec": 0.0
+    },
+    "M1_eq_step_short": {
+      "my_bpb": 0.6969,
+      "en_bpb": 0.8821,
+      "my_eval_tokens": 247250,
+      "my_bytes_per_tok": 1.89,
+      "steps": 92,
+      "train_sec": 460.1,
+      "last_loss": 1.1934
+    },
+    "M1_ctrl_full": {
+      "my_bpb": 0.693,
+      "en_bpb": 0.8812,
+      "my_eval_tokens": 247250,
+      "my_bytes_per_tok": 1.89,
+      "steps": 240,
+      "train_sec": 1199.3,
+      "last_loss": 1.1632
+    },
+    "M2_init_only": {
+      "my_bpb": 1.1043,
+      "en_bpb": 0.8828,
+      "my_eval_tokens": 71863,
+      "my_bytes_per_tok": 11.37,
+      "steps": 0,
+      "train_sec": 0.0
+    },
+    "M3_emb_warmup": {
+      "my_bpb": 0.8241,
+      "en_bpb": 0.8828,
+      "my_eval_tokens": 71863,
+      "my_bytes_per_tok": 11.37,
+      "steps": 60,
+      "train_sec": 244.4,
+      "last_loss": 5.517
+    },
+    "M4_eq_text": {
+      "my_bpb": 0.6921,
+      "en_bpb": 0.8861,
+      "my_eval_tokens": 71863,
+      "my_bytes_per_tok": 11.37,
+      "steps": 152,
+      "lora_steps": 92,
+      "train_sec": 741.6,
+      "last_loss": 4.3164
+    },
+    "M4_eq_compute": {
+      "my_bpb": 0.6476,
+      "en_bpb": 0.8878,
+      "my_eval_tokens": 71863,
+      "my_bytes_per_tok": 11.37,
+      "steps": 240,
+      "lora_steps": 180,
+      "train_sec": 1216.3,
+      "last_loss": 4.1214
+    }
+  },
+  "generation": {
+    "M0_base": {
+      "elapsed_sec": 14.17,
+      "total_gen_tokens": 384,
+      "total_gen_chars": 254,
+      "tokens_per_sec": 27.1,
+      "burmese_chars_per_sec": 17.93,
+      "chars_per_token": 0.66,
+      "new_token_emit_pct": 0.0,
+      "samples": [
+        {
+          "prompt": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင်",
+          "continuation": " ၂၀၂၅ ခုနှစ်တွင် ၂၀၂၄ ခုနှစ်တွင"
+        },
+        {
+          "prompt": "ရန်ကုန်မြို့မှ မန္တလေးမြို့သို့ သွားရောက်ရာတွင်",
+          "continuation": " အများကြီး အောက်တွင် အောက်တွင် အ"
+        },
+        {
+          "prompt": "နည်းပညာဖွံ့ဖြိုးတိုးတက်မှုသည် လူ့အဖွဲ့အစည်းအတွက်",
+          "continuation": " အသေးစိတ်အချက်အလက်များ ဖြစ်ပေါ်လ�"
+        }
+      ]
+    },
+    "M1_ctrl_full": {
+      "elapsed_sec": 24.2,
+      "total_gen_tokens": 384,
+      "total_gen_chars": 251,
+      "tokens_per_sec": 15.87,
+      "burmese_chars_per_sec": 10.37,
+      "chars_per_token": 0.65,
+      "new_token_emit_pct": 0.0,
+      "samples": [
+        {
+          "prompt": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင်",
+          "continuation": " အမြဲတမ်း အားပေးခဲ့သည်။ အမြဲတမ်း"
+        },
+        {
+          "prompt": "ရန်ကုန်မြို့မှ မန္တလေးမြို့သို့ သွားရောက်ရာတွင်",
+          "continuation": " အောက်တိုဘာလ ၁၁ ရက်နေ့တွင် အောက်"
+        },
+        {
+          "prompt": "နည်းပညာဖွံ့ဖြိုးတိုးတက်မှုသည် လူ့အဖွဲ့အစည်းအတွက်",
+          "continuation": " အသုံးပြုသည့် အခြေအနေများကို ဖြတ"
+        }
+      ]
+    },
+    "M4_eq_compute": {
+      "elapsed_sec": 24.51,
+      "total_gen_tokens": 384,
+      "total_gen_chars": 895,
+      "tokens_per_sec": 15.67,
+      "burmese_chars_per_sec": 36.52,
+      "chars_per_token": 2.33,
+      "new_token_emit_pct": 78.1,
+      "samples": [
+        {
+          "prompt": "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင်",
+          "continuation": " ၁၉၉၈ ခုနှစ် ဩဂုတ်လ ၁ ရက်နေ့တွင် စတင်ခဲ့ပြီး ၂၀၂၆ ခုနှစ် ဩဂုတ်လ ၁ ရက်နေ့တွင် စတင်ခဲ့ပြီး ၂၀၂၆ ခုနှစ် ဩဂုတ်လ ၁ ရက်နေ့တွင် စတင်ခဲ့ပြီး ၂၀၂၆ ခုနှစ် ဩဂုတ်လ ၁ ရက်နေ့တွင် စတင်ခဲ့ပြီး"
+        },
+        {
+          "prompt": "ရန်ကုန်မြို့မှ မန္တလေးမြို့သို့ သွားရောက်ရာတွင်",
+          "continuation": " ၁၉၈၅ ခုနှစ်၊ ၁၉၈၈ ခုနှစ်၊ ၁၉၉၂ ခုနှစ်၊ ၁၉၉၅ ခုနှစ်၊ ၁၉၉၆ ခုနှစ်၊ ၁၉၉၇ ခုနှစ်၊ ၁၉၉၈ ခုနှစ်"
+        },
+        {
+          "prompt": "နည်းပညာဖွံ့ဖြိုးတိုးတက်မှုသည် လူ့အဖွဲ့အစည်းအတွက်",
+          "continuation": " အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး အလှဆုံး"
+        }
+      ]
+    },
+    "burmese_chars_per_sec_speedup": 2.04
+  }
+}

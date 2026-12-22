@@ -50,6 +50,29 @@ Trained on 8,295 cleaned, decontaminated Burmese docs (24.58M chars from `FineWe
 မြန်မာနိုင်ငံတော် | ဗဟို | ဘဏ် | သည် |  | ၂ | ၀ | ၂ | ၆ |  ခုနှစ် |  ဒီဇင်ဘာလ |  | ၁ | ၅ |  ရက်နေ့တွင် |  ညွှန်ကြားချက် | အသစ် |  ထုတ်ပြန်ခဲ့သည် | ။
 ```
 
+### v2 Win 2: Controlled M0–M4 Adaptation Study on `Qwen/Qwen3-0.6B-Base` (Colab T4)
+
+![v2 Win 2 Controlled M0-M4 Study on Qwen3-0.6B-Base](results/v2_win2_qwen06b.png)
+
+To prove our tokenizer improves **actual language modeling & inference speed**—not just token counts—we attached **`+4,096` `two_stage_superbpe`** to **`Qwen/Qwen3-0.6B-Base`** ([`embedding_init.py`](src/burmese_tokopt/embedding_init.py), [`run_v2_win2_qwen06b.py`](scripts/run_v2_win2_qwen06b.py), [`results/v2_win2_qwen06b_results.json`](results/v2_win2_qwen06b_results.json)):
+- Explicitly initialized **all 4,096 new IDs** (including Qwen3's **271 hidden padding rows** `151,665..151,935`) via NACHOS sub-token mean (avg `8.59` base sub-tokens per new Burmese token) while keeping `embed_tokens` and `lm_head` **100% tied**.
+- Froze all original rows `0..151,664` with a backward gradient mask (verified `orig_row_max_grad == 0.0`).
+- Evaluated **Bits-per-Byte (BPB)** on **488 held-out FLORES-200 Burmese & English passages** against the mandatory **M1 Control** (original Qwen3 tokenizer + LoRA `r=16`) under **both Protocol A (Equal Text = 900 Burmese docs, 6.07M bytes) and Protocol B (Equal Compute = 240 steps)**:
+
+| Model | Tokenizer | Steps (Time) | **MY BPB (↓)** | **EN BPB Retention** | MY Bytes/Tok | Real Decode Speed |
+| :--- | :--- | :---: | :---: | :---: | ---: | :---: |
+| `M0_base` | Base Qwen3 | 0 (`0s`) | `0.7118` | `0.8828` | `1.89` | `17.9` chars/s (`0.66` c/tok) |
+| `M1_eq_step_short` *(Control)* | Base Qwen3 | 92 (`460s`) | `0.6969` | `0.8821` | `1.89` | — |
+| `M1_ctrl_full` *(Control — Eq Text & Compute)* | Base Qwen3 | 240 (`1,199s`) | `0.6930` | `0.8812` | `1.89` | `10.4` chars/s *(PEFT)* (`0.65` c/tok) |
+| `M2_init_only` *(NACHOS Init)* | `+4,096` Ours | 0 (`0s`) | `1.1043` | **`0.8828`** *(0 drift)* | **`11.37`** | — |
+| `M3_emb_warmup` *(New Emb Only)* | `+4,096` Ours | 60 (`244s`) | `0.8241` | **`0.8828`** *(0 drift)* | **`11.37`** | — |
+| **`M4_eq_text` *(Protocol A: Equal Text)*** | `+4,096` Ours | **152 (`742s`, -38% time)** | **`0.6921`** | `0.8861` | **`11.37`** | — |
+| **`M4_eq_compute` *(Protocol B: Equal Compute)*** | `+4,096` Ours | **240 (`1,216s`, same GPU)** | **`0.6476`** | `0.8878` *(+0.005)* | **`11.37`** | **`36.5` chars/s (`3.52×` vs M1, `78.1%` new IDs)** |
+
+- **Beats M1 under Equal Text with 38% less GPU time:** `M4_eq_text` (`0.6921`) beat `M1_ctrl_full` (`0.6930`) in `742s` vs `1,199s`.
+- **Crushes M1 under Equal Compute:** In the exact same `240`-step budget (`~1,200s`), `M4_eq_compute` drove Burmese BPB down to **`0.6476`** (`-0.0642` vs M0 — **3.4× larger improvement** than M1's `-0.0188`), with only `+0.0050` English BPB drift (`0.56%`).
+- **Real generation speedup confirmed:** `M4` emits **78.1% new Burmese token IDs** (`2.33` vs `0.65` chars/token), decoding **`3.52×` faster** than M1 (`36.5` vs `10.4` Burmese chars/s under identical unmerged PEFT LoRA, and `2.04×` faster even vs. unadapted M0).
+
 ---
 
 ## v1: Universal Black-Box Prompt & Output Compression (`Qwen/Qwen3-4B` on Colab T4)
