@@ -33,6 +33,7 @@ destroying English, coding, ChatML formatting, or ``<think>`` reasoning:
 
 from __future__ import annotations
 
+import math
 import unicodedata
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -641,11 +642,11 @@ def run_cai_initialization(
     idx_cache: PartitionIndexCache,
     *,
     max_boundaries: int = 120_000,
-    steps: int = 120,
+    steps: int = 150,
     batch_size: int = 2048,
-    lr: float = 1e-2,
-    ridge_lambda: float = 1e-2,
-    ce_weight: float = 0.15,
+    lr: float = 5e-4,
+    ridge_lambda: float = 5e-2,
+    ce_weight: float = 0.35,
     teacher_batch_size: int = 4,
     pad_id: int = 151643,
     use_amp_fp16: bool = False,
@@ -916,7 +917,21 @@ def run_cai_initialization(
     with torch.no_grad():
         first_loss = float(_eval_cai_batch(eval_sel).item())
 
-    for _step in range(1, steps + 1):
+    best_loss = first_loss
+    best_w_new = w_new_opt.detach().clone()
+    best_w_base = w_base_opt.detach().clone()
+    warm = max(5, steps // 10)
+
+    for step in range(1, steps + 1):
+        # Smooth warmup + cosine decay preventing lr * ||h||_1 logit overshoot on Qwen3 RMSNorm states!
+        if step <= warm:
+            sc = step / warm
+        else:
+            prog = (step - warm) / max(1, steps - warm)
+            sc = 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * prog))
+        for pg in opt.param_groups:
+            pg["lr"] = lr * sc
+
         perm = (
             torch.arange(N_tot)
             if N_tot <= batch_size
@@ -925,14 +940,22 @@ def run_cai_initialization(
         opt.zero_grad(set_to_none=True)
         loss = _eval_cai_batch(perm)
         loss.backward()
+        torch.nn.utils.clip_grad_norm_([w_new_opt, w_base_opt], max_norm=1.0)
         opt.step()
 
-    with torch.no_grad():
-        last_loss = float(_eval_cai_batch(eval_sel).item())
+        if step % 25 == 0 or step == steps:
+            with torch.no_grad():
+                cur_eval = float(_eval_cai_batch(eval_sel).item())
+                if cur_eval < best_loss:
+                    best_loss = cur_eval
+                    best_w_new = w_new_opt.detach().clone()
+                    best_w_base = w_base_opt.detach().clone()
+
+    last_loss = best_loss
 
     with torch.no_grad():
-        out_mod.delta_out_new.copy_(w_new_opt.detach().to(dtype=frozen_base.dtype))
-        out_mod.delta_out_base.copy_(w_base_opt.detach().to(dtype=frozen_base.dtype))
+        out_mod.delta_out_new.copy_(best_w_new.to(dtype=frozen_base.dtype))
+        out_mod.delta_out_base.copy_(best_w_base.to(dtype=frozen_base.dtype))
 
     return {
         "cai_boundaries": float(N_tot),
@@ -949,7 +972,8 @@ def compute_span_distillation_step(
     *,
     lambda_hid: float = 1.5,
     topk_keep: int = 32,
-    ce_weight: float = 0.15,
+    xkl_weight: float = 1.0,
+    ce_weight: float = 0.50,
     pad_id: int = 151643,
     use_amp_fp16: bool = False,
 ) -> tuple[Any, dict[str, float]]:
@@ -1244,7 +1268,7 @@ def compute_span_distillation_step(
             n_tot_p = len(pred_s_rows) + len(fb_s_rows)
             l_ce = (l_ce * len(pred_s_rows) + l_fb * len(fb_s_rows)) / n_tot_p
 
-        l_out = (1.0 - ce_weight) * l_xkl + ce_weight * l_ce
+        l_out = xkl_weight * l_xkl + ce_weight * l_ce
     else:
         l_xkl = torch.zeros((), device=device, dtype=torch.float32)
         l_ce = torch.zeros((), device=device, dtype=torch.float32)

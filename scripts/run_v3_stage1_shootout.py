@@ -243,17 +243,18 @@ def _generate_teacher_rollouts(
     eos_id: int,
     im_end_id: int,
     batch_size: int = 16,
-    max_new_tokens_chat: int = 160,
-    max_new_tokens_think: int = 240,
+    max_new_tokens_chat: int = 320,
+    max_new_tokens_think: int = 448,
 ) -> list[str]:
-    """Generate on-policy ChatML trajectories from frozen Teacher Qwen3."""
+    """Generate on-policy ChatML trajectories from frozen Teacher Qwen3 with clean <|im_end|> stops."""
     import torch
 
     teacher_model.eval()
     device = next(teacher_model.parameters()).device
     rollouts: list[str] = []
+    natural_stops = 0
+    trimmed_stops = 0
 
-    # Separate chat vs think groups so max_new_tokens fits cleanly
     for think_flag, max_new in ((False, max_new_tokens_chat), (True, max_new_tokens_think)):
         group = [p for p, tf in prompts if tf == think_flag]
         for start in range(0, len(group), batch_size):
@@ -262,7 +263,6 @@ def _generate_teacher_rollouts(
             enc_list = [base_tok.encode(s, add_special_tokens=False).ids for s in formatted]
             max_len = max(len(x) for x in enc_list)
 
-            # Left-pad for batched causal generation
             in_ids = torch.full((len(batch_p), max_len), eos_id, dtype=torch.long, device=device)
             attn = torch.zeros((len(batch_p), max_len), dtype=torch.long, device=device)
             for r, ids in enumerate(enc_list):
@@ -282,7 +282,6 @@ def _generate_teacher_rollouts(
 
             for r, prefix_str in enumerate(formatted):
                 gen_ids = [int(x) for x in out[r, max_len:].tolist()]
-                # Truncate cleanly at first im_end / eos
                 stopped = False
                 clean_ids: list[int] = []
                 for gid in gen_ids:
@@ -291,10 +290,35 @@ def _generate_teacher_rollouts(
                         break
                     clean_ids.append(gid)
                 gen_txt = base_tok.decode(clean_ids, skip_special_tokens=False).strip()
-                if len(gen_txt) >= 12:
-                    suffix = "<|im_end|>" if stopped else ""
-                    rollouts.append(prefix_str + gen_txt + suffix)
+                if len(gen_txt) < 12:
+                    continue
+                if stopped:
+                    natural_stops += 1
+                    rollouts.append(prefix_str + gen_txt + "<|im_end|>")
+                elif not think_flag:
+                    # Trim cleanly to last complete sentence so Student learns proper <|im_end|> stops
+                    cut = max(gen_txt.rfind("။"), gen_txt.rfind("."), gen_txt.rfind("\n"))
+                    if cut >= 40:
+                        gen_txt = gen_txt[: cut + 1].strip()
+                        trimmed_stops += 1
+                        rollouts.append(prefix_str + gen_txt + "<|im_end|>")
+                    else:
+                        rollouts.append(prefix_str + gen_txt)
+                else:
+                    if "</think>" in gen_txt:
+                        cut = max(gen_txt.rfind("။"), gen_txt.rfind("."))
+                        if cut > gen_txt.find("</think>") + 15:
+                            gen_txt = gen_txt[: cut + 1].strip()
+                            trimmed_stops += 1
+                            rollouts.append(prefix_str + gen_txt + "<|im_end|>")
+                            continue
+                    rollouts.append(prefix_str + gen_txt)
 
+    print(
+        f"  Rollout stop stats: total={len(rollouts)} | natural_stop={natural_stops} | "
+        f"sentence_trimmed_stop={trimmed_stops}",
+        flush=True,
+    )
     return rollouts
 
 
@@ -741,11 +765,11 @@ def _train_distill_arm(
             alignments[:600],
             idx_cache,
             max_boundaries=100_000,
-            steps=120,
+            steps=150,
             batch_size=2048,
-            lr=1e-2,
-            ridge_lambda=1e-2,
-            ce_weight=0.15,
+            lr=5e-4,
+            ridge_lambda=5e-2,
+            ce_weight=0.35,
             teacher_batch_size=4,
             pad_id=eos_id,
             use_amp_fp16=use_amp_fp16,
@@ -809,7 +833,8 @@ def _train_distill_arm(
                 idx_cache,
                 lambda_hid=2.0,
                 topk_keep=32,
-                ce_weight=0.15,
+                xkl_weight=1.0,
+                ce_weight=0.50,
                 pad_id=eos_id,
                 use_amp_fp16=use_amp_fp16,
             )
@@ -891,7 +916,8 @@ def _train_distill_arm(
                 idx_cache,
                 lambda_hid=lam_hid,
                 topk_keep=32,
-                ce_weight=0.15,
+                xkl_weight=1.0,
+                ce_weight=0.50,
                 pad_id=eos_id,
                 use_amp_fp16=use_amp_fp16,
             )
@@ -1081,6 +1107,12 @@ def _train_nachos_ce_baseline(
 
 
 def main() -> None:
+    # Optional CLI arm selector: "b1_b2" (fast ~38m untied+CAI 4k), "b3" (~35m 8k), or "all"
+    run_mode = "all"
+    for arg in sys.argv[1:]:
+        if arg in ("all", "b1_b2", "b3"):
+            run_mode = arg
+            break
     base_model_id = "Qwen/Qwen3-0.6B"
     repo_dir = _ensure_installed()
 
@@ -1103,14 +1135,14 @@ def main() -> None:
     dtype = torch.bfloat16 if use_bf16 else torch.float32
     eval_dtype = torch.bfloat16 if use_bf16 else torch.float16
     use_amp_fp16 = not use_bf16
-    micro_bs = 2
-    grad_acc = 8
+    micro_bs = 4
+    grad_acc = 4
     max_s_tok = 320 if use_bf16 else 256
     max_t_tok = 1600 if use_bf16 else 1280
     phase1_steps = 60
     phase2_steps = 240
     print(
-        f"=== v3 Stage 1 Shootout ===\n"
+        f"=== v3 Stage 1 Shootout (mode={run_mode}) ===\n"
         f"Model={base_model_id} | GPU={gpu_name} (sm_{cc_major}x) | dtype={dtype} | "
         f"amp_fp16={use_amp_fp16} | batch={micro_bs}x{grad_acc} | max_s={max_s_tok}, max_t={max_t_tok}",
         flush=True,
@@ -1180,19 +1212,28 @@ def main() -> None:
     results: dict[str, Any] = {}
 
     # 3. ARM A0 (Frozen Teacher) + On-Policy Teacher Rollout Generation
-    print("\n--- [A0_teacher] Evaluating Vanilla Qwen/Qwen3-0.6B & Generating On-Policy Rollouts ---", flush=True)
+    print("\n--- [A0_teacher] Loading Vanilla Qwen/Qwen3-0.6B & Generating On-Policy Rollouts ---", flush=True)
     m0 = AutoModelForCausalLM.from_pretrained(base_model_id, dtype=eval_dtype, device_map="cuda")
-    results["A0_teacher"] = _full_eval_arm(
-        "A0_teacher", m0, base_tok, eval_data, repo_dir, eos_id=eos_id, im_end_id=im_end_id
-    )
+    if run_mode == "all":
+        results["A0_teacher"] = _full_eval_arm(
+            "A0_teacher", m0, base_tok, eval_data, repo_dir, eos_id=eos_id, im_end_id=im_end_id
+        )
 
     t_roll = time.perf_counter()
     my_r_prompts, en_r_prompts = _build_rollout_prompts(clean_my, en_docs)
+    if run_mode != "all":
+        # Fast focused rollout slice (144 MY + 56 EN) keeps run well under 45m
+        my_chat_p = [x for x in my_r_prompts if not x[1]][:96]
+        my_think_p = [x for x in my_r_prompts if x[1]][:48]
+        en_chat_p = [x for x in en_r_prompts if not x[1]][:32]
+        en_think_p = [x for x in en_r_prompts if x[1]][:24]
+        my_r_prompts = my_chat_p + my_think_p
+        en_r_prompts = en_chat_p + en_think_p
     my_rollouts = _generate_teacher_rollouts(
-        m0, base_tok, my_r_prompts, eos_id=eos_id, im_end_id=im_end_id, batch_size=16 if use_bf16 else 8
+        m0, base_tok, my_r_prompts, eos_id=eos_id, im_end_id=im_end_id, batch_size=16
     )
     en_rollouts = _generate_teacher_rollouts(
-        m0, base_tok, en_r_prompts, eos_id=eos_id, im_end_id=im_end_id, batch_size=16 if use_bf16 else 8
+        m0, base_tok, en_r_prompts, eos_id=eos_id, im_end_id=im_end_id, batch_size=16
     )
     print(
         f"Generated {len(my_rollouts)} MY + {len(en_rollouts)} EN on-policy Teacher rollouts "
@@ -1224,180 +1265,185 @@ def main() -> None:
     print(f"Aligned {len(als_4k)} docs (+4k hit={hit_4k:.2f}%) | {len(als_8k)} docs (+8k hit={hit_8k:.2f}%)", flush=True)
 
     # 4. ARM A1: Classic NACHOS + Hard CE (tied, +4k)
-    print("\n--- [A1_nachos_ce_tied] Training Classic NACHOS + Hard CE Control ---", flush=True)
-    m1, meta1 = _train_nachos_ce_baseline(
-        base_model_id,
-        base_tok,
-        tok_4k,
-        als_4k,
-        first_new_token_id=res_4k.first_new_token_id,
-        extended_vocab_size=res_4k.extended_vocab_size,
-        phase1_steps=phase1_steps,
-        phase2_steps=phase2_steps,
-        micro_bs=micro_bs,
-        grad_acc=grad_acc,
-        dtype=dtype,
-        use_amp_fp16=use_amp_fp16,
-        eos_id=eos_id,
-    )
-    m1 = m1.to(dtype=eval_dtype)
-    results["A1_nachos_ce_tied"] = _full_eval_arm(
-        "A1_nachos_ce_tied",
-        m1,
-        tok_4k,
-        eval_data,
-        repo_dir,
-        eos_id=eos_id,
-        im_end_id=im_end_id,
-        first_new_token_id=res_4k.first_new_token_id,
-        extra=meta1,
-    )
-    del m1
-    gc.collect()
-    torch.cuda.empty_cache()
-
-    # 5. ARM A2: Tied + Norm-Restored + Span-Boundary Distillation (+4k)
-    print("\n--- [A2_tied_distill] Training Tied Span-Boundary Distillation (+4k) ---", flush=True)
-    m2, meta2 = _train_distill_arm(
-        base_model_id,
-        base_tok_json_str,
-        base_tok,
-        tok_4k,
-        als_4k,
-        first_new_token_id=res_4k.first_new_token_id,
-        extended_vocab_size=res_4k.extended_vocab_size,
-        tied=True,
-        use_cai=False,
-        phase1_steps=phase1_steps,
-        phase2_steps=phase2_steps,
-        micro_bs=micro_bs,
-        grad_acc=grad_acc,
-        dtype=dtype,
-        use_amp_fp16=use_amp_fp16,
-        eos_id=eos_id,
-        label="A2_tied_distill",
-    )
-    m2 = m2.to(dtype=eval_dtype)
-    results["A2_tied_distill"] = _full_eval_arm(
-        "A2_tied_distill",
-        m2,
-        tok_4k,
-        eval_data,
-        repo_dir,
-        eos_id=eos_id,
-        im_end_id=im_end_id,
-        first_new_token_id=res_4k.first_new_token_id,
-        extra=meta2,
-    )
-    del m2
-    gc.collect()
-    torch.cuda.empty_cache()
-
-    # 6. ARMS A3 (Step-0 Convex CAI) & A4 (Untied + CAI + Span-Boundary Distillation, +4k)
-    print("\n--- [A3 & A4] Running Untied + Convex CAI (Step 0) -> Span-Boundary Distillation (+4k) ---", flush=True)
-
-    def _eval_a3_zero_step(mdl: Any, handles: dict[str, Any], spec: Any, cai_stats: dict[str, Any]) -> None:
-        # Evaluate right at Step 0 via compact model (100% identical logits to materialized!)
-        mdl.eval()
-        mdl.config.use_cache = True
-        results["A3_untied_cai_zero"] = _full_eval_arm(
-            "A3_untied_cai_zero",
-            mdl,
+    if run_mode == "all":
+        print("\n--- [A1_nachos_ce_tied] Training Classic NACHOS + Hard CE Control ---", flush=True)
+        m1, meta1 = _train_nachos_ce_baseline(
+            base_model_id,
+            base_tok,
+            tok_4k,
+            als_4k,
+            first_new_token_id=res_4k.first_new_token_id,
+            extended_vocab_size=res_4k.extended_vocab_size,
+            phase1_steps=phase1_steps,
+            phase2_steps=phase2_steps,
+            micro_bs=micro_bs,
+            grad_acc=grad_acc,
+            dtype=dtype,
+            use_amp_fp16=use_amp_fp16,
+            eos_id=eos_id,
+        )
+        m1 = m1.to(dtype=eval_dtype)
+        results["A1_nachos_ce_tied"] = _full_eval_arm(
+            "A1_nachos_ce_tied",
+            m1,
             tok_4k,
             eval_data,
             repo_dir,
             eos_id=eos_id,
             im_end_id=im_end_id,
             first_new_token_id=res_4k.first_new_token_id,
-            extra={"steps": 0, "cai": cai_stats},
-            use_amp_fp16=use_amp_fp16,
+            extra=meta1,
         )
-        _ = (handles, spec, materialize_standard_hf_model)
+        del m1
+        gc.collect()
+        torch.cuda.empty_cache()
 
-    m4, meta4 = _train_distill_arm(
-        base_model_id,
-        base_tok_json_str,
-        base_tok,
-        tok_4k,
-        als_4k,
-        first_new_token_id=res_4k.first_new_token_id,
-        extended_vocab_size=res_4k.extended_vocab_size,
-        tied=False,
-        use_cai=True,
-        phase1_steps=phase1_steps,
-        phase2_steps=phase2_steps,
-        micro_bs=micro_bs,
-        grad_acc=grad_acc,
-        dtype=dtype,
-        use_amp_fp16=use_amp_fp16,
-        eos_id=eos_id,
-        label="A4_untied_cai_distill",
-        zero_step_eval_callback=_eval_a3_zero_step,
-    )
-    m4 = m4.to(dtype=eval_dtype)
-    results["A4_untied_cai_distill"] = _full_eval_arm(
-        "A4_untied_cai_distill",
-        m4,
-        tok_4k,
-        eval_data,
-        repo_dir,
-        eos_id=eos_id,
-        im_end_id=im_end_id,
-        first_new_token_id=res_4k.first_new_token_id,
-        extra=meta4,
-    )
-    del m4
-    gc.collect()
-    torch.cuda.empty_cache()
+        # 5. ARM A2: Tied + Norm-Restored + Span-Boundary Distillation (+4k)
+        print("\n--- [A2_tied_distill] Training Tied Span-Boundary Distillation (+4k) ---", flush=True)
+        m2, meta2 = _train_distill_arm(
+            base_model_id,
+            base_tok_json_str,
+            base_tok,
+            tok_4k,
+            als_4k,
+            first_new_token_id=res_4k.first_new_token_id,
+            extended_vocab_size=res_4k.extended_vocab_size,
+            tied=True,
+            use_cai=False,
+            phase1_steps=phase1_steps,
+            phase2_steps=phase2_steps,
+            micro_bs=micro_bs,
+            grad_acc=grad_acc,
+            dtype=dtype,
+            use_amp_fp16=use_amp_fp16,
+            eos_id=eos_id,
+            label="A2_tied_distill",
+        )
+        m2 = m2.to(dtype=eval_dtype)
+        results["A2_tied_distill"] = _full_eval_arm(
+            "A2_tied_distill",
+            m2,
+            tok_4k,
+            eval_data,
+            repo_dir,
+            eos_id=eos_id,
+            im_end_id=im_end_id,
+            first_new_token_id=res_4k.first_new_token_id,
+            extra=meta2,
+        )
+        del m2
+        gc.collect()
+        torch.cuda.empty_cache()
 
-    # 7. ARM A5: Winning recipe at +8,192 tokens!
-    a4_wins = (
-        (results["A2_tied_distill"]["my_bpb"] - results["A4_untied_cai_distill"]["my_bpb"] >= 0.005)
-        or (results["A4_untied_cai_distill"]["belebele_my_acc"] >= results["A2_tied_distill"]["belebele_my_acc"])
-    )
-    winner_tied = not a4_wins
-    print(
-        f"\n--- [A5_8k_winner] Running +8,192 tokens with winning mode: "
-        f"{'TIED' if winner_tied else 'UNTIED+CAI'} ---",
-        flush=True,
-    )
-    m5, meta5 = _train_distill_arm(
-        base_model_id,
-        base_tok_json_str,
-        base_tok,
-        tok_8k,
-        als_8k,
-        first_new_token_id=res_8k.first_new_token_id,
-        extended_vocab_size=res_8k.extended_vocab_size,
-        tied=winner_tied,
-        use_cai=not winner_tied,
-        phase1_steps=phase1_steps,
-        phase2_steps=phase2_steps,
-        micro_bs=micro_bs,
-        grad_acc=grad_acc,
-        dtype=dtype,
-        use_amp_fp16=use_amp_fp16,
-        eos_id=eos_id,
-        label="A5_8k_winner",
-    )
-    m5 = m5.to(dtype=eval_dtype)
-    results["A5_8k_winner"] = _full_eval_arm(
-        "A5_8k_winner",
-        m5,
-        tok_8k,
-        eval_data,
-        repo_dir,
-        eos_id=eos_id,
-        im_end_id=im_end_id,
-        first_new_token_id=res_8k.first_new_token_id,
-        extra={**meta5, "tied": winner_tied},
-    )
-    del m5
-    gc.collect()
-    torch.cuda.empty_cache()
+    # 6. ARMS A3/B1 (Step-0 Fixed Convex CAI) & A4/B2 (Untied + CAI + XKL + 0.5*CE, +4k)
+    if run_mode in ("all", "b1_b2"):
+        print("\n--- [A3 & A4] Running Untied + Convex CAI (Step 0) -> Span-Boundary Distillation (+4k) ---", flush=True)
 
-    # Summary ratios vs A0_teacher
-    a0_speed = results["A0_teacher"]["my_chars_per_sec"]
+        def _eval_a3_zero_step(mdl: Any, handles: dict[str, Any], spec: Any, cai_stats: dict[str, Any]) -> None:
+            mdl.eval()
+            mdl.config.use_cache = True
+            results["A3_untied_cai_zero"] = _full_eval_arm(
+                "A3_untied_cai_zero",
+                mdl,
+                tok_4k,
+                eval_data,
+                repo_dir,
+                eos_id=eos_id,
+                im_end_id=im_end_id,
+                first_new_token_id=res_4k.first_new_token_id,
+                extra={"steps": 0, "cai": cai_stats},
+                use_amp_fp16=use_amp_fp16,
+            )
+            _ = (handles, spec, materialize_standard_hf_model)
+
+        m4, meta4 = _train_distill_arm(
+            base_model_id,
+            base_tok_json_str,
+            base_tok,
+            tok_4k,
+            als_4k,
+            first_new_token_id=res_4k.first_new_token_id,
+            extended_vocab_size=res_4k.extended_vocab_size,
+            tied=False,
+            use_cai=True,
+            phase1_steps=phase1_steps,
+            phase2_steps=phase2_steps,
+            micro_bs=micro_bs,
+            grad_acc=grad_acc,
+            dtype=dtype,
+            use_amp_fp16=use_amp_fp16,
+            eos_id=eos_id,
+            label="A4_untied_cai_distill",
+            zero_step_eval_callback=_eval_a3_zero_step,
+        )
+        m4 = m4.to(dtype=eval_dtype)
+        results["A4_untied_cai_distill"] = _full_eval_arm(
+            "A4_untied_cai_distill",
+            m4,
+            tok_4k,
+            eval_data,
+            repo_dir,
+            eos_id=eos_id,
+            im_end_id=im_end_id,
+            first_new_token_id=res_4k.first_new_token_id,
+            extra=meta4,
+        )
+        del m4
+        gc.collect()
+        torch.cuda.empty_cache()
+
+    # 7. ARM A5/B3: Winning recipe at +8,192 tokens!
+    if run_mode in ("all", "b3"):
+        if "A2_tied_distill" in results and "A4_untied_cai_distill" in results:
+            a4_wins = (
+                (results["A2_tied_distill"]["my_bpb"] - results["A4_untied_cai_distill"]["my_bpb"] >= 0.005)
+                or (results["A4_untied_cai_distill"]["belebele_my_acc"] >= results["A2_tied_distill"]["belebele_my_acc"])
+            )
+            winner_tied = not a4_wins
+        else:
+            winner_tied = False
+        print(
+            f"\n--- [A5_8k_winner] Running +8,192 tokens with mode: "
+            f"{'TIED' if winner_tied else 'UNTIED+CAI'} ---",
+            flush=True,
+        )
+        m5, meta5 = _train_distill_arm(
+            base_model_id,
+            base_tok_json_str,
+            base_tok,
+            tok_8k,
+            als_8k,
+            first_new_token_id=res_8k.first_new_token_id,
+            extended_vocab_size=res_8k.extended_vocab_size,
+            tied=winner_tied,
+            use_cai=not winner_tied,
+            phase1_steps=phase1_steps,
+            phase2_steps=phase2_steps,
+            micro_bs=micro_bs,
+            grad_acc=grad_acc,
+            dtype=dtype,
+            use_amp_fp16=use_amp_fp16,
+            eos_id=eos_id,
+            label="A5_8k_winner",
+        )
+        m5 = m5.to(dtype=eval_dtype)
+        results["A5_8k_winner"] = _full_eval_arm(
+            "A5_8k_winner",
+            m5,
+            tok_8k,
+            eval_data,
+            repo_dir,
+            eos_id=eos_id,
+            im_end_id=im_end_id,
+            first_new_token_id=res_8k.first_new_token_id,
+            extra={**meta5, "tied": winner_tied},
+        )
+        del m5
+        gc.collect()
+        torch.cuda.empty_cache()
+
+    # Summary ratios vs A0_teacher (reference 15.3 ch/s when running partial mode)
+    a0_speed = results["A0_teacher"]["my_chars_per_sec"] if "A0_teacher" in results else 15.3
     for row in results.values():
         row["speedup_vs_A0"] = round(row["my_chars_per_sec"] / max(1e-6, a0_speed), 2)
 
