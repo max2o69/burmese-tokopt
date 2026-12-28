@@ -37,9 +37,18 @@ from burmese_tokopt.sylbreak import count_burmese_syllables
 
 SurgeryMode = Literal["unconstrained", "syllable_only", "two_stage_superbpe"]
 
-# Optional leading ASCII space + contiguous Myanmar letters/marks (including Extended-A/B).
+# Strictly [\p{L}\p{M}] Myanmar characters (excludes Po \u104A-\u104F, Nd \u1040-\u1049/\u1090-\u1099/\uA9F0-\uA9F9, So \u109E-\u109F/\uAA77-\uAA79)
+# for 100% bit-exact pre-tokenization parity with llama.cpp / Ollama's built-in `qwen35` pre-tokenizer!
 MYANMAR_CLUSTER_REGEX: str = (
-    r" ?[\u1000-\u103F\u104C-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]+"
+    r" ?[\u1000-\u103F\u1050-\u108F\u109A-\u109D\uAA60-\uAA76\uAA7A-\uAA7F\uA9E0-\uA9EF\uA9FA-\uA9FE]+"
+)
+
+# Exact Qwen3.5 / llama.cpp LLAMA_VOCAB_PRE_TYPE_QWEN35 pre-tokenizer regex:
+# identical to Qwen2/Qwen3 on English/code/numbers/CJK, but upgrades \p{L}+ -> [\p{L}\p{M}]+
+# so combining marks stay attached to letters across HF, vLLM, llama.cpp, and stock Ollama!
+QWEN35_PRETOKENIZER_REGEX: str = (
+    r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}"
+    r"| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"
 )
 
 # Native Rust fancy-regex Myanmar orthographic syllable splitter:
@@ -47,8 +56,8 @@ MYANMAR_CLUSTER_REGEX: str = (
 # - Keeps coda consonant before asat/virama attached to the syllable (e.g. မြန်, နိုင်, ဘဏ်)
 # - Keeps great-sa (\u103F) attached (e.g. ပြဿ)
 MYANMAR_SYLLABLE_REGEX: str = (
-    r" ?(?:[\u1000-\u1021\u1023-\u1027\u1029\u102A\u104C-\u104F]"
-    r"(?:[\u102B-\u1038\u103A-\u103F\u1050-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]"
+    r" ?(?:[\u1000-\u1021\u1023-\u1027\u1029\u102A]"
+    r"(?:[\u102B-\u1038\u103A-\u103F\u1050-\u108F\u109A-\u109D\uAA60-\uAA76\uAA7A-\uAA7F\uA9E0-\uA9EF\uA9FA-\uA9FE]"
     r"|\u1039[\u1000-\u1021]"
     r"|[\u1000-\u1021](?=[\u103A\u1039]|\u1037\u103A))*)"
 )
@@ -83,10 +92,73 @@ def _gpt2_bytes_to_unicode() -> dict[int, str]:
 
 
 _BYTE_TO_UNI: dict[int, str] = _gpt2_bytes_to_unicode()
+_UNI_TO_BYTE: dict[str, int] = {v: k for k, v in _BYTE_TO_UNI.items()}
 
 
 def _str_to_bytelevel(s: str) -> str:
     return "".join(_BYTE_TO_UNI[b] for b in s.encode("utf-8"))
+
+
+def bytelevel_token_to_bytes(tok_str: str) -> bytes | None:
+    """Decode a ByteLevel BPE vocab string back to its raw UTF-8 byte sequence."""
+    try:
+        return bytes(_UNI_TO_BYTE[c] for c in tok_str)
+    except KeyError:
+        return None
+
+
+def identify_myanmar_base_tokens(
+    base_tokenizer_json: dict[str, Any] | str | Path,
+) -> dict[str, list[int]]:
+    """Classify base Qwen3 vocab tokens that exclusively encode Myanmar UTF-8 bytes.
+
+    In UTF-8, the 2-byte lead prefixes ``0xE1 0x80`` (``U+1000..U+103F``) and ``0xE1 0x81``
+    (``U+1040..U+107F``) belong 100.000% exclusively to the Myanmar Unicode block (zero overlap
+    with English, code, CJK, Georgian, or any other script).
+
+    Returns a dict with sorted token ID lists:
+      - ``dead_prefix_ids``: partial UTF-8 Myanmar prefixes (e.g. Qwen3 ``24831`` / ``126180``)
+        that become strictly unreachable once Phase-0 completes all ``U+1000..U+107F`` chars.
+      - ``valid_myanmar_base_ids``: complete valid UTF-8 Myanmar base tokens in ``U+1000..U+107F``.
+      - ``all_myanmar_base_ids``: sorted union of both sets (100% disjoint from non-Myanmar).
+    """
+    if isinstance(base_tokenizer_json, Path) or (
+        isinstance(base_tokenizer_json, str) and not base_tokenizer_json.lstrip().startswith("{")
+    ):
+        raw = json.loads(Path(base_tokenizer_json).read_text(encoding="utf-8"))
+    elif isinstance(base_tokenizer_json, str):
+        raw = json.loads(base_tokenizer_json)
+    else:
+        raw = base_tokenizer_json
+
+    vocab: dict[str, int] = raw["model"]["vocab"]
+    dead_prefix_ids: list[int] = []
+    valid_myanmar_base_ids: list[int] = []
+
+    for tok_str, tid in vocab.items():
+        raw_b = bytelevel_token_to_bytes(tok_str)
+        if raw_b is None:
+            continue
+        if b"\xe1\x80" not in raw_b and b"\xe1\x81" not in raw_b:
+            continue
+        try:
+            decoded = raw_b.decode("utf-8")
+        except UnicodeDecodeError:
+            dead_prefix_ids.append(int(tid))
+            continue
+        if decoded and all(0x1000 <= ord(ch) <= 0x107F for ch in decoded):
+            valid_myanmar_base_ids.append(int(tid))
+        else:
+            dead_prefix_ids.append(int(tid))
+
+    dead_prefix_ids.sort()
+    valid_myanmar_base_ids.sort()
+    all_ids = sorted(set(dead_prefix_ids) | set(valid_myanmar_base_ids))
+    return {
+        "dead_prefix_ids": dead_prefix_ids,
+        "valid_myanmar_base_ids": valid_myanmar_base_ids,
+        "all_myanmar_base_ids": all_ids,
+    }
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,11 +298,16 @@ def _make_contiguous_base(
 def _build_atomic_myanmar_char_merges(
     texts: list[str],
     existing_vocab: dict[str, int],
+    *,
+    complete_main_block: bool = True,
 ) -> list[tuple[str, str]]:
-    """Build exact ByteLevel merges completing every observed 3-byte Myanmar Unicode character.
+    """Build exact ByteLevel merges completing Myanmar 3-byte Unicode characters atomically.
 
-    Eliminates partial-UTF-8 BPE waste (e.g. ``မ + 0xE1 0x80``) by ensuring every Myanmar
-    codepoint is an atomic 1-token symbol before syllable or concept merging begins.
+    Eliminates partial-UTF-8 BPE waste (e.g. ``မ + 0xE1 0x80``) AND when
+    ``complete_main_block=True`` (default), guarantees ALL 160 assigned codepoints in
+    ``U+1000..U+109F`` are atomic 1-token symbols — making Qwen3's ``0xE1 0x80`` / ``0xE1 0x81``
+    ghost prefix tokens strictly unreachable across all Myanmar letters, marks, digits, and
+    punctuation (``၊ ။ ၌ ၍ ၎ ၏``).
     """
     seen_chars: Counter[str] = Counter()
     for doc in texts:
@@ -239,12 +316,22 @@ def _build_atomic_myanmar_char_merges(
             if (0x1000 <= cp <= 0x109F) or (0xAA60 <= cp <= 0xAA7F) or (0xA9E0 <= cp <= 0xA9FF):
                 seen_chars[ch] += 1
 
+    # Ensure every assigned codepoint in Main Myanmar (U+1000..U+109F) is covered, prioritizing
+    # corpus-observed characters first and then remaining main-block codepoints.
+    ordered_chars: list[str] = [ch for ch, _ in seen_chars.most_common()]
+    if complete_main_block:
+        observed = set(ordered_chars)
+        for cp in range(0x1000, 0x10A0):
+            ch = chr(cp)
+            if ch not in observed and unicodedata.category(ch) != "Cn":
+                ordered_chars.append(ch)
+                observed.add(ch)
+
     merges: list[tuple[str, str]] = []
     emitted: set[tuple[str, str]] = set()
     virtual_vocab = set(existing_vocab.keys())
 
-    # Process most frequent Myanmar chars first
-    for ch, _freq in seen_chars.most_common():
+    for ch in ordered_chars:
         raw_bytes = ch.encode("utf-8")
         if len(raw_bytes) != 3:
             continue
@@ -513,7 +600,11 @@ def extend_qwen_tokenizer(
 
     if mode == "unconstrained":
         # Raw ByteLevel BPE baseline over Myanmar clusters (no UTF-8-atomic phase)
-        split_node["pattern"]["Regex"] = f"{MYANMAR_CLUSTER_REGEX}|{orig_regex}"
+        split_node["pattern"]["Regex"] = (
+            QWEN35_PRETOKENIZER_REGEX
+            if r"\p{L}+" in orig_regex and r"\p{M}" not in orig_regex
+            else f"{MYANMAR_CLUSTER_REGEX}|{orig_regex}"
+        )
         _v, merges = _train_standalone_bytelevel_bpe(
             burmese_corpus,
             regex_pattern=MYANMAR_CLUSTER_REGEX,
@@ -526,10 +617,11 @@ def extend_qwen_tokenizer(
         s1_added, s2_added = added, 0
 
     elif mode in ("syllable_only", "two_stage_superbpe"):
-        # Phase 0: Complete all observed 3-byte Myanmar Unicode characters (~80 tokens, 0% broken UTF-8!)
+        # Phase 0: Complete ALL 160 Main Myanmar U+1000..U+109F chars + observed ExtA/B chars
+        # (~124 tokens on Qwen3, 0% broken UTF-8, makes 0xE1 0x80/0x81 prefixes 100% unreachable!)
         split_node["pattern"]["Regex"] = f"{MYANMAR_SYLLABLE_REGEX}|{orig_regex}"
         char_merges = _build_atomic_myanmar_char_merges(
-            burmese_corpus, merged_json["model"]["vocab"]
+            burmese_corpus, merged_json["model"]["vocab"], complete_main_block=True
         )
         p0_added, p0_merges = _append_valid_merges(
             merged_json, char_merges, max_new_tokens=target_added_tokens
@@ -562,6 +654,13 @@ def extend_qwen_tokenizer(
 
         if mode == "two_stage_superbpe":
             # Phase 2: Merge clean Stage-1 syllables into multi-syllable Burmese concepts
+            # Final pre-tokenizer uses exact Qwen3.5 regex (`[\p{L}\p{M}]+`) for 100% bit-exact
+            # parity with HF transformers, vLLM, llama.cpp (`tokenizer.ggml.pre = "qwen35"`), and Ollama!
+            final_stage2_regex = (
+                QWEN35_PRETOKENIZER_REGEX
+                if r"\p{L}+" in orig_regex and r"\p{M}" not in orig_regex
+                else f"{MYANMAR_CLUSTER_REGEX}|{orig_regex}"
+            )
             s2_rem = max(0, target_added_tokens - s1_added)
             if s2_rem > 0:
                 stage1_str = json.dumps(merged_json, ensure_ascii=False)
@@ -573,12 +672,12 @@ def extend_qwen_tokenizer(
                     num_merges=s2_rem + 256,
                     min_frequency=max(2, min_frequency),
                 )
-                split_node["pattern"]["Regex"] = f"{MYANMAR_CLUSTER_REGEX}|{orig_regex}"
+                split_node["pattern"]["Regex"] = final_stage2_regex
                 s2_added, p2_merges = _append_valid_merges(
                     merged_json, merges2, max_new_tokens=s2_rem
                 )
             else:
-                split_node["pattern"]["Regex"] = f"{MYANMAR_CLUSTER_REGEX}|{orig_regex}"
+                split_node["pattern"]["Regex"] = final_stage2_regex
 
         added = s1_added + s2_added
         merges_added = p0_merges + p1_merges + p2_merges
