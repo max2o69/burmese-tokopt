@@ -466,10 +466,10 @@ def _eval_win4_qa(
 
 
 def _ngram_repetition_rate(text: str, n: int = 4) -> float:
-    """Compute character/syllable 4-gram repetition rate over Burmese syllables."""
+    """Compute syllable 4-gram repetition rate over Burmese syllables."""
     from burmese_tokopt.sylbreak import segment_syllables
 
-    syls = [s.strip() for s in segment_syllables(text) if s.strip()]
+    syls = [s.text.strip() for s in segment_syllables(text) if s.text.strip()]
     if len(syls) < n + 1:
         return 0.0
     ngrams = [tuple(syls[i : i + n]) for i in range(len(syls) - n + 1)]
