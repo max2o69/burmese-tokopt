@@ -734,7 +734,7 @@ def run_cai_initialization(
                 t_ids_gpu = t_in[r, :L_t]
                 for c0 in range(0, L_t - 1, 256):
                     c1 = min(L_t - 1, c0 + 256)
-                    logits_c = F.linear(h_seq[c0:c1], frozen_base).float()  # [c, V_base]
+                    logits_c = F.linear(h_seq[c0:c1].to(frozen_base.dtype), frozen_base).float()  # [c, V_base]
                     lse_all = torch.logsumexp(logits_c, dim=-1)  # [c]
                     targets_c = t_ids_gpu[c0 + 1 : c1 + 1]
                     chosen_z = logits_c.gather(-1, targets_c.unsqueeze(-1)).squeeze(-1)
@@ -1085,7 +1085,7 @@ def compute_span_distillation_step(
             # Chunked vectorized Teacher lm_head projection (256 tokens at a time)
             for c0 in range(0, Lt - 1, 256):
                 c1 = min(Lt - 1, c0 + 256)
-                logits_c = F.linear(h_seq[c0:c1], frozen_base).float()
+                logits_c = F.linear(h_seq[c0:c1].to(frozen_base.dtype), frozen_base).float()
                 lse_c = torch.logsumexp(logits_c, dim=-1)
                 tgt_c = t_ids_gpu[c0 + 1 : c1 + 1]
                 log_p_tok[c0 + 1 : c1 + 1] = (
