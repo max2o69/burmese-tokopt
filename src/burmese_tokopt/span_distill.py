@@ -818,21 +818,17 @@ def run_cai_initialization(
         n_base_act + torch.arange(idx_cache.ext_v - idx_cache.first_new, device=device)
     )
 
-    first_loss = 0.0
-    last_loss = 0.0
-    for step in range(1, steps + 1):
-        perm = torch.randint(0, N_tot, (min(batch_size, N_tot),))
-        hb = H_all[perm].to(device=device, dtype=torch.float32)
-        yb = Y_all[perm].to(device=device)
-        catb = CAT_all[perm].to(device=device)
-        zkb = ZK_all[perm].to(device=device)
-        zspb = ZSP_all[perm].to(device=device)
-        pkb = PK_all[perm].to(device=device)
-        pspb = PSP_all[perm].to(device=device)
-        pmyb = PMY_all[perm].to(device=device)
-        pspanb = PSPAN_all[perm].to(device=device)
+    def _eval_cai_batch(sel: Any) -> Any:
+        hb = H_all[sel].to(device=device, dtype=torch.float32)
+        yb = Y_all[sel].to(device=device)
+        catb = CAT_all[sel].to(device=device)
+        zkb = ZK_all[sel].to(device=device)
+        zspb = ZSP_all[sel].to(device=device)
+        pkb = PK_all[sel].to(device=device)
+        pspb = PSP_all[sel].to(device=device)
+        pmyb = PMY_all[sel].to(device=device)
+        pspanb = PSPAN_all[sel].to(device=device)
 
-        opt.zero_grad(set_to_none=True)
         z_base_act = F.linear(hb, w_base_opt)  # [B, 38]
         z_new = F.linear(hb, w_new_opt)        # [B, N_new]
         z_act = torch.cat([z_base_act, z_new], dim=-1)
@@ -914,14 +910,25 @@ def run_cai_initialization(
             hard_ce = torch.zeros((), device=device)
 
         ridge = ridge_lambda * F.mse_loss(w_new_opt, w_new_prior, reduction="mean") * dim
-        loss = (1.0 - ce_weight) * part_ce + ce_weight * hard_ce + ridge
+        return (1.0 - ce_weight) * part_ce + ce_weight * hard_ce + ridge
+
+    eval_sel = torch.arange(min(4096, N_tot))
+    with torch.no_grad():
+        first_loss = float(_eval_cai_batch(eval_sel).item())
+
+    for _step in range(1, steps + 1):
+        perm = (
+            torch.arange(N_tot)
+            if N_tot <= batch_size
+            else torch.randint(0, N_tot, (batch_size,))
+        )
+        opt.zero_grad(set_to_none=True)
+        loss = _eval_cai_batch(perm)
         loss.backward()
         opt.step()
 
-        lval = float(loss.item())
-        if step == 1:
-            first_loss = lval
-        last_loss = lval
+    with torch.no_grad():
+        last_loss = float(_eval_cai_batch(eval_sel).item())
 
     with torch.no_grad():
         out_mod.delta_out_new.copy_(w_new_opt.detach().to(dtype=frozen_base.dtype))
