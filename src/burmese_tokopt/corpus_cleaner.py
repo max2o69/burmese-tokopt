@@ -19,6 +19,11 @@ _MY_CORE_RE = re.compile(r"[\u1000-\u104F]")
 # Shan/Karen/Mon/Extended Myanmar codepoints (excluding Pali/Sanskrit extensions U+1050..U+1059
 # which appear legitimately inside Burmese literary, historical, and Wikipedia articles).
 _COUSIN_SCRIPT_ONLY_RE = re.compile(r"[\u105A-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]")
+# Strictly impossible in valid Myanmar Unicode: virama U+1039 not followed by a consonant
+# (e.g. Zawgyi "လည္း", "နိုင္ငံ", "သည္", "မ်ား") or word-initial visual medial/e-vowel.
+_ZAWGYI_RESIDUAL_RE = re.compile(
+    r"\u1039(?![\u1000-\u1021])|(?:^|[\s\u104A\u104B])[\u1031\u103B\u103C][\u1000-\u1021]"
+)
 _WS_NORM_RE = re.compile(r"\s+")
 
 # Common SEA gambling / spam keywords that pollute web crawls
@@ -94,6 +99,16 @@ def clean_burmese_corpus(
         normalize_digits=not keep_burmese_digits,
         collapse_spaces=True,
     )
+    line_norm_cfg = NormalizeConfig(
+        mode=LosslessMode.CANONICAL,
+        convert_zawgyi=True,
+        zawgyi_threshold=0.80,
+        guard_cousin_scripts=True,
+        strip_invisible=True,
+        fix_common_mark_order=True,
+        normalize_digits=not keep_burmese_digits,
+        collapse_spaces=True,
+    )
     anchors = _extract_contamination_anchors(eval_texts_to_exclude)
     seen_hashes: set[str] = set()
 
@@ -115,11 +130,44 @@ def clean_burmese_corpus(
             dropped_short += 1
             continue
 
-        # Normalize conservatively (auto-converts high-confidence Zawgyi -> Unicode while
-        # skipping true Shan/Mon docs where ZawgyiDetector scores ~0)
-        norm_res = normalize_text(doc, norm_cfg)
-        cleaned = unicodedata.normalize("NFC", norm_res.text).strip()
+        # Convert Zawgyi per-line/paragraph FIRST so mixed Unicode+Zawgyi web docs
+        # (where doc-level ZawgyiDetector scores < 0.95) don't leak Zawgyi tokens like "လည္း".
+        fixed_lines: list[str] = []
+        for raw_line in doc.splitlines():
+            stripped = raw_line.strip()
+            if not stripped:
+                continue
+            line_res = normalize_text(stripped, line_norm_cfg)
+            line_txt = unicodedata.normalize("NFC", line_res.text).strip()
+            # If a short/mixed line still has an unmistakable Zawgyi signature (e.g. U+1039 before း/space),
+            # force Zawgyi->Unicode conversion on that line via threshold=0.05!
+            if _ZAWGYI_RESIDUAL_RE.search(line_txt):
+                forced = normalize_text(
+                    stripped,
+                    NormalizeConfig(
+                        mode=LosslessMode.CANONICAL,
+                        convert_zawgyi=True,
+                        zawgyi_threshold=0.05,
+                        guard_cousin_scripts=True,
+                        strip_invisible=True,
+                        fix_common_mark_order=True,
+                        normalize_digits=not keep_burmese_digits,
+                        collapse_spaces=True,
+                    ),
+                )
+                line_txt = unicodedata.normalize("NFC", forced.text).strip()
+            # Drop any line that STILL contains unconverted Zawgyi virama residue
+            if line_txt and not _ZAWGYI_RESIDUAL_RE.search(line_txt):
+                fixed_lines.append(line_txt)
+
+        cleaned = "\n".join(fixed_lines).strip()
         if len(cleaned) < min_chars:
+            dropped_short += 1
+            continue
+        # Final conservative pass on joined document
+        norm_res = normalize_text(cleaned, norm_cfg)
+        cleaned = unicodedata.normalize("NFC", norm_res.text).strip()
+        if len(cleaned) < min_chars or _ZAWGYI_RESIDUAL_RE.search(cleaned):
             dropped_short += 1
             continue
 

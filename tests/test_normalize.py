@@ -71,3 +71,20 @@ def test_short_string_guard_avoids_blind_zawgyi_conversion() -> None:
     short_zg = "မ်း"  # fewer than 8 Myanmar codepoints
     res = normalize_text(short_zg, NormalizeConfig(mode=LosslessMode.CANONICAL))
     assert res.zawgyi_converted is False
+
+
+def test_corpus_cleaner_purges_mixed_unicode_and_zawgyi_docs_while_keeping_pali() -> None:
+    from burmese_tokopt.corpus_cleaner import _ZAWGYI_RESIDUAL_RE, clean_burmese_corpus
+
+    mixed_doc = (
+        "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။\n"
+        "စာအုပ္ကိုလည္း ၃ မ်ိဳး ထည့္သြင္းထားပါသည္။ နိုင္ငံတကာ သတင္းမ်ား။\n"
+        "မန္တလေးတက္ကသိုလ်တွင် ကျင်းပသော ဗုဒ္ဓဘာသာ ညီလာခံ မင်္ဂလာပါ။"
+    )
+    pali_doc = "မန္တလေးတက္ကသိုလ်နှင့် ရန်ကုန်တက္ကသိုလ်တို့တွင် ဗုဒ္ဓဘာသာနှင့် မင်္ဂလာတရားတော်အကြောင်း သင်ကြားပို့ချလျက်ရှိသည်။"
+
+    kept, stats = clean_burmese_corpus([mixed_doc, pali_doc], min_chars=20)
+    assert stats.kept_docs == 2
+    assert all(not _ZAWGYI_RESIDUAL_RE.search(doc) for doc in kept)
+    assert "လည်း" in kept[0] and "နိုင်ငံ" in kept[0]
+    assert "မန္တလေးတက္ကသိုလ်" in kept[1] and "ဗုဒ္ဓဘာသာ" in kept[1]

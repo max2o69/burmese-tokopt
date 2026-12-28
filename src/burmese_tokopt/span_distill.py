@@ -973,7 +973,8 @@ def compute_span_distillation_step(
     lambda_hid: float = 1.5,
     topk_keep: int = 32,
     xkl_weight: float = 1.0,
-    ce_weight: float = 0.50,
+    ce_weight: float = 0.35,
+    ce_myanmar_only: bool = True,
     pad_id: int = 151643,
     use_amp_fp16: bool = False,
 ) -> tuple[Any, dict[str, float]]:
@@ -1255,7 +1256,17 @@ def compute_span_distillation_step(
         )
 
         l_xkl = (kl_tk + kl_krem + kl_sp + kl_ns).clamp(min=0.0).mean()
-        l_ce = (-lp_y_s).mean()
+        if ce_myanmar_only:
+            # Apply hard CE sharpening STRICTLY on Myanmar/space-Myanmar targets (cat in {1, 2})
+            # so English / ChatML / <think> / <|im_end|> (V_keep) receive 100% pure Teacher KL
+            # with ZERO Instruct/English forgetting!
+            my_ce_mask = (cat_t == 1) | (cat_t == 2)
+            if my_ce_mask.any():
+                l_ce = (-lp_y_s[my_ce_mask]).mean()
+            else:
+                l_ce = torch.zeros((), device=device, dtype=torch.float32)
+        else:
+            l_ce = (-lp_y_s).mean()
 
         # Include any rare unaligned tokens via standard CE
         if fb_s_rows:
