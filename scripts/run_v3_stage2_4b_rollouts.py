@@ -432,28 +432,28 @@ def eval_chat_and_think(
 
 
 def _build_4b_rollout_prompts(clean_my: list[str], en_docs: list[str]) -> list[tuple[str, bool, str]]:
-    """Build 500 diverse high-signal prompts (MY chat, MY <think> math/logic, EN chat/<think>)."""
+    """Build 360 diverse high-signal prompts (MY chat, MY <think> math/logic, EN chat/<think>)."""
     prompts: list[tuple[str, bool, str]] = []
 
-    # 1. 220 grounded Burmese summarization / extraction / explanation prompts
+    # 1. 140 grounded Burmese summarization / extraction / explanation prompts
     tpls = [
         "အောက်ပါစာပိုဒ်ကို မြန်မာဘာသာဖြင့် အကျဉ်းချုပ် စာကြောင်း ၃ ကြောင်းဖြင့် ရှင်းပြပါ။\n\n{s}",
         "အောက်ပါစာပိုဒ်မှ အဓိကအချက် ၃ ချက်ကို မြန်မာဘာသာဖြင့် စာရင်းပြုစုဖော်ပြပါ။\n\n{s}",
         "အောက်ပါအကြောင်းအရာကို ဖတ်ပြီး ရိုးရှင်းနားလည်လွယ်သော မြန်မာဘာသာဖြင့် ပြန်လည်ရှင်းပြပါ။\n\n{s}",
         "အောက်ပါစာပိုဒ်ကို အင်္ဂလိပ်ဘာသာသို့ တိကျစွာ ဘာသာပြန်ပေးပါ။\n\n{s}",
     ]
-    for i in range(220):
+    for i in range(140):
         snip = clean_my[(i * 13) % len(clean_my)][:520].strip()
         prompts.append((tpls[i % len(tpls)].format(s=snip), False, "my_chat"))
 
-    # 2. 40 English -> Burmese translation & bilingual explanation prompts
-    for i in range(40):
+    # 2. 30 English -> Burmese translation & bilingual explanation prompts
+    for i in range(30):
         snip = en_docs[(i * 7) % len(en_docs)][:420].strip()
         prompts.append((f"Translate and summarize the following paragraph into natural Burmese:\n\n{snip}", False, "my_chat"))
 
-    # 3. 120 Burmese math / logic / multi-step reasoning prompts with <think>
+    # 3. 90 Burmese math / logic / multi-step reasoning prompts with <think>
     rng = random.Random(202604)
-    for _ in range(120):
+    for _ in range(90):
         a = rng.randint(15, 95)
         b = rng.randint(5, 30)
         c = rng.randint(2, 9)
@@ -468,11 +468,11 @@ def _build_4b_rollout_prompts(clean_my: list[str], en_docs: list[str]) -> list[t
             q = f"အပတ်စဉ် ငွေ {a * 100} ကျပ်စုဆောင်းပါက {c} ပတ်အတွင်း စုစုပေါင်း ငွေမည်မျှစုမိမည်နည်း။ ထိုငွေထဲမှ {b * 100} ကျပ်သုံးလိုက်လျှင် မည်မျှကျန်မည်နည်း။ မြန်မာဘာသာဖြင့် ဖြေပါ။"
         prompts.append((q, True, "my_think"))
 
-    # 4. 120 English chat, coding, and <think> reasoning prompts (preserves full EN/code/think!)
-    for i in range(70):
+    # 4. 100 English chat, coding, and <think> reasoning prompts (preserves full EN/code/think!)
+    for i in range(60):
         snip = en_docs[(i * 5 + 3) % len(en_docs)][:480].strip()
         prompts.append((f"Summarize the main points of this text in 2 concise sentences:\n\n{snip}", False, "en_chat"))
-    for _ in range(50):
+    for _ in range(40):
         x, y, z = rng.randint(12, 85), rng.randint(4, 25), rng.randint(2, 9)
         prompts.append((f"A shop sells items at ${x} each. Buying {z} items gives a ${y} discount. What is the final cost? Be concise.", True, "en_think"))
 
@@ -666,11 +666,17 @@ def main() -> None:
 
     t0 = time.perf_counter()
     my_bpb = evaluate_bpb(m4b, base_tok, eval_data["flores_my"], max_length=512, batch_size=4, bos_or_eos_id=eos_id)
+    print(f"  [4B Eval 1/6] FLORES MY BPB={my_bpb.bpb:.4f} ({my_bpb.bytes_per_token:.2f} B/tok) | {time.perf_counter()-t0:.1f}s", flush=True)
     en_bpb = evaluate_bpb(m4b, base_tok, eval_data["flores_en"], max_length=512, batch_size=4, bos_or_eos_id=eos_id)
+    print(f"  [4B Eval 2/6] FLORES EN BPB={en_bpb.bpb:.4f} | {time.perf_counter()-t0:.1f}s", flush=True)
     bel_my = eval_belebele_mc_sharp(m4b, base_tok, eval_data["belebele_my"], eos_id=eos_id, batch_size=4)
+    print(f"  [4B Eval 3/6] Belebele-MY={bel_my['accuracy_pct']}% (abcd_mass={bel_my['mean_abcd_prob_mass']}) | {time.perf_counter()-t0:.1f}s", flush=True)
     bel_en = eval_belebele_mc_sharp(m4b, base_tok, eval_data["belebele_en"], eos_id=eos_id, batch_size=4)
+    print(f"  [4B Eval 4/6] Belebele-EN={bel_en['accuracy_pct']}% (abcd_mass={bel_en['mean_abcd_prob_mass']}) | {time.perf_counter()-t0:.1f}s", flush=True)
     win4 = eval_win4_qa(m4b, base_tok, repo_dir, eos_id=eos_id, im_end_id=im_end_id, batch_size=8)
+    print(f"  [4B Eval 5/6] Win4 QA={win4['accuracy_pct']}% ({win4['correct']}/{win4['total']}) | {time.perf_counter()-t0:.1f}s", flush=True)
     chat = eval_chat_and_think(m4b, base_tok, eos_id=eos_id, im_end_id=im_end_id)
+    print(f"  [4B Eval 6/6] Speed={chat['burmese_chars_per_sec']} ch/s | Stop={chat['clean_stop_pct']}% | Think={chat['think_closure_pct']}% | {time.perf_counter()-t0:.1f}s", flush=True)
 
     baseline = {
         "my_bpb": round(my_bpb.bpb, 4),

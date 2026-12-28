@@ -277,10 +277,15 @@ def _merge_ckpt_onto_full_precision_and_eval(
     eval_data = _load_eval_datasets()
     t0 = time.perf_counter()
     my_bpb = evaluate_bpb(model, ext_tok, eval_data["flores_my"], max_length=512, batch_size=4, bos_or_eos_id=eos_id)
+    print(f"  [4B-MY Eval 1/6] MY BPB={my_bpb.bpb:.4f} ({my_bpb.bytes_per_token:.2f} B/tok) | {time.perf_counter()-t0:.1f}s", flush=True)
     en_bpb = evaluate_bpb(model, ext_tok, eval_data["flores_en"], max_length=512, batch_size=4, bos_or_eos_id=eos_id)
+    print(f"  [4B-MY Eval 2/6] EN BPB={en_bpb.bpb:.4f} | {time.perf_counter()-t0:.1f}s", flush=True)
     bel_my = eval_belebele_mc_sharp(model, ext_tok, eval_data["belebele_my"], eos_id=eos_id, batch_size=4)
+    print(f"  [4B-MY Eval 3/6] Belebele-MY={bel_my['accuracy_pct']}% (mass={bel_my['mean_abcd_prob_mass']}) | {time.perf_counter()-t0:.1f}s", flush=True)
     bel_en = eval_belebele_mc_sharp(model, ext_tok, eval_data["belebele_en"], eos_id=eos_id, batch_size=4)
+    print(f"  [4B-MY Eval 4/6] Belebele-EN={bel_en['accuracy_pct']}% (mass={bel_en['mean_abcd_prob_mass']}) | {time.perf_counter()-t0:.1f}s", flush=True)
     win4 = eval_win4_qa(model, ext_tok, repo_dir, eos_id=eos_id, im_end_id=im_end_id, batch_size=8)
+    print(f"  [4B-MY Eval 5/6] Win4 QA={win4['accuracy_pct']}% ({win4['correct']}/{win4['total']}) | {time.perf_counter()-t0:.1f}s", flush=True)
     chat = eval_chat_and_think(
         model,
         ext_tok,
@@ -290,6 +295,7 @@ def _merge_ckpt_onto_full_precision_and_eval(
         max_new_chat=256,
         max_new_think=512,
     )
+    print(f"  [4B-MY Eval 6/6] Speed={chat['burmese_chars_per_sec']} ch/s | Stop={chat['clean_stop_pct']}% | Think={chat['think_closure_pct']}% | {time.perf_counter()-t0:.1f}s", flush=True)
 
     res = {
         "p1_done": ckpt["p1_done"],
