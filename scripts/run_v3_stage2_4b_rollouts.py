@@ -736,6 +736,13 @@ def main() -> None:
     (work_dir / "stage2_summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
+    import tarfile
+
+    bundle_path = Path("/content/v3_stage2_bundle.tar.gz")
+    with tarfile.open(bundle_path, "w:gz") as tar:
+        tar.add(work_dir, arcname="v3_4b_work")
+    print(f"Packed Stage 2 bundle: {bundle_path} ({bundle_path.stat().st_size / 1e6:.2f} MB)", flush=True)
+
     print("\n===V3_STAGE2_JSON_START===", flush=True)
     print(json.dumps(summary, ensure_ascii=False), flush=True)
     print("===V3_STAGE2_JSON_END===", flush=True)
