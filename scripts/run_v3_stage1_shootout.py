@@ -617,20 +617,24 @@ def _full_eval_arm(
     im_end_id: int,
     first_new_token_id: int | None = None,
     extra: dict[str, Any] | None = None,
+    use_amp_fp16: bool = False,
 ) -> dict[str, Any]:
+    import torch
+
     from burmese_tokopt.embedding_init import evaluate_bpb
 
     t0 = time.perf_counter()
     model.eval()
     model.config.use_cache = True
-    my_bpb = evaluate_bpb(model, raw_tok, eval_data["flores_my"], max_length=512, batch_size=8, bos_or_eos_id=eos_id)
-    en_bpb = evaluate_bpb(model, raw_tok, eval_data["flores_en"], max_length=512, batch_size=8, bos_or_eos_id=eos_id)
-    bel_my = _eval_belebele_mc(model, raw_tok, eval_data["belebele_my"], eos_id=eos_id, batch_size=8)
-    bel_en = _eval_belebele_mc(model, raw_tok, eval_data["belebele_en"], eos_id=eos_id, batch_size=8)
-    win4 = _eval_win4_qa(model, raw_tok, repo_dir, eos_id=eos_id, im_end_id=im_end_id)
-    chat = _eval_chat_and_think(
-        model, raw_tok, eos_id=eos_id, im_end_id=im_end_id, first_new_token_id=first_new_token_id
-    )
+    with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp_fp16):
+        my_bpb = evaluate_bpb(model, raw_tok, eval_data["flores_my"], max_length=512, batch_size=8, bos_or_eos_id=eos_id)
+        en_bpb = evaluate_bpb(model, raw_tok, eval_data["flores_en"], max_length=512, batch_size=8, bos_or_eos_id=eos_id)
+        bel_my = _eval_belebele_mc(model, raw_tok, eval_data["belebele_my"], eos_id=eos_id, batch_size=8)
+        bel_en = _eval_belebele_mc(model, raw_tok, eval_data["belebele_en"], eos_id=eos_id, batch_size=8)
+        win4 = _eval_win4_qa(model, raw_tok, repo_dir, eos_id=eos_id, im_end_id=im_end_id)
+        chat = _eval_chat_and_think(
+            model, raw_tok, eos_id=eos_id, im_end_id=im_end_id, first_new_token_id=first_new_token_id
+        )
 
     row: dict[str, Any] = {
         "my_bpb": round(my_bpb.bpb, 4),
@@ -1306,6 +1310,7 @@ def main() -> None:
             im_end_id=im_end_id,
             first_new_token_id=res_4k.first_new_token_id,
             extra={"steps": 0, "cai": cai_stats},
+            use_amp_fp16=use_amp_fp16,
         )
         _ = (handles, spec, materialize_standard_hf_model)
 
