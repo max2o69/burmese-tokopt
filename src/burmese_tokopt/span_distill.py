@@ -325,6 +325,7 @@ def install_compact_vocab_surgery(
     e_in_init: Any,
     w_out_init: Any | None = None,
     tied: bool = False,
+    param_dtype: Any | None = None,
 ) -> dict[str, Any]:
     """Install Zero-Copy Shared-Backbone Compact Input/Output modules onto ``model``.
 
@@ -342,6 +343,7 @@ def install_compact_vocab_surgery(
     orig_in = model.get_input_embeddings()
     device = orig_in.weight.device
     dtype = orig_in.weight.dtype
+    train_dtype = param_dtype if param_dtype is not None else dtype
     first_new = spec.first_new_token_id
     n_new = spec.extended_vocab_size - first_new
 
@@ -349,10 +351,10 @@ def install_compact_vocab_surgery(
     frozen_base = orig_in.weight.detach()[:first_new].clone().to(device=device, dtype=dtype)
 
     class CompactInputEmbedding(nn.Module):
-        def __init__(self, base_w: torch.Tensor, init_new: torch.Tensor) -> None:
+        def __init__(self, base_w: torch.Tensor, init_new: torch.Tensor, p_dtype: torch.dtype) -> None:
             super().__init__()
             self.register_buffer("frozen_base", base_w, persistent=False)
-            self.delta_in = nn.Parameter(init_new.to(device=base_w.device, dtype=base_w.dtype).clone())
+            self.delta_in = nn.Parameter(init_new.to(device=base_w.device, dtype=p_dtype).clone())
             self.first_new = int(base_w.shape[0])
             self.teacher_mode = False
 
@@ -368,7 +370,7 @@ def install_compact_vocab_surgery(
             base_ids = input_ids.clamp(max=self.first_new - 1)
             new_ids = (input_ids - self.first_new).clamp(min=0)
             base_out = F.embedding(base_ids, self.frozen_base)
-            new_out = F.embedding(new_ids, self.delta_in)
+            new_out = F.embedding(new_ids, self.delta_in).to(dtype=base_out.dtype)
             return torch.where(is_new.unsqueeze(-1), new_out, base_out)
 
     active_base_ids = list(spec.dead_prefix_ids if tied else spec.my_orig_ids)
@@ -380,6 +382,7 @@ def install_compact_vocab_surgery(
             init_out_new: torch.Tensor | None,
             act_base_ids: list[int],
             is_tied: bool,
+            p_dtype: torch.dtype,
         ) -> None:
             super().__init__()
             # Share exact tensor reference with CompactInputEmbedding.frozen_base (ZERO copy!)
@@ -392,7 +395,7 @@ def install_compact_vocab_surgery(
                 persistent=False,
             )
             if act_base_ids:
-                base_init = in_emb_mod.frozen_base[self.active_base_idx].detach().clone()
+                base_init = in_emb_mod.frozen_base[self.active_base_idx].detach().to(dtype=p_dtype).clone()
                 self.delta_out_base = nn.Parameter(base_init)
             else:
                 self.delta_out_base = None
@@ -402,7 +405,7 @@ def install_compact_vocab_surgery(
                 self.delta_out_new = nn.Parameter(
                     init_out_new.to(
                         device=in_emb_mod.frozen_base.device,
-                        dtype=in_emb_mod.frozen_base.dtype,
+                        dtype=p_dtype,
                     ).clone()
                 )
             else:
@@ -414,11 +417,14 @@ def install_compact_vocab_surgery(
 
         def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
             if self.teacher_mode:
-                return F.linear(hidden_states, self.frozen_base)
+                return F.linear(hidden_states.to(self.frozen_base.dtype), self.frozen_base)
 
-            logits_base = F.linear(hidden_states, self.frozen_base)
+            h_base = hidden_states.to(self.frozen_base.dtype)
+            logits_base = F.linear(h_base, self.frozen_base)
             if self.delta_out_base is not None and self.active_base_idx.numel() > 0:
-                logits_act = F.linear(hidden_states, self.delta_out_base)
+                logits_act = F.linear(
+                    hidden_states.to(self.delta_out_base.dtype), self.delta_out_base
+                ).to(dtype=logits_base.dtype)
                 idx = self.active_base_idx.view(*([1] * (logits_base.ndim - 1)), -1).expand(
                     *logits_base.shape[:-1], -1
                 )
@@ -426,12 +432,12 @@ def install_compact_vocab_surgery(
 
             w_new = self.in_emb_ref[0].delta_in if self.is_tied else self.delta_out_new
             assert w_new is not None
-            logits_new = F.linear(hidden_states, w_new)
+            logits_new = F.linear(hidden_states.to(w_new.dtype), w_new).to(dtype=logits_base.dtype)
             return torch.cat([logits_base, logits_new], dim=-1)
 
     assert e_in_init.shape[0] == n_new
-    compact_in = CompactInputEmbedding(frozen_base, e_in_init)
-    compact_out = CompactOutputHead(compact_in, w_out_init, active_base_ids, is_tied=tied)
+    compact_in = CompactInputEmbedding(frozen_base, e_in_init, train_dtype)
+    compact_out = CompactOutputHead(compact_in, w_out_init, active_base_ids, is_tied=tied, p_dtype=train_dtype)
 
     model.set_input_embeddings(compact_in)
     model.set_output_embeddings(compact_out)
@@ -504,7 +510,7 @@ def materialize_standard_hf_model(
     with torch.no_grad():
         full_in = torch.zeros((padded_v, dim), dtype=dtype, device=device)
         full_in[:first_new].copy_(in_mod.frozen_base)
-        full_in[first_new:ext_v].copy_(in_mod.delta_in.detach())
+        full_in[first_new:ext_v].copy_(in_mod.delta_in.detach().to(dtype=dtype))
 
         std_in = nn.Embedding(padded_v, dim, device=device, dtype=dtype)
         std_in.weight.copy_(full_in)
@@ -513,16 +519,16 @@ def materialize_standard_hf_model(
         if tied:
             # In tied mode, apply the 2 dead-prefix updates to std_in/std_out jointly
             if out_mod.delta_out_base is not None and out_mod.active_base_idx.numel() > 0:
-                std_in.weight[out_mod.active_base_idx] = out_mod.delta_out_base.detach()
+                std_in.weight[out_mod.active_base_idx] = out_mod.delta_out_base.detach().to(dtype=dtype)
             std_out.weight = std_in.weight
             model.config.tie_word_embeddings = True
         else:
             full_out = torch.zeros((padded_v, dim), dtype=dtype, device=device)
             full_out[:first_new].copy_(in_mod.frozen_base)
             if out_mod.delta_out_base is not None and out_mod.active_base_idx.numel() > 0:
-                full_out[out_mod.active_base_idx] = out_mod.delta_out_base.detach()
+                full_out[out_mod.active_base_idx] = out_mod.delta_out_base.detach().to(dtype=dtype)
             assert out_mod.delta_out_new is not None
-            full_out[first_new:ext_v].copy_(out_mod.delta_out_new.detach())
+            full_out[first_new:ext_v].copy_(out_mod.delta_out_new.detach().to(dtype=dtype))
             std_out.weight.copy_(full_out)
             model.config.tie_word_embeddings = False
 
@@ -954,8 +960,8 @@ def run_cai_initialization(
     last_loss = best_loss
 
     with torch.no_grad():
-        out_mod.delta_out_new.copy_(best_w_new.to(dtype=frozen_base.dtype))
-        out_mod.delta_out_base.copy_(best_w_base.to(dtype=frozen_base.dtype))
+        out_mod.delta_out_new.copy_(best_w_new.to(dtype=out_mod.delta_out_new.dtype))
+        out_mod.delta_out_base.copy_(best_w_base.to(dtype=out_mod.delta_out_base.dtype))
 
     return {
         "cai_boundaries": float(N_tot),
