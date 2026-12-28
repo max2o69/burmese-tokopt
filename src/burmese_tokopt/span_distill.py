@@ -512,14 +512,14 @@ def materialize_standard_hf_model(
         if tied:
             # In tied mode, apply the 2 dead-prefix updates to std_in/std_out jointly
             if out_mod.delta_out_base is not None and out_mod.active_base_idx.numel() > 0:
-                std_in.weight[out_mod.active_base_idx].copy_(out_mod.delta_out_base.detach())
+                std_in.weight[out_mod.active_base_idx] = out_mod.delta_out_base.detach()
             std_out.weight = std_in.weight
             model.config.tie_word_embeddings = True
         else:
             full_out = torch.zeros((padded_v, dim), dtype=dtype, device=device)
             full_out[:first_new].copy_(in_mod.frozen_base)
             if out_mod.delta_out_base is not None and out_mod.active_base_idx.numel() > 0:
-                full_out[out_mod.active_base_idx].copy_(out_mod.delta_out_base.detach())
+                full_out[out_mod.active_base_idx] = out_mod.delta_out_base.detach()
             assert out_mod.delta_out_new is not None
             full_out[first_new:ext_v].copy_(out_mod.delta_out_new.detach())
             std_out.weight.copy_(full_out)

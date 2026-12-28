@@ -327,4 +327,4 @@ def test_compact_surgery_cai_and_distill_step_with_torch(tmp_path: Path) -> None
     assert std_mdl.config.tie_word_embeddings is False
     with torch.no_grad():
         std_logits = std_mdl(test_s_ids)[:, :, : spec.extended_vocab_size]
-    assert torch.allclose(compact_logits, std_logits, atol=1e-4, rtol=1e-4)
+    assert torch.allclose(compact_logits, std_logits, atol=1e-5, rtol=1e-5)
