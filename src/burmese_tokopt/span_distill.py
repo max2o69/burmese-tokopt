@@ -648,6 +648,7 @@ def run_cai_initialization(
     ce_weight: float = 0.15,
     teacher_batch_size: int = 4,
     pad_id: int = 151643,
+    use_amp_fp16: bool = False,
 ) -> dict[str, float]:
     """Run the ~3-second Strictly Convex Contextualized Asymmetric Initialization (CAI) solver.
 
@@ -691,7 +692,8 @@ def run_cai_initialization(
                 t_mask[r, :L] = 1
 
             backbone = _get_transformer_backbone(model)
-            t_h = backbone(input_ids=t_in, attention_mask=t_mask, use_cache=False).last_hidden_state
+            with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp_fp16):
+                t_h = backbone(input_ids=t_in, attention_mask=t_mask, use_cache=False).last_hidden_state
 
             # Compute Teacher log-probs in 256-token chunks so fp32 logits never spike VRAM
             for r, al in enumerate(chunk):
@@ -1001,7 +1003,8 @@ def compute_span_distillation_step(
     target_in_topk_col_list: list[Any] = []
 
     with teacher_forward_context(model, surgery_handles):
-        t_final, t_mid = _forward_capture_states(model, t_in, t_mask, match_layers)
+        with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp_fp16):
+            t_final, t_mid = _forward_capture_states(model, t_in, t_mask, match_layers)
 
         for r, al in enumerate(batch_alignments):
             Lt = len(al.teacher_ids)

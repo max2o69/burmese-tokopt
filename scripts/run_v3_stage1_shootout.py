@@ -75,10 +75,17 @@ def _ensure_installed() -> Path:
 
     # Run PyTorch unit test preflight on GPU host BEFORE spending training compute!
     print("Running span_distill PyTorch preflight unit tests...", flush=True)
-    subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", str(repo_dir / "tests" / "test_span_distill.py")],
-        check=True,
+    pt = subprocess.run(
+        [sys.executable, "-m", "pytest", "-v", str(repo_dir / "tests" / "test_span_distill.py")],
+        check=False,
+        capture_output=True,
+        text=True,
     )
+    print(pt.stdout, flush=True)
+    if pt.stderr:
+        print(pt.stderr, flush=True)
+    if pt.returncode != 0:
+        raise RuntimeError(f"Preflight pytest failed with exit code {pt.returncode}")
     return repo_dir
 
 
@@ -737,6 +744,7 @@ def _train_distill_arm(
             ce_weight=0.15,
             teacher_batch_size=4,
             pad_id=eos_id,
+            use_amp_fp16=use_amp_fp16,
         )
         cai_stats["cai_sec"] = round(time.perf_counter() - t_cai, 1)
         print(f"  [{label}] Convex CAI finished in {cai_stats['cai_sec']}s: {cai_stats}", flush=True)
@@ -1089,9 +1097,10 @@ def main() -> None:
     cc_major, _ = torch.cuda.get_device_capability(0)
     use_bf16 = cc_major >= 8 and torch.cuda.is_bf16_supported()
     dtype = torch.bfloat16 if use_bf16 else torch.float32
+    eval_dtype = torch.bfloat16 if use_bf16 else torch.float16
     use_amp_fp16 = not use_bf16
-    micro_bs = 2 if use_bf16 else 1
-    grad_acc = 8 if use_bf16 else 16
+    micro_bs = 2
+    grad_acc = 8
     max_s_tok = 320 if use_bf16 else 256
     max_t_tok = 1600 if use_bf16 else 1280
     phase1_steps = 60
@@ -1168,7 +1177,7 @@ def main() -> None:
 
     # 3. ARM A0 (Frozen Teacher) + On-Policy Teacher Rollout Generation
     print("\n--- [A0_teacher] Evaluating Vanilla Qwen/Qwen3-0.6B & Generating On-Policy Rollouts ---", flush=True)
-    m0 = AutoModelForCausalLM.from_pretrained(base_model_id, dtype=dtype, device_map="cuda")
+    m0 = AutoModelForCausalLM.from_pretrained(base_model_id, dtype=eval_dtype, device_map="cuda")
     results["A0_teacher"] = _full_eval_arm(
         "A0_teacher", m0, base_tok, eval_data, repo_dir, eos_id=eos_id, im_end_id=im_end_id
     )
@@ -1227,6 +1236,7 @@ def main() -> None:
         use_amp_fp16=use_amp_fp16,
         eos_id=eos_id,
     )
+    m1 = m1.to(dtype=eval_dtype)
     results["A1_nachos_ce_tied"] = _full_eval_arm(
         "A1_nachos_ce_tied",
         m1,
@@ -1263,6 +1273,7 @@ def main() -> None:
         eos_id=eos_id,
         label="A2_tied_distill",
     )
+    m2 = m2.to(dtype=eval_dtype)
     results["A2_tied_distill"] = _full_eval_arm(
         "A2_tied_distill",
         m2,
@@ -1318,6 +1329,7 @@ def main() -> None:
         label="A4_untied_cai_distill",
         zero_step_eval_callback=_eval_a3_zero_step,
     )
+    m4 = m4.to(dtype=eval_dtype)
     results["A4_untied_cai_distill"] = _full_eval_arm(
         "A4_untied_cai_distill",
         m4,
@@ -1363,6 +1375,7 @@ def main() -> None:
         eos_id=eos_id,
         label="A5_8k_winner",
     )
+    m5 = m5.to(dtype=eval_dtype)
     results["A5_8k_winner"] = _full_eval_arm(
         "A5_8k_winner",
         m5,

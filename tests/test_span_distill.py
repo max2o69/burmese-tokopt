@@ -283,7 +283,9 @@ def test_compact_surgery_cai_and_distill_step_with_torch(tmp_path: Path) -> None
     assert torch.allclose(ref_t_logits, t_logits_check, atol=1e-6)
 
     als = [align_teacher_student_spans(c, base_tok, ext_tok) for c in corpus[:4]]
-    cai_stats = run_cai_initialization(mdl, handles, als, idx_cache, steps=15, batch_size=64, teacher_batch_size=2)
+    cai_stats = run_cai_initialization(
+        mdl, handles, als, idx_cache, steps=15, batch_size=64, teacher_batch_size=2, pad_id=0
+    )
     assert cai_stats["cai_boundaries"] > 0
     assert cai_stats["cai_final_loss"] <= cai_stats["cai_init_loss"]
 
@@ -305,7 +307,7 @@ def test_compact_surgery_cai_and_distill_step_with_torch(tmp_path: Path) -> None
     for _ in range(2):
         opt.zero_grad()
         loss, metrics = compute_span_distillation_step(
-            mdl, handles, als[:2], idx_cache, lambda_hid=1.0, topk_keep=16
+            mdl, handles, als[:2], idx_cache, lambda_hid=1.0, topk_keep=16, pad_id=0
         )
         assert torch.isfinite(loss)
         assert metrics["l_xkl"] >= 0.0
