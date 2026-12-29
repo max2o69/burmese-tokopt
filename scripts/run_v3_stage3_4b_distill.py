@@ -234,32 +234,39 @@ def _merge_ckpt_onto_full_precision_and_eval(
         _ = missing
         model = model.merge_and_unload()
 
-    # Build standard untied nn.Embedding + nn.Linear(bias=False) directly on GPU!
+    # Build standard untied nn.Embedding + nn.Linear(bias=False) cleanly without extra GPU copies!
     device = next(model.parameters()).device
-    orig_w = model.get_input_embeddings().weight.detach()
+    orig_w = model.get_input_embeddings().weight.detach().cpu()
     dim = int(orig_w.shape[1])
 
     with torch.no_grad():
-        full_in = torch.zeros((padded_v, dim), dtype=eval_dtype, device=device)
-        full_in[:first_new].copy_(orig_w[:first_new])
-        full_in[first_new:ext_v].copy_(ckpt["delta_in"].to(device=device, dtype=eval_dtype))
+        std_in = nn.Embedding(padded_v, dim, device="cpu", dtype=eval_dtype)
+        std_in.weight.zero_()
+        std_in.weight[:first_new].copy_(orig_w[:first_new])
+        std_in.weight[first_new:ext_v].copy_(ckpt["delta_in"].to(dtype=eval_dtype))
 
-        full_out = torch.zeros((padded_v, dim), dtype=eval_dtype, device=device)
-        full_out[:first_new].copy_(orig_w[:first_new])
-        act_idx = torch.tensor(ckpt["active_base_ids"], dtype=torch.long, device=device)
-        full_out[act_idx] = ckpt["delta_out_base"].to(device=device, dtype=eval_dtype)
-        full_out[first_new:ext_v].copy_(ckpt["delta_out_new"].to(device=device, dtype=eval_dtype))
+        std_out = nn.Linear(dim, padded_v, bias=False, device="cpu", dtype=eval_dtype)
+        std_out.weight.zero_()
+        std_out.weight[:first_new].copy_(orig_w[:first_new])
+        act_idx = torch.tensor(ckpt["active_base_ids"], dtype=torch.long)
+        std_out.weight[act_idx] = ckpt["delta_out_base"].to(dtype=eval_dtype)
+        std_out.weight[first_new:ext_v].copy_(ckpt["delta_out_new"].to(dtype=eval_dtype))
 
-        std_in = nn.Embedding(padded_v, dim, device=device, dtype=eval_dtype)
-        std_in.weight.copy_(full_in)
-        std_out = nn.Linear(dim, padded_v, bias=False, device=device, dtype=eval_dtype)
-        std_out.weight.copy_(full_out)
+        del orig_w
+        # Replace embeddings one by one so old tied weight frees BEFORE new untied weights land on GPU!
+        model.set_input_embeddings(nn.Embedding(1, dim, device="cpu", dtype=eval_dtype))
+        model.set_output_embeddings(nn.Linear(dim, 1, bias=False, device="cpu", dtype=eval_dtype))
+        gc.collect()
+        torch.cuda.empty_cache()
 
-        model.set_input_embeddings(std_in)
-        model.set_output_embeddings(std_out)
+        model.set_input_embeddings(std_in.to(device=device))
+        model.set_output_embeddings(std_out.to(device=device))
         model.config.tie_word_embeddings = False
         model.config.vocab_size = padded_v
 
+    gc.collect()
+    torch.cuda.empty_cache()
+    print(f"  Merged full-precision 4B ready (allocated VRAM={torch.cuda.memory_allocated()/1e9:.2f}GB)", flush=True)
     model.eval()
     model.config.use_cache = True
 
@@ -276,9 +283,9 @@ def _merge_ckpt_onto_full_precision_and_eval(
 
     eval_data = _load_eval_datasets()
     t0 = time.perf_counter()
-    my_bpb = evaluate_bpb(model, ext_tok, eval_data["flores_my"], max_length=512, batch_size=4, bos_or_eos_id=eos_id)
+    my_bpb = evaluate_bpb(model, ext_tok, eval_data["flores_my"], max_length=512, batch_size=2, bos_or_eos_id=eos_id)
     print(f"  [4B-MY Eval 1/6] MY BPB={my_bpb.bpb:.4f} ({my_bpb.bytes_per_token:.2f} B/tok) | {time.perf_counter()-t0:.1f}s", flush=True)
-    en_bpb = evaluate_bpb(model, ext_tok, eval_data["flores_en"], max_length=512, batch_size=4, bos_or_eos_id=eos_id)
+    en_bpb = evaluate_bpb(model, ext_tok, eval_data["flores_en"], max_length=512, batch_size=2, bos_or_eos_id=eos_id)
     print(f"  [4B-MY Eval 2/6] EN BPB={en_bpb.bpb:.4f} | {time.perf_counter()-t0:.1f}s", flush=True)
     bel_my = eval_belebele_mc_sharp(model, ext_tok, eval_data["belebele_my"], eos_id=eos_id, batch_size=4)
     print(f"  [4B-MY Eval 3/6] Belebele-MY={bel_my['accuracy_pct']}% (mass={bel_my['mean_abcd_prob_mass']}) | {time.perf_counter()-t0:.1f}s", flush=True)
@@ -391,6 +398,33 @@ def main() -> None:
     )
 
     tok_dir = work_dir / "tokenizer_8k"
+    ckpt_path = work_dir / "ckpt_4b_latest.pt"
+
+    # Fast eval-only shortcut when p2_chunk == 0 and checkpoint already exists!
+    if p2_chunk == 0 and eval_after and ckpt_path.exists():
+        eval_res = _merge_ckpt_onto_full_precision_and_eval(
+            base_model_id,
+            ckpt_path,
+            tok_dir,
+            repo_dir,
+            eval_dtype=eval_dtype,
+        )
+        out_payload = {
+            "base_model": base_model_id,
+            "gpu": gpu_name,
+            "p1_done": eval_res["p1_done"],
+            "p2_done": eval_res["p2_done"],
+            "p2_total": p2_total,
+            "eval": eval_res,
+        }
+        (work_dir / f"stage3_eval_p2_{eval_res['p2_done']}.json").write_text(
+            json.dumps(out_payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print("\n===V3_STAGE3_JSON_START===", flush=True)
+        print(json.dumps(out_payload, ensure_ascii=False), flush=True)
+        print("===V3_STAGE3_JSON_END===", flush=True)
+        return
+
     meta_tok = json.loads((tok_dir / "surgery_metadata.json").read_text(encoding="utf-8"))
     first_new = int(meta_tok["first_new_token_id"])
     ext_v = int(meta_tok["extended_vocab_size"])
@@ -470,7 +504,6 @@ def main() -> None:
     in_mod = handles["input_module"]
     out_mod = handles["output_module"]
 
-    ckpt_path = work_dir / "ckpt_4b_latest.pt"
     p1_done = 0
     p2_done = 0
     cai_stats: dict[str, Any] = {}
