@@ -376,8 +376,8 @@ def main() -> None:
     eval_dtype = torch.bfloat16 if use_bf16 else torch.float16
     use_amp_fp16 = use_qlora_4bit
 
-    micro_bs = 2 if use_bf16 else 1
-    grad_acc = 8 if use_bf16 else 16  # eff_batch = 16
+    micro_bs = 4 if (use_bf16 and vram_gb >= 35.0) else 2
+    grad_acc = max(1, 16 // micro_bs)  # eff_batch = 16
     max_s_tok = 384 if use_bf16 else 256
     max_t_tok = 1800 if use_bf16 else 1280
     lora_r = 32
@@ -591,6 +591,18 @@ def main() -> None:
                     flush=True,
                 )
         del opt1
+        _save_compact_checkpoint(
+            ckpt_path,
+            handles=handles,
+            model=model,
+            p1_done=p1_done,
+            p2_done=p2_done,
+            p2_total=p2_total,
+            lora_r=lora_r,
+            lora_alpha=lora_alpha,
+            cai_stats=cai_stats,
+            meta={"train_sec_chunk": round(time.perf_counter() - t_train, 1), "avg_subtokens": round(avg_subs, 2)},
+        )
 
     # ---------------- Phase 2: Joint All-Layer LoRA r=32 + Compact I/O ----------------
     lora_cfg = LoraConfig(
@@ -676,6 +688,19 @@ def main() -> None:
                 f"(xkl={agg['l_xkl']:.3f}, ce_my={agg['l_ce']:.3f}, hid={agg['l_hid']:.3f}) | "
                 f"vram={torch.cuda.max_memory_allocated()/1e9:.1f}GB | {time.perf_counter()-t_train:.1f}s",
                 flush=True,
+            )
+        if step % 50 == 0 and step < p2_end:
+            _save_compact_checkpoint(
+                ckpt_path,
+                handles=handles,
+                model=model,
+                p1_done=p1_done,
+                p2_done=p2_done,
+                p2_total=p2_total,
+                lora_r=lora_r,
+                lora_alpha=lora_alpha,
+                cai_stats=cai_stats,
+                meta={"train_sec_chunk": round(time.perf_counter() - t_train, 1), "last": last_agg},
             )
 
     train_sec = round(time.perf_counter() - t_train, 1)
