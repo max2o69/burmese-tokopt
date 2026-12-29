@@ -82,13 +82,13 @@ def _extract_bundle_if_needed(work_dir: Path) -> None:
 
 
 def _load_stage2_data(work_dir: Path, *, total_docs: int = 16000, seed: int = 42) -> list[tuple[str, bool, int | None]]:
-    """Build Carbon-verified 45% pure MY prose / 35% pure MY rollouts / 20% EN mix.
+    """Build Carbon-verified 35% pure MY prose / 45% balanced v3 MY rollouts / 20% EN mix.
 
     Returns ``(text, enable_ce, ce_start_char)`` tuples:
       - Pure MY prose: ``enable_ce=True, ce_start_char=None`` (all continuation tokens)
       - MY chat/QA/MC/``<think>`` rollouts: ``enable_ce=True, ce_start_char=assistant_start``
-        (user prompt gets 100% pure Teacher KL; assistant response including ``</think>`` and
-        ``<|im_end|>`` gets uniform CE with ZERO stop-suppression bias!)
+        (balanced across ``my_chat``, ``my_qa``, ``my_mc``, ``my_think``; user prompt gets pure
+        Teacher KL while assistant tokens including ``</think>`` and ``<|im_end|>`` get uniform CE!)
       - Pure EN prose & EN rollouts: ``enable_ce=False`` (100% pure Teacher KL, ZERO EN forgetting!)
     """
     from burmese_tokopt.corpus_cleaner import contains_zawgyi_residue
@@ -104,30 +104,31 @@ def _load_stage2_data(work_dir: Path, *, total_docs: int = 16000, seed: int = 42
         for line in (work_dir / "clean_en_prose.jsonl").read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    v3_path = work_dir / "rollouts_4b_v3.jsonl"
     v2_path = work_dir / "rollouts_4b_v2.jsonl"
-    roll_path = v2_path if v2_path.exists() else (work_dir / "rollouts_4b.jsonl")
+    roll_path = v3_path if v3_path.exists() else (v2_path if v2_path.exists() else (work_dir / "rollouts_4b.jsonl"))
     rollouts = [
         json.loads(line)
         for line in roll_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    my_roll = [
-        r["text"]
-        for r in rollouts
-        if r["tag"].startswith("my_") and not contains_zawgyi_residue(r["text"])
-    ]
+    my_by_tag: dict[str, list[str]] = {}
+    for r in rollouts:
+        if r["tag"].startswith("my_") and not contains_zawgyi_residue(r["text"]):
+            my_by_tag.setdefault(r["tag"], []).append(r["text"])
     en_roll = [r["text"] for r in rollouts if r["tag"].startswith("en_")]
-    assert my_roll, f"No clean MY rollouts found in {roll_path}"
+    assert my_by_tag, f"No clean MY rollouts found in {roll_path}"
 
     rng = random.Random(seed)
     rng.shuffle(my_prose)
     rng.shuffle(en_prose)
-    rng.shuffle(my_roll)
+    for lst in my_by_tag.values():
+        rng.shuffle(lst)
     rng.shuffle(en_roll)
 
-    n_my_prose = int(total_docs * 0.45)
-    n_my_chat = int(total_docs * 0.35)
-    n_en_total = total_docs - n_my_prose - n_my_chat
+    n_my_prose = int(total_docs * 0.35)
+    n_my_roll_tot = int(total_docs * 0.45)
+    n_en_total = total_docs - n_my_prose - n_my_roll_tot
     n_en_chat = n_en_total // 2
     n_en_prose = n_en_total - n_en_chat
 
@@ -138,27 +139,41 @@ def _load_stage2_data(work_dir: Path, *, total_docs: int = 16000, seed: int = 42
         return (pos + len(asst_marker)) if pos >= 0 else None
 
     docs: list[tuple[str, bool, int | None]] = []
-    # Slice MY prose into ~2000-char chunks (aligner clips cleanly to max_s=448 / max_t=1920!)
     for i in range(n_my_prose):
         d = my_prose[i % len(my_prose)]
         if len(d) > 2200:
             off = (i * 503) % max(1, len(d) - 2000)
             d = d[off : off + 2000]
         docs.append((d, True, None))
-    for i in range(n_my_chat):
-        txt = my_roll[i % len(my_roll)]
-        docs.append((txt, True, _asst_start(txt)))
+
+    # Balanced sub-tag allocation across MY rollouts (40% chat, 25% QA, 20% MC, 15% think)
+    desired_weights = {"my_chat": 0.40, "my_qa": 0.25, "my_mc": 0.20, "my_think": 0.15}
+    avail = {k: desired_weights.get(k, 0.25) for k in my_by_tag}
+    w_sum = sum(avail.values())
+    tag_counts: dict[str, int] = {}
+    rem = n_my_roll_tot
+    keys_sorted = sorted(avail.keys())
+    for idx_k, k in enumerate(keys_sorted):
+        cnt = rem if idx_k == len(keys_sorted) - 1 else round(n_my_roll_tot * avail[k] / w_sum)
+        rem -= cnt
+        tag_counts[k] = cnt
+        pool = my_by_tag[k]
+        for i in range(cnt):
+            txt = pool[i % len(pool)]
+            docs.append((txt, True, _asst_start(txt)))
+
     for i in range(n_en_chat):
         docs.append((en_roll[i % len(en_roll)], False, None))
     for i in range(n_en_prose):
         docs.append((en_prose[i % len(en_prose)][:1800], False, None))
 
     rng.shuffle(docs)
+    pool_sizes = {k: len(v) for k, v in my_by_tag.items()}
     print(
         f"Stage 3 training mix ({len(docs)} docs from {roll_path.name}): "
         f"MY_prose={n_my_prose} (from {len(my_prose)} pure-Unicode), "
-        f"MY_4B_rollouts={n_my_chat} (from {len(my_roll)}), "
-        f"EN_4B_rollouts={n_en_chat} (from {len(en_roll)}), EN_prose={n_en_prose}",
+        f"MY_rollouts={tag_counts} (pool={pool_sizes}), "
+        f"EN_rollouts={n_en_chat} (from {len(en_roll)}), EN_prose={n_en_prose}",
         flush=True,
     )
     return docs
@@ -691,6 +706,34 @@ def main() -> None:
         cai_stats = ck.get("cai_stats", {})
         resumed_lora_state = ck.get("lora_state")
         print(f"  Resumed state: p1_done={p1_done}, p2_done={p2_done}", flush=True)
+
+        # Sponge-token scar reset when transitioning from pre-factorized ckpt (p2 == 450):
+        # Resets rare sponge outliers (including tid=153274 'ဂါး') back to w_out_prior!
+        if p2_done == 450:
+            from collections import Counter
+
+            tok_counts: Counter[int] = Counter()
+            for al in alignments:
+                for tid in al.student_ids:
+                    if tid >= first_new:
+                        tok_counts[tid] += 1
+            with torch.no_grad():
+                w_cur = out_mod.delta_out_new.detach().float()
+                w_pr = w_out_prior.to(device=device, dtype=torch.float32)
+                norm_ratio = w_cur.norm(dim=-1) / (w_pr.norm(dim=-1) + 1e-6)
+                reset_rows: list[int] = []
+                # Explicitly reset 153274 ('ဂါး') + any rare (<8 occ) token whose norm grew >1.18x prior
+                ga_rel = 153274 - first_new
+                if 0 <= ga_rel < w_cur.shape[0]:
+                    reset_rows.append(ga_rel)
+                for rel_i in range(w_cur.shape[0]):
+                    tid = first_new + rel_i
+                    if rel_i != ga_rel and tok_counts[tid] < 8 and float(norm_ratio[rel_i].item()) > 1.18:
+                        reset_rows.append(rel_i)
+                if reset_rows:
+                    idx_r = torch.tensor(reset_rows, dtype=torch.long, device=device)
+                    out_mod.delta_out_new[idx_r] = w_pr[idx_r].to(dtype=param_dtype)
+                print(f"  Reset {len(reset_rows)} sponge-outlier lm_head rows (incl. 153274) to w_out_prior.", flush=True)
     else:
         # Step 0: Fixed Convex CAI (~2-3 min on 4B)
         t_cai = time.perf_counter()
@@ -832,9 +875,9 @@ def main() -> None:
     ]
     opt2 = torch.optim.AdamW(
         [
-            {"params": lora_params, "lr": 1.0e-4, "weight_decay": 0.01},
-            {"params": [in_mod.delta_in], "lr": 5.0e-4, "weight_decay": 0.0},
-            {"params": [out_mod.delta_out_new, out_mod.delta_out_base], "lr": 3.0e-4, "weight_decay": 0.0},
+            {"params": lora_params, "lr": 7.5e-5, "weight_decay": 0.01},
+            {"params": [in_mod.delta_in], "lr": 3.5e-4, "weight_decay": 0.0},
+            {"params": [out_mod.delta_out_new, out_mod.delta_out_base], "lr": 4.0e-4, "weight_decay": 0.0},
         ]
     )
     p2_lrs = [pg["lr"] for pg in opt2.param_groups]
@@ -845,13 +888,13 @@ def main() -> None:
     last_agg: dict[str, float] = {}
 
     def _p2_schedule_lr(step: int, opt: Any) -> None:
-        # Smooth 20-step re-warmup from resume point onto global cosine curve (1.0x -> 0.15x)
-        global_anchor = 300 if p2_resume_start >= 300 else 0
+        # Smooth 15-step warmup from resume point onto cosine decay (1.0x -> 0.10x)
+        global_anchor = 450 if p2_resume_start >= 450 else (300 if p2_resume_start >= 300 else 0)
         span = max(1, p2_total - global_anchor)
         prog = min(1.0, max(0.0, (step - global_anchor) / span))
-        cos_sc = 0.15 + 0.85 * 0.5 * (1.0 + math.cos(math.pi * prog))
+        cos_sc = 0.10 + 0.90 * 0.5 * (1.0 + math.cos(math.pi * prog))
         local_step = step - p2_resume_start
-        warm = 20 if p2_resume_start >= 300 else max(5, int(0.08 * p2_total))
+        warm = 15 if p2_resume_start >= 450 else (20 if p2_resume_start >= 300 else max(5, int(0.08 * p2_total)))
         warm_sc = (0.15 + 0.85 * (local_step / warm)) if local_step < warm else 1.0
         sc = cos_sc * warm_sc
         for pg, blr in zip(opt.param_groups, p2_lrs, strict=True):
@@ -859,14 +902,14 @@ def main() -> None:
 
     for step in range(p2_done + 1, p2_end + 1):
         _p2_schedule_lr(step, opt2)
-        global_anchor = 300 if p2_resume_start >= 300 else 0
+        global_anchor = 450 if p2_resume_start >= 450 else (300 if p2_resume_start >= 300 else 0)
         prog = min(1.0, max(0.0, (step - global_anchor) / max(1, p2_total - global_anchor)))
-        # Re-boosted lambda_hid: cosine 1.20 -> 0.80 so compressed MY inputs lock onto Teacher's
-        # Layer {18, 27, norm_36} reasoning manifold (driving hid: 0.330 -> <0.18)!
-        lam_hid = 0.80 + 0.40 * 0.5 * (1.0 + math.cos(math.pi * prog))
+        # Cosine lambda_hid 0.90 -> 0.50 with layer weights (1.0, 1.0, 0.20):
+        # locks Layers 18 & 27 tightly while giving final_norm 1D slack to suppress frozen W_out[220]!
+        lam_hid = 0.50 + 0.40 * 0.5 * (1.0 + math.cos(math.pi * prog))
 
         opt2.zero_grad(set_to_none=True)
-        agg = {"loss": 0.0, "l_xkl": 0.0, "l_ce": 0.0, "l_hid": 0.0}
+        agg = {"loss": 0.0, "l_xkl": 0.0, "l_wf": 0.0, "l_ce": 0.0, "l_hid": 0.0}
         for _ in range(grad_acc):
             batch_al = [alignments[(cursor + k) % n_al] for k in range(micro_bs)]
             cursor += micro_bs
@@ -876,9 +919,13 @@ def main() -> None:
                 batch_al,
                 idx_cache,
                 lambda_hid=lam_hid,
+                hid_layer_weights=(1.0, 1.0, 0.20),
                 topk_keep=32,
                 xkl_weight=1.0,
-                ce_weight=0.15,
+                factorized_xkl=True,
+                within_family_weight=0.75,
+                within_family_smooth=0.02,
+                ce_weight=0.10,
                 ce_myanmar_only=False,
                 use_doc_ce_mask=True,
                 pad_id=eos_id,
@@ -906,7 +953,7 @@ def main() -> None:
         if step == 1 or step % 20 == 0 or step == p2_end:
             print(
                 f"  [4B P2] {step:4d}/{p2_total} | lam={lam_hid:.2f} | loss={agg['loss']:.4f} "
-                f"(xkl={agg['l_xkl']:.3f}, ce_my={agg['l_ce']:.3f}, hid={agg['l_hid']:.3f}) | "
+                f"(xkl={agg['l_xkl']:.3f}, wf={agg['l_wf']:.3f}, ce={agg['l_ce']:.3f}, hid={agg['l_hid']:.3f}) | "
                 f"vram={torch.cuda.max_memory_allocated()/1e9:.1f}GB | {time.perf_counter()-t_train:.1f}s",
                 flush=True,
             )

@@ -994,11 +994,15 @@ def compute_span_distillation_step(
     idx_cache: PartitionIndexCache,
     *,
     lambda_hid: float = 1.5,
+    hid_layer_weights: tuple[float, float, float] | None = None,
     topk_keep: int = 32,
     xkl_weight: float = 1.0,
     ce_weight: float = 0.35,
     ce_myanmar_only: bool = True,
     use_doc_ce_mask: bool = False,
+    factorized_xkl: bool = False,
+    within_family_weight: float = 0.0,
+    within_family_smooth: float = 0.02,
     pad_id: int = 151643,
     use_amp_fp16: bool = False,
 ) -> tuple[Any, dict[str, float]]:
@@ -1196,17 +1200,27 @@ def compute_span_distillation_step(
     if teacher_h_targets and lambda_hid > 0.0:
         hs_r = torch.tensor(hid_s_rows, dtype=torch.long, device=device)
         hs_c = torch.tensor(hid_s_cols, dtype=torch.long, device=device)
-        l_hid_terms = []
-        for l_key, t_vec in teacher_h_targets.items():
+        ordered_keys = list(match_layers) + [-1]
+        weights_h = (
+            list(hid_layer_weights)
+            if hid_layer_weights is not None and len(hid_layer_weights) == len(ordered_keys)
+            else [1.0] * len(ordered_keys)
+        )
+        l_hid_sum = torch.zeros((), device=device, dtype=torch.float32)
+        w_tot = 0.0
+        for l_key, w_l in zip(ordered_keys, weights_h, strict=True):
+            if w_l <= 0.0 or l_key not in teacher_h_targets:
+                continue
+            t_vec_f = teacher_h_targets[l_key].float()
             s_vec = (s_final if l_key == -1 else s_mid[l_key])[hs_r, hs_c].float()
-            t_vec_f = t_vec.float()
             cos_loss = (1.0 - F.cosine_similarity(s_vec, t_vec_f, dim=-1)).mean()
             rel_mse = (
                 (s_vec - t_vec_f).pow(2).sum(dim=-1)
                 / (t_vec_f.pow(2).sum(dim=-1) + 1e-6)
             ).mean()
-            l_hid_terms.append(cos_loss + 0.5 * rel_mse)
-        l_hid = sum(l_hid_terms) / len(l_hid_terms)
+            l_hid_sum = l_hid_sum + w_l * (cos_loss + 0.5 * rel_mse)
+            w_tot += w_l
+        l_hid = l_hid_sum / max(w_tot, 1e-8)
     else:
         l_hid = torch.zeros((), device=device, dtype=torch.float32)
 
@@ -1248,42 +1262,70 @@ def compute_span_distillation_step(
 
         lp_keep_rem_s = _log_sub_exp(lse_keep_tot_s, lse_tk_s) - log_z_s
 
-        # Space family & non-space Myanmar family lse
-        lse_sp_s = torch.logsumexp(logits_f[:, idx_cache.sp_family_idx], dim=-1)
-        lse_ns_s = torch.logsumexp(logits_f[:, idx_cache.nospace_my_ext_idx], dim=-1)
+        # Space family & non-space Myanmar family logits & lse
+        logits_sp_fam = logits_f[:, idx_cache.sp_family_idx]
+        logits_ns_fam = logits_f[:, idx_cache.nospace_my_ext_idx]
+        lse_sp_s = torch.logsumexp(logits_sp_fam, dim=-1)
+        lse_ns_s = torch.logsumexp(logits_ns_fam, dim=-1)
 
         z_y_s = logits_f.gather(-1, py_t.unsqueeze(-1)).squeeze(-1)
         lp_y_s = z_y_s - log_z_s
 
         lp_sp_tot_s = lse_sp_s - log_z_s
         lp_ns_tot_s = lse_ns_s - log_z_s
-        z_y_sp_safe = torch.where(cat_t == 1, z_y_s, lse_sp_s - 20.0)
-        z_y_ns_safe = torch.where(cat_t == 2, z_y_s, lse_ns_s - 20.0)
-        lp_sp_rem_s = _log_sub_exp(lse_sp_s, z_y_sp_safe) - log_z_s
-        lp_ns_rem_s = _log_sub_exp(lse_ns_s, z_y_ns_safe) - log_z_s
 
         # Exact Partition KL: sum_b P_T(b) * (log P_T(b) - log P_S(b))
         eps = 1e-8
         kl_tk = (tk_pt_all * (torch.log(tk_pt_all.clamp(min=eps)) - lp_tk_s)).sum(dim=-1)
         kl_krem = pt_krem_all * (torch.log(pt_krem_all.clamp(min=eps)) - lp_keep_rem_s)
 
-        sp_rem_pt = (pt_sp_all - pt_span_all).clamp(min=0.0)
-        kl_sp = torch.where(
-            cat_t == 1,
-            pt_span_all * (torch.log(pt_span_all.clamp(min=eps)) - lp_y_s)
-            + sp_rem_pt * (torch.log(sp_rem_pt.clamp(min=eps)) - lp_sp_rem_s),
-            pt_sp_all * (torch.log(pt_sp_all.clamp(min=eps)) - lp_sp_tot_s),
-        )
+        if factorized_xkl:
+            # Orthogonal Factorized Coarse Partition KL:
+            # Matches exact family totals P_S(F_sp)=P_T(220), P_S(F_ns)=P_T(V_my) with ZERO
+            # remainder-bucket winner-take-all sponge instability!
+            kl_sp = pt_sp_all * (torch.log(pt_sp_all.clamp(min=eps)) - lp_sp_tot_s)
+            kl_ns = pt_my_all * (torch.log(pt_my_all.clamp(min=eps)) - lp_ns_tot_s)
+        else:
+            z_y_sp_safe = torch.where(cat_t == 1, z_y_s, lse_sp_s - 20.0)
+            z_y_ns_safe = torch.where(cat_t == 2, z_y_s, lse_ns_s - 20.0)
+            lp_sp_rem_s = _log_sub_exp(lse_sp_s, z_y_sp_safe) - log_z_s
+            lp_ns_rem_s = _log_sub_exp(lse_ns_s, z_y_ns_safe) - log_z_s
 
-        ns_rem_pt = (pt_my_all - pt_span_all).clamp(min=0.0)
-        kl_ns = torch.where(
-            cat_t == 2,
-            pt_span_all * (torch.log(pt_span_all.clamp(min=eps)) - lp_y_s)
-            + ns_rem_pt * (torch.log(ns_rem_pt.clamp(min=eps)) - lp_ns_rem_s),
-            pt_my_all * (torch.log(pt_my_all.clamp(min=eps)) - lp_ns_tot_s),
-        )
+            sp_rem_pt = (pt_sp_all - pt_span_all).clamp(min=0.0)
+            kl_sp = torch.where(
+                cat_t == 1,
+                pt_span_all * (torch.log(pt_span_all.clamp(min=eps)) - lp_y_s)
+                + sp_rem_pt * (torch.log(sp_rem_pt.clamp(min=eps)) - lp_sp_rem_s),
+                pt_sp_all * (torch.log(pt_sp_all.clamp(min=eps)) - lp_sp_tot_s),
+            )
+
+            ns_rem_pt = (pt_my_all - pt_span_all).clamp(min=0.0)
+            kl_ns = torch.where(
+                cat_t == 2,
+                pt_span_all * (torch.log(pt_span_all.clamp(min=eps)) - lp_y_s)
+                + ns_rem_pt * (torch.log(ns_rem_pt.clamp(min=eps)) - lp_ns_rem_s),
+                pt_my_all * (torch.log(pt_my_all.clamp(min=eps)) - lp_ns_tot_s),
+            )
 
         l_xkl = (kl_tk + kl_krem + kl_sp + kl_ns).clamp(min=0.0).mean()
+
+        # Orthogonal Within-Family Conditional CE: -log P_S(y | F_y) with uniform anti-sponge smoothing.
+        # Mathematically guaranteed zero net gradient on V_keep (<|im_end|>, </think>, English)!
+        if within_family_weight > 0.0:
+            wf_sp = (1.0 - within_family_smooth) * (lse_sp_s - z_y_s) + within_family_smooth * (
+                lse_sp_s - logits_sp_fam.mean(dim=-1)
+            )
+            wf_ns = (1.0 - within_family_smooth) * (lse_ns_s - z_y_s) + within_family_smooth * (
+                lse_ns_s - logits_ns_fam.mean(dim=-1)
+            )
+            wf_mask = (cat_t == 1) | (cat_t == 2)
+            if wf_mask.any():
+                wf_vals = torch.where(cat_t == 1, wf_sp, wf_ns)
+                l_wf = wf_vals[wf_mask].clamp(min=0.0).mean()
+            else:
+                l_wf = torch.zeros((), device=device, dtype=torch.float32)
+        else:
+            l_wf = torch.zeros((), device=device, dtype=torch.float32)
         if use_doc_ce_mask:
             # Doc-aware CE mask: 0.0 CE on pure EN docs (ce_start_idx=-1) and user prompts;
             # uniform CE across ALL MY continuation / assistant tokens INCLUDING </think>,
@@ -1316,9 +1358,10 @@ def compute_span_distillation_step(
                 n_tot_p = ce_count + len(keep_fb)
                 l_ce = (l_ce * ce_count + l_fb * len(keep_fb)) / max(1, n_tot_p)
 
-        l_out = xkl_weight * l_xkl + ce_weight * l_ce
+        l_out = xkl_weight * l_xkl + within_family_weight * l_wf + ce_weight * l_ce
     else:
         l_xkl = torch.zeros((), device=device, dtype=torch.float32)
+        l_wf = torch.zeros((), device=device, dtype=torch.float32)
         l_ce = torch.zeros((), device=device, dtype=torch.float32)
         l_out = torch.zeros((), device=device, dtype=torch.float32)
 
@@ -1326,6 +1369,7 @@ def compute_span_distillation_step(
     metrics = {
         "loss": float(total_loss.item()),
         "l_xkl": float(l_xkl.item()),
+        "l_wf": float(l_wf.item()),
         "l_ce": float(l_ce.item()),
         "l_hid": float(l_hid.item()),
         "aligned_preds": float(len(pred_s_rows)),

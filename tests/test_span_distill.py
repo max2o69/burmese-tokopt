@@ -318,10 +318,23 @@ def test_compact_surgery_cai_and_distill_step_with_torch(tmp_path: Path) -> None
     for _ in range(2):
         opt.zero_grad()
         loss, metrics = compute_span_distillation_step(
-            mdl, handles, als[:2], idx_cache, lambda_hid=1.0, topk_keep=16, pad_id=0
+            mdl,
+            handles,
+            als[:2],
+            idx_cache,
+            lambda_hid=1.0,
+            hid_layer_weights=(1.0, 1.0, 0.2),
+            topk_keep=16,
+            factorized_xkl=True,
+            within_family_weight=0.75,
+            within_family_smooth=0.02,
+            ce_weight=0.10,
+            use_doc_ce_mask=True,
+            pad_id=0,
         )
         assert torch.isfinite(loss)
         assert metrics["l_xkl"] >= 0.0
+        assert metrics["l_wf"] >= 0.0
         loss.backward()
         opt.step()
 
