@@ -88,3 +88,25 @@ def test_corpus_cleaner_purges_mixed_unicode_and_zawgyi_docs_while_keeping_pali(
     assert all(not _ZAWGYI_RESIDUAL_RE.search(doc) for doc in kept)
     assert "လည်း" in kept[0] and "နိုင်ငံ" in kept[0]
     assert "မန္တလေးတက္ကသိုလ်" in kept[1] and "ဗုဒ္ဓဘာသာ" in kept[1]
+
+
+def test_contains_zawgyi_residue_catches_1060_1097_and_visual_e_without_false_positives() -> None:
+    from burmese_tokopt.corpus_cleaner import contains_zawgyi_residue
+
+    # Clean standard Unicode + Pali + medials + digits must pass cleanly
+    clean_samples = [
+        "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ၂၀၂၆ ခုနှစ်တွင် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။",
+        "မန္တလေးတက္ကသိုလ် ဗုဒ္ဓဘာသာ မင်္ဂလာ ကျောင်း ရွှေ ခွေး အေး သြော် ဧရာဝတီ ၎င်း",
+    ]
+    for s in clean_samples:
+        assert contains_zawgyi_residue(s) is False, f"False positive on: {s}"
+
+    # Subtle mixed-line Zawgyi signatures must be caught!
+    zg_samples = [
+        "တနဂၤေႏြသားသမီးမ်ား",
+        "ဒါပေမယ့် လုံၿခဳံမႈ မရွိေတာ့",
+        "အစိုးရက လယ္လုပ္ဖို႔ ႏြား ၂ ကောင်",
+        "“ေပြာတာပါ”",
+    ]
+    for s in zg_samples:
+        assert contains_zawgyi_residue(s) is True, f"Missed Zawgyi: {s}"

@@ -83,6 +83,8 @@ class SpanAlignment:
     aligned_hid_count: int
     aligned_pred_count: int
     total_bytes: int
+    # First student token index eligible for hard CE (-1 = pure Teacher KL, 0 CE on this doc)
+    ce_start_idx: int = 1
 
 
 def build_token_byte_lengths(raw_tokenizer: Any) -> dict[int, int]:
@@ -156,6 +158,8 @@ def align_teacher_student_spans(
     student_byte_lens: dict[int, int] | None = None,
     max_student_tokens: int | None = None,
     max_teacher_tokens: int | None = None,
+    ce_start_char: int | None = None,
+    enable_ce: bool = True,
 ) -> SpanAlignment:
     """Align Teacher and Student tokenizations of ``text`` via exact cumulative UTF-8 bytes.
 
@@ -241,6 +245,18 @@ def align_teacher_student_spans(
             span_a.append(-1)
             span_b.append(-1)
 
+    ce_start_idx = 1
+    if not enable_ce:
+        ce_start_idx = -1
+    elif ce_start_char is not None and ce_start_char > 0:
+        ce_byte_cut = len(nfc_text[:ce_start_char].encode("utf-8"))
+        # First student token whose start byte >= ce_byte_cut (at least 1)
+        ce_start_idx = len(s_ids)
+        for j, sb in enumerate(s_starts):
+            if sb >= ce_byte_cut:
+                ce_start_idx = max(1, j)
+                break
+
     return SpanAlignment(
         teacher_ids=t_ids,
         student_ids=s_ids,
@@ -250,6 +266,7 @@ def align_teacher_student_spans(
         aligned_hid_count=aligned_hid,
         aligned_pred_count=aligned_pred,
         total_bytes=s_total_bytes,
+        ce_start_idx=ce_start_idx,
     )
 
 
@@ -981,6 +998,7 @@ def compute_span_distillation_step(
     xkl_weight: float = 1.0,
     ce_weight: float = 0.35,
     ce_myanmar_only: bool = True,
+    use_doc_ce_mask: bool = False,
     pad_id: int = 151643,
     use_amp_fp16: bool = False,
 ) -> tuple[Any, dict[str, float]]:
@@ -1025,11 +1043,13 @@ def compute_span_distillation_step(
     pred_s_rows: list[int] = []
     pred_s_emit_cols: list[int] = []  # j - 1
     pred_y_ids: list[int] = []        # s_ids[j]
+    pred_doc_ce_ok: list[bool] = []
 
     # Unaligned fallback CE targets (rare cross-boundary merges)
     fb_s_rows: list[int] = []
     fb_s_emit_cols: list[int] = []
     fb_y_ids: list[int] = []
+    fb_doc_ce_ok: list[bool] = []
 
     # Per-boundary Teacher targets extracted inside no_grad
     topk_ids_list: list[Any] = []
@@ -1064,6 +1084,7 @@ def compute_span_distillation_step(
                     fb_s_rows.append(r)
                     fb_s_emit_cols.append(j - 1)
                     fb_y_ids.append(al.student_ids[j])
+                    fb_doc_ce_ok.append(al.ce_start_idx >= 0 and j >= al.ce_start_idx)
 
             if not valid_j or Lt < 2:
                 continue
@@ -1115,6 +1136,7 @@ def compute_span_distillation_step(
                 pred_s_rows.append(r)
                 pred_s_emit_cols.append(j - 1)
                 pred_y_ids.append(al.student_ids[j])
+                pred_doc_ce_ok.append(al.ce_start_idx >= 0 and j >= al.ce_start_idx)
 
             ei_t = torch.tensor([pos_to_idx[al.span_start[j] - 1] for j in valid_j], dtype=torch.long, device=device)
             a_t = torch.tensor([al.span_start[j] for j in valid_j], dtype=torch.long, device=device)
@@ -1262,28 +1284,37 @@ def compute_span_distillation_step(
         )
 
         l_xkl = (kl_tk + kl_krem + kl_sp + kl_ns).clamp(min=0.0).mean()
-        if ce_myanmar_only:
-            # Apply hard CE sharpening STRICTLY on Myanmar/space-Myanmar targets (cat in {1, 2})
-            # so English / ChatML / <think> / <|im_end|> (V_keep) receive 100% pure Teacher KL
-            # with ZERO Instruct/English forgetting!
+        if use_doc_ce_mask:
+            # Doc-aware CE mask: 0.0 CE on pure EN docs (ce_start_idx=-1) and user prompts;
+            # uniform CE across ALL MY continuation / assistant tokens INCLUDING </think>,
+            # <|im_end|>, punctuation, digits, and A-D (eliminating asymmetric stop suppression!).
+            ce_mask = torch.tensor(pred_doc_ce_ok, dtype=torch.bool, device=device)
+            ce_count = int(ce_mask.sum().item())
+            l_ce = (-lp_y_s[ce_mask]).mean() if ce_count > 0 else torch.zeros((), device=device, dtype=torch.float32)
+        elif ce_myanmar_only:
+            # Legacy Myanmar-only CE mask (cat in {1, 2})
             my_ce_mask = (cat_t == 1) | (cat_t == 2)
-            if my_ce_mask.any():
-                l_ce = (-lp_y_s[my_ce_mask]).mean()
-            else:
-                l_ce = torch.zeros((), device=device, dtype=torch.float32)
+            ce_count = int(my_ce_mask.sum().item())
+            l_ce = (-lp_y_s[my_ce_mask]).mean() if ce_count > 0 else torch.zeros((), device=device, dtype=torch.float32)
         else:
+            ce_count = len(pred_s_rows)
             l_ce = (-lp_y_s).mean()
 
-        # Include any rare unaligned tokens via standard CE
+        # Include any rare unaligned tokens via standard CE (respecting doc CE mask when enabled)
         if fb_s_rows:
-            fr = torch.tensor(fb_s_rows, dtype=torch.long, device=device)
-            fc = torch.tensor(fb_s_emit_cols, dtype=torch.long, device=device)
-            fy = torch.tensor(fb_y_ids, dtype=torch.long, device=device)
-            with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp_fp16):
-                fb_logits = out_mod(s_final[fr, fc])
-            l_fb = F.cross_entropy(fb_logits.float(), fy)
-            n_tot_p = len(pred_s_rows) + len(fb_s_rows)
-            l_ce = (l_ce * len(pred_s_rows) + l_fb * len(fb_s_rows)) / n_tot_p
+            if use_doc_ce_mask:
+                keep_fb = [i for i, ok in enumerate(fb_doc_ce_ok) if ok]
+            else:
+                keep_fb = list(range(len(fb_s_rows)))
+            if keep_fb:
+                fr = torch.tensor([fb_s_rows[i] for i in keep_fb], dtype=torch.long, device=device)
+                fc = torch.tensor([fb_s_emit_cols[i] for i in keep_fb], dtype=torch.long, device=device)
+                fy = torch.tensor([fb_y_ids[i] for i in keep_fb], dtype=torch.long, device=device)
+                with torch.amp.autocast("cuda", dtype=torch.float16, enabled=use_amp_fp16):
+                    fb_logits = out_mod(s_final[fr, fc])
+                l_fb = F.cross_entropy(fb_logits.float(), fy)
+                n_tot_p = ce_count + len(keep_fb)
+                l_ce = (l_ce * ce_count + l_fb * len(keep_fb)) / max(1, n_tot_p)
 
         l_out = xkl_weight * l_xkl + ce_weight * l_ce
     else:

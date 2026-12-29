@@ -178,6 +178,17 @@ def test_exact_utf8_byte_offset_span_alignment(tmp_path: Path) -> None:
         s_txt = ext_tok.decode([al.student_ids[j]], skip_special_tokens=False)
         assert t_txt == s_txt
 
+    # Verify doc-aware CE start index aligns cleanly to assistant response start and disable flag
+    asst_marker = "<|im_start|>assistant\n"
+    asst_char = sample.index(asst_marker) + len(asst_marker)
+    al_chat = align_teacher_student_spans(sample, base_tok, ext_tok, ce_start_char=asst_char)
+    assert 1 < al_chat.ce_start_idx < len(al_chat.student_ids)
+    # The token at ce_start_idx should be "<think>" (or start of assistant content)
+    assert ext_tok.decode([al_chat.student_ids[al_chat.ce_start_idx]], skip_special_tokens=False).startswith("<think>")
+    # Pure EN doc disables CE completely
+    al_en = align_teacher_student_spans("Hello world from Yangon.", base_tok, ext_tok, enable_ce=False)
+    assert al_en.ce_start_idx == -1
+
 
 def test_compact_surgery_cai_and_distill_step_with_torch(tmp_path: Path) -> None:
     torch = pytest.importorskip("torch")

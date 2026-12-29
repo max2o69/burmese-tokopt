@@ -81,54 +81,82 @@ def _extract_bundle_if_needed(work_dir: Path) -> None:
             tar.extractall("/content")
 
 
-def _load_stage2_data(work_dir: Path, *, total_docs: int = 8000, seed: int = 42) -> list[str]:
-    """Build exact 50% MY prose / 30% MY 4B Chat+<think> / 20% EN prose+Chat training list."""
-    my_prose = [
+def _load_stage2_data(work_dir: Path, *, total_docs: int = 16000, seed: int = 42) -> list[tuple[str, bool, int | None]]:
+    """Build Carbon-verified 45% pure MY prose / 35% pure MY rollouts / 20% EN mix.
+
+    Returns ``(text, enable_ce, ce_start_char)`` tuples:
+      - Pure MY prose: ``enable_ce=True, ce_start_char=None`` (all continuation tokens)
+      - MY chat/QA/MC/``<think>`` rollouts: ``enable_ce=True, ce_start_char=assistant_start``
+        (user prompt gets 100% pure Teacher KL; assistant response including ``</think>`` and
+        ``<|im_end|>`` gets uniform CE with ZERO stop-suppression bias!)
+      - Pure EN prose & EN rollouts: ``enable_ce=False`` (100% pure Teacher KL, ZERO EN forgetting!)
+    """
+    from burmese_tokopt.corpus_cleaner import contains_zawgyi_residue
+
+    raw_my_prose = [
         json.loads(line)["text"]
         for line in (work_dir / "clean_my_prose.jsonl").read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    my_prose = [d for d in raw_my_prose if not contains_zawgyi_residue(d)]
     en_prose = [
         json.loads(line)["text"]
         for line in (work_dir / "clean_en_prose.jsonl").read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    v2_path = work_dir / "rollouts_4b_v2.jsonl"
+    roll_path = v2_path if v2_path.exists() else (work_dir / "rollouts_4b.jsonl")
     rollouts = [
         json.loads(line)
-        for line in (work_dir / "rollouts_4b.jsonl").read_text(encoding="utf-8").splitlines()
+        for line in roll_path.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    my_roll = [r["text"] for r in rollouts if r["tag"].startswith("my_")]
+    my_roll = [
+        r["text"]
+        for r in rollouts
+        if r["tag"].startswith("my_") and not contains_zawgyi_residue(r["text"])
+    ]
     en_roll = [r["text"] for r in rollouts if r["tag"].startswith("en_")]
+    assert my_roll, f"No clean MY rollouts found in {roll_path}"
 
     rng = random.Random(seed)
     rng.shuffle(my_prose)
     rng.shuffle(en_prose)
+    rng.shuffle(my_roll)
+    rng.shuffle(en_roll)
 
-    n_my_prose = int(total_docs * 0.50)
-    n_my_chat = int(total_docs * 0.30)
+    n_my_prose = int(total_docs * 0.45)
+    n_my_chat = int(total_docs * 0.35)
     n_en_total = total_docs - n_my_prose - n_my_chat
     n_en_chat = n_en_total // 2
     n_en_prose = n_en_total - n_en_chat
 
-    docs: list[str] = []
-    # Slice MY prose into ~1600-char chunks (fits cleanly inside 320-384 student tokens!)
+    asst_marker = "<|im_start|>assistant\n"
+
+    def _asst_start(txt: str) -> int | None:
+        pos = txt.find(asst_marker)
+        return (pos + len(asst_marker)) if pos >= 0 else None
+
+    docs: list[tuple[str, bool, int | None]] = []
+    # Slice MY prose into ~2000-char chunks (aligner clips cleanly to max_s=448 / max_t=1920!)
     for i in range(n_my_prose):
         d = my_prose[i % len(my_prose)]
-        if len(d) > 1800:
-            off = (i * 503) % max(1, len(d) - 1600)
-            d = d[off : off + 1600]
-        docs.append(d)
+        if len(d) > 2200:
+            off = (i * 503) % max(1, len(d) - 2000)
+            d = d[off : off + 2000]
+        docs.append((d, True, None))
     for i in range(n_my_chat):
-        docs.append(my_roll[i % len(my_roll)])
+        txt = my_roll[i % len(my_roll)]
+        docs.append((txt, True, _asst_start(txt)))
     for i in range(n_en_chat):
-        docs.append(en_roll[i % len(en_roll)])
+        docs.append((en_roll[i % len(en_roll)], False, None))
     for i in range(n_en_prose):
-        docs.append(en_prose[i % len(en_prose)][:1400])
+        docs.append((en_prose[i % len(en_prose)][:1800], False, None))
 
     rng.shuffle(docs)
     print(
-        f"Stage 3 training mix ({len(docs)} docs): MY_prose={n_my_prose}, "
+        f"Stage 3 training mix ({len(docs)} docs from {roll_path.name}): "
+        f"MY_prose={n_my_prose} (from {len(my_prose)} pure-Unicode), "
         f"MY_4B_rollouts={n_my_chat} (from {len(my_roll)}), "
         f"EN_4B_rollouts={n_en_chat} (from {len(en_roll)}), EN_prose={n_en_prose}",
         flush=True,
@@ -302,7 +330,24 @@ def _merge_ckpt_onto_full_precision_and_eval(
         max_new_chat=256,
         max_new_think=512,
     )
-    print(f"  [4B-MY Eval 6/6] Speed={chat['burmese_chars_per_sec']} ch/s | Stop={chat['clean_stop_pct']}% | Think={chat['think_closure_pct']}% | {time.perf_counter()-t0:.1f}s", flush=True)
+    print(f"  [4B-MY Eval 6/7] Greedy Speed={chat['burmese_chars_per_sec']} ch/s | Rep4={chat['rep_4gram_pct']}% | Stop={chat['clean_stop_pct']}% | Think={chat['think_closure_pct']}% | {time.perf_counter()-t0:.1f}s", flush=True)
+
+    # Also evaluate Qwen3 official recommended sampling (temp=0.7, top_p=0.8, top_k=20)
+    chat_samp = _eval_chat_and_think_sampled(
+        model,
+        ext_tok,
+        eos_id=eos_id,
+        im_end_id=im_end_id,
+        first_new_token_id=first_new,
+        max_new_chat=256,
+        max_new_think=512,
+    )
+    print(
+        f"  [4B-MY Eval 7/7] Sampled Speed={chat_samp['burmese_chars_per_sec']} ch/s | "
+        f"Rep4={chat_samp['rep_4gram_pct']}% | Stop={chat_samp['clean_stop_pct']}% | "
+        f"Think={chat_samp['think_closure_pct']}% | {time.perf_counter()-t0:.1f}s",
+        flush=True,
+    )
 
     res = {
         "p1_done": ckpt["p1_done"],
@@ -323,17 +368,24 @@ def _merge_ckpt_onto_full_precision_and_eval(
         "rep_4gram_pct": chat["rep_4gram_pct"],
         "clean_stop_pct": chat["clean_stop_pct"],
         "think_closure_pct": chat["think_closure_pct"],
+        "sampled_chars_per_sec": chat_samp["burmese_chars_per_sec"],
+        "sampled_tokens_per_sec": chat_samp["tokens_per_sec"],
+        "sampled_chars_per_token": chat_samp["chars_per_token"],
+        "sampled_rep_4gram_pct": chat_samp["rep_4gram_pct"],
+        "sampled_clean_stop_pct": chat_samp["clean_stop_pct"],
+        "sampled_think_closure_pct": chat_samp["think_closure_pct"],
         "eval_sec": round(time.perf_counter() - t0, 1),
         "chat_samples": chat["chat_samples"],
+        "sampled_chat_samples": chat_samp["chat_samples"],
         "think_samples": chat["think_samples"],
+        "sampled_think_samples": chat_samp["think_samples"],
     }
     print(
         f"\n==> [Qwen3_4B_Myanmar p2={ckpt['p2_done']}] MY_BPB={res['my_bpb']:.4f} | EN_BPB={res['en_bpb']:.4f} | "
         f"Bel_MY={res['belebele_my_acc']:5.2f}% | Bel_EN={res['belebele_en_acc']:5.2f}% | "
-        f"Win4={res['win4_qa_acc']:5.2f}% | Speed={res['my_chars_per_sec']:5.1f} ch/s "
-        f"({res['tokens_per_sec']:.1f} tok/s, {res['new_token_emit_pct']}% new) | "
-        f"Rep4={res['rep_4gram_pct']:.1f}% | Stop={res['clean_stop_pct']:.0f}% | "
-        f"Think={res['think_closure_pct']:.0f}% ({res['eval_sec']}s)",
+        f"Win4={res['win4_qa_acc']:5.2f}% | "
+        f"Greedy: {res['my_chars_per_sec']:5.1f} ch/s Rep4={res['rep_4gram_pct']:.1f}% Stop={res['clean_stop_pct']:.0f}% Think={res['think_closure_pct']:.0f}% | "
+        f"Sampled: {res['sampled_chars_per_sec']:5.1f} ch/s Rep4={res['sampled_rep_4gram_pct']:.1f}% Stop={res['sampled_clean_stop_pct']:.0f}% Think={res['sampled_think_closure_pct']:.0f}% ({res['eval_sec']}s)",
         flush=True,
     )
 
@@ -341,6 +393,122 @@ def _merge_ckpt_onto_full_precision_and_eval(
     gc.collect()
     torch.cuda.empty_cache()
     return res
+
+
+def _eval_chat_and_think_sampled(
+    model: Any,
+    raw_tok: Any,
+    *,
+    eos_id: int,
+    im_end_id: int,
+    first_new_token_id: int | None = None,
+    max_new_chat: int = 256,
+    max_new_think: int = 512,
+) -> dict[str, Any]:
+    """Qwen3 official recommended sampling eval (temp=0.7, top_p=0.8, top_k=20; think temp=0.6, top_p=0.95)."""
+    import re
+
+    import torch
+    from run_v3_stage2_4b_rollouts import _format_qwen3_chat, _ngram_repetition_rate
+
+    chat_prompts = [
+        "မြန်မာနိုင်ငံ၏ ရာသီဥတု ၃ မျိုးအကြောင်း မြန်မာဘာသာဖြင့် အကျဉ်းချုပ် ရှင်းပြပါ။",
+        "ရန်ကုန်မြို့နှင့် မန္တလေးမြို့တို့၏ ထူးခြားချက်များကို မြန်မာဘာသာဖြင့် နှိုင်းယှဉ်ပြောပြပါ။",
+        "ကျန်းမာရေးကောင်းမွန်စေရန် နေ့စဉ်လိုက်နာသင့်သော အချက် ၃ ချက်ကို ဖော်ပြပါ။",
+        "အင်တာနက်လုံခြုံရေးအတွက် စကားဝှက်ကောင်းတစ်ခု မည်သို့ရွေးချယ်သင့်သနည်း။",
+        "ပညာရေးတွင် အဖွဲ့လိုက်လေ့လာခြင်း၏ အကျိုးကျေးဇူးများကို ရှင်းပြပါ။",
+        "မိုးရာသီအတွင်း သွေးလွန်တုပ်ကွေးရောဂါမှ ကာကွယ်နည်းများကို မြန်မာဘာသာဖြင့် ပြောပြပါ။",
+        "စာဖတ်ခြင်းအလေ့အကျင့်ကို မည်သို့တည်ဆောက်နိုင်သနည်း။",
+        "နည်းပညာအသစ်များသည် စီးပွားရေးလုပ်ငန်းငယ်များကို မည်သို့ကူညီနိုင်သနည်း။",
+        "သစ်ပင်စိုက်ပျိုးခြင်းသည် သဘာဝပတ်ဝန်းကျင်အတွက် အဘယ်ကြောင့် အရေးကြီးသနည်း။",
+        "အလုပ်နှင့် ကိုယ်ပိုင်ဘဝ မျှတစေရန် အကြံပြုချက် ၃ ခု ပေးပါ။",
+        "မြန်မာ့စိုက်ပျိုးရေးတွင် အဓိကစိုက်ပျိုးသော သီးနှံများကို ဖော်ပြပါ။",
+        "ရေချွေတာသုံးစွဲခြင်း၏ အရေးပါပုံကို အကျဉ်းချုပ် ရှင်းပြပါ။",
+    ]
+    think_prompts = [
+        "စာအုပ်တစ်အုပ်လျှင် ၂၅၀၀ ကျပ်ဖြစ်သည်။ စာအုပ် ၃ အုပ်ဝယ်ပြီး ၁၀၀၀၀ ကျပ်ပေးလျှင် ပြန်အမ်းငွေ မည်မျှရမည်နည်း။ မြန်မာဘာသာဖြင့် ဖြေပါ။",
+        "မောင်မောင်သည် မနက် ၈ နာရီတွင် ရန်ကုန်မှ ထွက်ခွာပြီး ၄ နာရီကြာ မောင်းနှင်ခဲ့သည်။ မည်သည့်အချိန်တွင် ရောက်မည်နည်း။ မြန်မာဘာသာဖြင့် ဖြေပါ။",
+        "သစ်သီးတောင်းတစ်ခုတွင် ပန်းသီး ၁၈ လုံးနှင့် လိမ္မော်သီး ၁၂ လုံးရှိသည်။ ပန်းသီး ၅ လုံးစားလိုက်လျှင် တောင်းထဲတွင် စုစုပေါင်း သစ်သီးမည်မျှကျန်မည်နည်း။",
+        "အခန်းတစ်ခန်းတွင် စားပွဲ ၆ လုံးရှိပြီး စားပွဲတစ်လုံးလျှင် ကုလားထိုင် ၄ လုံးစီရှိသည်။ ကုလားထိုင် စုစုပေါင်း မည်မျှရှိသနည်း။",
+        "ရထားတစ်စီးသည် တစ်နာရီ ၆၀ ကီလိုမီတာနှုန်းဖြင့် ၃ နာရီ မောင်းနှင်သည်။ စုစုပေါင်း မည်မျှဝေးဝေး သွားခဲ့သနည်း။",
+        "မစုသည် တစ်နေ့လျှင် စာမျက်နှာ ၁၅ မျက်နှာ ဖတ်သည်။ ၆ ရက်အတွင်း စာမျက်နှာ မည်မျှဖတ်ပြီးမည်နည်း။",
+    ]
+
+    model.eval()
+    device = next(model.parameters()).device
+    torch.manual_seed(42)
+
+    tot_tokens = 0
+    tot_chars = 0
+    clean_stops = 0
+    rep_rates: list[float] = []
+    chat_samples: list[dict[str, str]] = []
+
+    t0 = time.perf_counter()
+    with torch.inference_mode():
+        for idx, p in enumerate(chat_prompts):
+            p_ids = raw_tok.encode(_format_qwen3_chat(p, enable_thinking=False), add_special_tokens=False).ids
+            out = model.generate(
+                torch.tensor([p_ids], dtype=torch.long, device=device),
+                max_new_tokens=max_new_chat,
+                do_sample=True,
+                temperature=0.7,
+                top_p=0.8,
+                top_k=20,
+                pad_token_id=eos_id,
+                eos_token_id=[im_end_id, eos_id],
+            )
+            raw_gen = [int(x) for x in out[0, len(p_ids) :].tolist()]
+            stopped = any(x in (im_end_id, eos_id) for x in raw_gen)
+            if stopped:
+                clean_stops += 1
+            gen_ids = [x for x in raw_gen if x not in (im_end_id, eos_id)]
+            gen_txt = raw_tok.decode(gen_ids, skip_special_tokens=True).strip()
+            tot_tokens += len(gen_ids)
+            tot_chars += len(gen_txt)
+            rep_rates.append(_ngram_repetition_rate(gen_txt, n=4))
+            if idx < 3:
+                chat_samples.append({"prompt": p, "response": gen_txt[:600], "stopped": str(stopped)})
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+    dt = time.perf_counter() - t0
+
+    think_closed_ok = 0
+    think_samples: list[dict[str, str]] = []
+    my_char_re = re.compile(r"[\u1000-\u102A]")
+    with torch.inference_mode():
+        for idx, p in enumerate(think_prompts):
+            p_ids = raw_tok.encode(_format_qwen3_chat(p, enable_thinking=True), add_special_tokens=False).ids
+            out = model.generate(
+                torch.tensor([p_ids], dtype=torch.long, device=device),
+                max_new_tokens=max_new_think,
+                do_sample=True,
+                temperature=0.6,
+                top_p=0.95,
+                top_k=20,
+                pad_token_id=eos_id,
+                eos_token_id=[im_end_id, eos_id],
+            )
+            gen_ids = [int(x) for x in out[0, len(p_ids) :].tolist() if int(x) not in (im_end_id, eos_id)]
+            gen_txt = raw_tok.decode(gen_ids, skip_special_tokens=False)
+            closed = "</think>" in gen_txt
+            final_part = gen_txt.split("</think>", 1)[1].strip() if closed else ""
+            has_my = bool(final_part) and bool(my_char_re.search(final_part))
+            if closed and has_my:
+                think_closed_ok += 1
+            if idx < 2:
+                think_samples.append({"prompt": p, "raw_output": gen_txt[:600], "closed_with_my_ans": str(closed and has_my)})
+
+    return {
+        "tokens_per_sec": round(tot_tokens / dt, 2) if dt > 0 else 0.0,
+        "burmese_chars_per_sec": round(tot_chars / dt, 2) if dt > 0 else 0.0,
+        "chars_per_token": round(tot_chars / max(1, tot_tokens), 2),
+        "rep_4gram_pct": round(sum(rep_rates) / max(1, len(rep_rates)), 2),
+        "clean_stop_pct": round(100.0 * clean_stops / len(chat_prompts), 1),
+        "think_closure_pct": round(100.0 * think_closed_ok / len(think_prompts), 1),
+        "chat_samples": chat_samples,
+        "think_samples": think_samples,
+    }
 
 
 def main() -> None:
@@ -383,10 +551,10 @@ def main() -> None:
     eval_dtype = torch.bfloat16 if use_bf16 else torch.float16
     use_amp_fp16 = use_qlora_4bit
 
-    micro_bs = 4 if (use_bf16 and vram_gb >= 35.0) else 2
+    micro_bs = 4 if (use_bf16 and vram_gb >= 35.0) else (2 if use_bf16 else 1)
     grad_acc = max(1, 16 // micro_bs)  # eff_batch = 16
-    max_s_tok = 384 if use_bf16 else 256
-    max_t_tok = 1800 if use_bf16 else 1280
+    max_s_tok = 448
+    max_t_tok = 1920
     lora_r = 32
     lora_alpha = 64
 
@@ -439,23 +607,25 @@ def main() -> None:
         base_tok_json_str, ext_tok, first_new_token_id=first_new, extended_vocab_size=ext_v
     )
 
-    # Pre-align mixed 50/30/20 training documents (16,000 diverse chunks across all 20,691 clean MY docs!)
+    # Pre-align Carbon-verified 45/35/20 mix with doc-aware assistant/EN CE masks!
     train_docs = _load_stage2_data(work_dir, total_docs=16000, seed=42)
     t_lens = build_token_byte_lengths(base_tok)
     s_lens = build_token_byte_lengths(ext_tok)
     alignments = [
         al
-        for d in train_docs
+        for d_txt, d_ce, d_ce_ch in train_docs
         if len(
             (
                 al := align_teacher_student_spans(
-                    d,
+                    d_txt,
                     base_tok,
                     ext_tok,
                     teacher_byte_lens=t_lens,
                     student_byte_lens=s_lens,
                     max_student_tokens=max_s_tok,
                     max_teacher_tokens=max_t_tok,
+                    ce_start_char=d_ce_ch,
+                    enable_ce=d_ce,
                 )
             ).student_ids
         )
@@ -662,22 +832,38 @@ def main() -> None:
     ]
     opt2 = torch.optim.AdamW(
         [
-            {"params": lora_params, "lr": 1.5e-4, "weight_decay": 0.01},
-            {"params": [in_mod.delta_in], "lr": 1.0e-3, "weight_decay": 0.0},
-            {"params": [out_mod.delta_out_new, out_mod.delta_out_base], "lr": 1.0e-3, "weight_decay": 0.0},
+            {"params": lora_params, "lr": 1.0e-4, "weight_decay": 0.01},
+            {"params": [in_mod.delta_in], "lr": 5.0e-4, "weight_decay": 0.0},
+            {"params": [out_mod.delta_out_new, out_mod.delta_out_base], "lr": 3.0e-4, "weight_decay": 0.0},
         ]
     )
     p2_lrs = [pg["lr"] for pg in opt2.param_groups]
+    p2_resume_start = p2_done
     p2_end = min(p2_total, p2_done + p2_chunk)
     cursor = (p1_target + p2_done) * eff_batch
     model.train()
     last_agg: dict[str, float] = {}
 
+    def _p2_schedule_lr(step: int, opt: Any) -> None:
+        # Smooth 20-step re-warmup from resume point onto global cosine curve (1.0x -> 0.15x)
+        global_anchor = 300 if p2_resume_start >= 300 else 0
+        span = max(1, p2_total - global_anchor)
+        prog = min(1.0, max(0.0, (step - global_anchor) / span))
+        cos_sc = 0.15 + 0.85 * 0.5 * (1.0 + math.cos(math.pi * prog))
+        local_step = step - p2_resume_start
+        warm = 20 if p2_resume_start >= 300 else max(5, int(0.08 * p2_total))
+        warm_sc = (0.15 + 0.85 * (local_step / warm)) if local_step < warm else 1.0
+        sc = cos_sc * warm_sc
+        for pg, blr in zip(opt.param_groups, p2_lrs, strict=True):
+            pg["lr"] = blr * sc
+
     for step in range(p2_done + 1, p2_end + 1):
-        _cosine_lr(step, p2_total, opt2, p2_lrs)
-        prog = (step - 1) / max(1, p2_total - 1)
-        # Anneal lambda_hid 1.0 -> 0.25 so early steps lock manifold and later steps sharpen Burmese lm_head
-        lam_hid = 0.25 + 0.75 * 0.5 * (1.0 + math.cos(math.pi * prog))
+        _p2_schedule_lr(step, opt2)
+        global_anchor = 300 if p2_resume_start >= 300 else 0
+        prog = min(1.0, max(0.0, (step - global_anchor) / max(1, p2_total - global_anchor)))
+        # Re-boosted lambda_hid: cosine 1.20 -> 0.80 so compressed MY inputs lock onto Teacher's
+        # Layer {18, 27, norm_36} reasoning manifold (driving hid: 0.330 -> <0.18)!
+        lam_hid = 0.80 + 0.40 * 0.5 * (1.0 + math.cos(math.pi * prog))
 
         opt2.zero_grad(set_to_none=True)
         agg = {"loss": 0.0, "l_xkl": 0.0, "l_ce": 0.0, "l_hid": 0.0}
@@ -692,8 +878,9 @@ def main() -> None:
                 lambda_hid=lam_hid,
                 topk_keep=32,
                 xkl_weight=1.0,
-                ce_weight=0.65,
-                ce_myanmar_only=True,
+                ce_weight=0.15,
+                ce_myanmar_only=False,
+                use_doc_ce_mask=True,
                 pad_id=eos_id,
                 use_amp_fp16=use_amp_fp16,
             )
