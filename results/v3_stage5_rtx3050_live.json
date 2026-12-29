@@ -1,0 +1,62 @@
+[
+  {
+    "tag": "my_health",
+    "prompt": "ကျန်းမာရေးကောင်းမွန်စေရန် နေ့စဉ်လိုက်နာသင့်သော အချက် ၃ ချက်ကို ဖော်ပြပါ။",
+    "think": false,
+    "tokens": 195,
+    "tok_s": 58.7,
+    "ch_per_tok": 4.09,
+    "gen_ch_s": 240.1,
+    "rep4_pct": 12.0,
+    "wall_sec": 6.74,
+    "output": "ကျန်းမာရေးကောင်းမွန်စေရန်တစ်နေ့လိုက်နာသင့်သည့်အချက်များကို အောက်ပါ ၃ ချက်ပေးပါသည်:\n\n1. **ကောင်းကင်ဆာ သောက်သုံးခြင်း**  \n   ဗီတာမင် (Vitamin) နှင့် အိုမီယံ (Minerals) တို့သည် ခန္ဓာကိုယ်အတွက် အထောက်အကူဖြစ်သလို ကျန်းမာရေးအတွက်အရေးကြီးလှပါတယ်။ တစ်နေ့တွင် မအောက်မနည်း စားသုံးနိုင်တော့ပါ။\n\n2. **အမြန်ဆန်စွာ သွားလည်ခြင်း**  \n   အချိန်ကုန်သွားလောက်မှနေလေ့ကျင့်ခန်းလုပ်ဆောင်ခြင်းကို မဖြေလျှော့ပဲ လုပ်ဆောင်ပေးပါ။ ၁၀ မိနစ်ခန့်ကြာ ကိုယ်လှုပ်ရှားမှုနဲ့ အနှောင့်အသတ်တွေကို ဖယ်ရှားပေးနိုင်ပါတယ်။\n\n3. **ကောင်းကင်ဆာ သောက်သုံးခြင်း**  \n   ဗီတာမင် (Vitamin) နှင့် အိုမီယံ (Minerals) တို့သည် အမှန်တကယ်အတွက်အကျိုးကြီးဖြစ်သလို ကျန်းမာရေးအတွက်အရေးကြီးလှပါတယ်။ တစ်ရက်တည်းမအောက်မနည်း စားသုံးနိုင်တော့ပါ။\n\nထို့ပြီး ပုံသဏ္ဌာန်မှန်ကန်တဲ့ဘဝကို မကြိုက်နှစ်သက်ပဲ လုပ်ဆောင်နေပါက သင့်အားကြီးမားသောအကျိုးအမြတ်များကို ရရှိနိုင်ပါတယ်။"
+  },
+  {
+    "tag": "my_trees",
+    "prompt": "သစ်ပင်စိုက်ပျိုးခြင်းသည် သဘာဝပတ်ဝန်းကျင်အတွက် အဘယ်ကြောင့် အရေးကြီးသနည်း။",
+    "think": false,
+    "tokens": 255,
+    "tok_s": 58.54,
+    "ch_per_tok": 4.55,
+    "gen_ch_s": 266.4,
+    "rep4_pct": 0.0,
+    "wall_sec": 6.65,
+    "output": "သစ်ပင်များ၏ စိုက်ပျိုးခြင်းသည် ကမ္ဘာပေါ်တွင် ကြီးမားသော အကြောင်းအရာဖြစ်ပြီး သဘာဝနှင့်人类တို့အား မျှတစွာ နေထိုင်မှုအတွက် အရေးကြီးသည်ဟု ယူဆနိုင်သည်။ အောက်ပါ အကြောင်းအရာများကို အခြေခံ၍ သစ်ပင်များကို စိုက် ပျိုးသောအကြောင်းအရာများကို လေ့လာနိုင်ပါတယ်:\n\n### 1. **အာဟာရပစ္စည်းများ၏ မူလအရင်းအမြစ်**\nသစ်ပင်များတွင် အတွေ့ရများသော အပင်များမှ အာဟာရဓာတ်များစွာ ပါဝင်သည်။ ဥပမာအားဖြင့်:\n- **ပလတ်စတစ်** – ပန်းသီး၊ လိမ္မော်သွေး စသည်တို့မှ ရရှိသည်။\n- **ကျောက်ခဲနှင့် ကျောက်မျက်ရည်** – သစ်တုံးများကမှ ရရှိနိုင်သော ပစ္စည်းများကို အသုံးပြုနိုင်သည်။\n\n### 2. **ကမ္ဘာပေါ်တွင် နေထိုင်မှုအတွက် အခြေခံပစ္စည်းများ**\nသစ်ပင်များ၏ အခေါက်များသည် ရေချိုခြင်း နှင့် အပူရှိန်ခြင်း ပြုလုပ်ရာတွင် အဓိကကျသော အစားအသောက်ဖြစ်သည်။ ဥပမာအားဖြင့်:\n- **အမျှင်စား** – သစ်ရွက်များမှ ရရှိသည်။\n- **မီးချောင်း** – သစ်တုံးမှ ရရှိနိုင်သော ပစ္စည်းများကို အသုံးပြုသည်။\n\n### 3. **အာရုံနှင့် သဘာဝဘေးကင်းဖြစ်အောင် ကာကွယ်ပေးခြင်း**\nသစ်ပင်များ၏ စိုက် ပျိုးမှုမှာ အပူပိုင်း ရာသီဥတု ပြောင်းလဲခြင်း၊ မျိုးကွဲပြားခြင်း စသည့် အကြောင်းအရာတို့ကို လျော့ချနိုင်သည်။ ဥပမာအားဖြင့်:\n- **မြေပြန့်များပေါ်တွင် နေတတ်သည့် သစ်ပင်** – မြေကြီးရေခဲသော အရပ်များတွင်ပင် စိုက်ပျိုးနိုင်သလို မြေနက်များကို ထိန်းသိမ်းနိုင်သည်။\n- **အာရုံနှင့် သဘာဝ"
+  },
+  {
+    "tag": "my_read",
+    "prompt": "စာဖတ်ခြင်းအလေ့အကျင့်ကို မည်သို့တည်ဆောက်နိုင်သနည်း။ အတိုချုပ် ရှင်းပြပါ။",
+    "think": false,
+    "tokens": 255,
+    "tok_s": 58.34,
+    "ch_per_tok": 3.98,
+    "gen_ch_s": 232.2,
+    "rep4_pct": 0.0,
+    "wall_sec": 6.67,
+    "output": "စာအုပ်ဖတ်ခြင်းအလေ့အထကို တည်ဆောက်ရာတွင် သင်ကိုယ်တိုင်စိတ်ကူးအိပ်စားနေရမည့်အကြောင်းအရာများကို ရိုးရှင်းနားလည်လွယ်သောလမ်းပြမှုကို စဉ်းစားကြည့်လိုပါသည်။ အောက်ပါအချက်များနှင့်အမျှ စာအုပ်ဖတ်ရေးအလေ့အထတည်ဆောက်နိုင်မည်ဖြစ်သည်။\n\n---\n\n### ၁. **စာအုပ်တစ်ခုကို အားလပ်စွာ ဖတ်ကြရအောင်**\n- အစပထမတစ်အုပ်ကို အိပ်ပျော်နေစဉ်ကနေ စတင်ဖတ်ပြီး အချိန်ကြာမြင့်အောင် သင်နှစ်သက်သည့်အကြောင်းအရာများကို လေ့လာပေးပါ။\n- စာပိုဒ်တိုများ၏ အဓိက အကြောင်းအရာကို ဖော်ပြပါ။ ဥပမာ: \"ဒေါက်တာမျိုးဆက်သည် အမေရိကန်ကလစ်စတော့ဒါမှစတင်လာခဲ့သူတစ်ဦးလည်းဖြစ်တယ်\" ဟု စာရင်းပြုစုထားသောစာပိုဒ်တွင် အဓိကအချက်မှာ ကလစ်စတော့ဒါကို စတင်လာခြင်း ဖြစ်သည်။\n\n---\n\n### ၂. **စာအုပ်တစ်အုပ်လျှင် အချိန်သတ်မှတ်ပြီးဖတ်ပါ**\n- တစ်ပတ်လျှင် ၁၀ မိနစ်၊ နှစ်ပတ်အတွင်း ၃၅ မိနစ် စသည့် အချိန်သတ်မှတ်ချက်ဖြင့် သင်နှစ်သက်သည့် စာအုပ်တစ်အုပ်လုံးကို ဖတ်ပေးပါ။\n- ရက်သတ္တပတ်မှစတင်သင်ယူပေးနိုင်သော်လည်း သင်တန်းစာစောင်များကသာ အိပ်ပျော်နေစဉ်ကနေ စတင်လေ့လာနိုင်အောင် လုပ်ဆောင်နိုင်ပါတယ်။\n\n---\n\n### 3. **စာအုပ်တစ်ခုကို ရိုးရှင်းနားလည်လွယ်သောလမ်းပြမှုကို စဉ်းစားကြည့်ပါ**\n- စာပိုဒ်တိုင်းကို ရိုးရှင်းနားလည်လွယ်သော"
+  },
+  {
+    "tag": "my_math_think",
+    "prompt": "စာအုပ်တစ်အုပ်လျှင် ၂၅၀၀ ကျပ်ဖြစ်သည်။ စာအုပ် ၃ အုပ်ဝယ်ပြီး ၁၀၀၀၀ ကျပ်ပေးလျှင် ပြန်အမ်းငွေ မည်မျှရမည်နည်း။ မြန်မာဘာသာဖြင့် ဖြေပါ။",
+    "think": true,
+    "tokens": 511,
+    "tok_s": 57.84,
+    "ch_per_tok": 3.57,
+    "gen_ch_s": 206.5,
+    "rep4_pct": 3.45,
+    "wall_sec": 11.38,
+    "output": "Okay, let's see. The user is asking about calculating the refund when buying three books at a discounted price. Each book normally costs 2500 kyat. If you buy three, the total would be 3 times 2500, which is 7500. But they paid 10000 kyat instead. So the difference between what they paid and the original price is the refund.\n\nWait, but maybe I should check if there's a discount applied when buying three books. The problem says \"စာအုပ် ၃ အုပ်ဝယ်ပြီး ၁၀၀၀၀ ကျပ်ပေးလျှင် ပြန်အမ်းငွေ မည်မျှရမည်နည်း\" which translates to \"If you buy three books for 10000 kyat, how much refund is due?\" So the original price for three books would be 3*2500 = 7500. But they paid 10000, so that's more than the original price. Wait, that doesn't make sense because usually a discount would mean paying less. Maybe there's a misunderstanding here.\n\nAlternatively, maybe the user is saying that when you buy three books, you get a discount of 10000 kyat instead of the regular price. But that seems off. Let me re-read the question. The original price per book is 2500. If you buy three, the total original cost would be 7500. But if you pay 10000, then the refund should be the difference between what you paid and the original amount. Wait, but that would mean you overpaid, so the refund is 10000 - 7500 = 2500 kyat.\n\nBut maybe there's a different way to interpret it. Maybe when buying three books, the total price is discounted to 10000 kyat instead of 7500. So the discount would be 7500 - 10000 = negative? That can't be right. Or perhaps there's a promotional offer where buying three gives you a certain discount. But the problem states that if you buy three books, you pay 10000 kyat. The original price for three is 7500, so paying 10000 would actually mean you're overpaying by 2500. Therefore, the refund should be 2500 kyat.\n\nBut"
+  },
+  {
+    "tag": "en_code",
+    "prompt": "Write a concise Python function `is_prime(n)` with type hints.",
+    "think": false,
+    "tokens": 169,
+    "tok_s": 57.85,
+    "ch_per_tok": 3.55,
+    "gen_ch_s": 205.4,
+    "rep4_pct": 1.03,
+    "wall_sec": 5.32,
+    "output": "Here's a concise Python function `is_prime(n)` with type hints:\n\n```python\ndef is_prime(n: int) -> bool:\n    if n <= 1:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    for i in range(3, int(n**0.5) + 1, 2):\n        if n % i == 0:\n            return False\n    return True\n```\n\n### Explanation:\n- `n: int` indicates the function expects an integer input.\n- `-> bool` means it returns a boolean value (`True` or `False`).\n- The function checks for primality by testing divisibility up to the square root of `n`, skipping even numbers after checking 2."
+  }
+]

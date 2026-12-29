@@ -243,13 +243,11 @@ import convert_hf_to_gguf as conv
 def _qwen35_pre(self, tokenizer):
     return "qwen35"
 
-conv.ModelBase.get_vocab_base_pre = _qwen35_pre
-for cls in conv.ModelBase.__subclasses__():
+q3_cls = conv.get_model_class("Qwen3ForCausalLM")
+for cls in q3_cls.__mro__:
     if "get_vocab_base_pre" in cls.__dict__:
         cls.get_vocab_base_pre = _qwen35_pre
-    for sub in cls.__subclasses__():
-        if "get_vocab_base_pre" in sub.__dict__:
-            sub.get_vocab_base_pre = _qwen35_pre
+q3_cls.get_vocab_base_pre = _qwen35_pre
 
 sys.argv = [
     {str(conv_py)!r},

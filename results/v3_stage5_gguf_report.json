@@ -1,0 +1,80 @@
+{
+  "base_model": "Qwen/Qwen3-4B",
+  "export_host": "local-rtx3050-4gb",
+  "merge": {
+    "p1_done": 80,
+    "p2_done": 650,
+    "vocab_size": 159872,
+    "merge_sec": 96.4
+  },
+  "gguf_file": "qwen3-4b-myanmar-q4_k_m.gguf",
+  "gguf_bytes": 2744901600,
+  "gguf_gb": 2.745,
+  "gguf_sha256": "ba3e6d4030041125f79c1d7d30de456aa8ec34a102d0dc749a626cfdb7ab74c3",
+  "tokenizer_ggml_pre": "qwen35",
+  "parity_q4": {
+    "checked": 7,
+    "exact_matches": 7,
+    "mismatches": []
+  },
+  "smoke_test_q4": {
+    "runner": "llama-completion.exe",
+    "rtx3050_wall_my_chars_per_sec": 187.5,
+    "rtx3050_mean_rep4_pct": 0.0,
+    "rtx3050_clean_stop_pct": 0.0,
+    "rtx3050_think_closed": true,
+    "rtx3050_think_sample": "<think>\nOkay, let's see. The user is asking about calculating the refund for buying three books at a total of 10,000 kyat when each book costs 2,500 kyat. First, I need to confirm the details. Each book is 2,500, so three books would be 2,500 multiplied by 3. Let me calculate that: 2,500 * 3 = 7,500 kyat. The customer paid 10,000 kyat, so the refund should be the difference between what they paid and the total cost. That would be 10,000 - 7,500 = 2,500 kyat. Wait, but maybe I should check if there's any tax or other fees involved. The question doesn't mention any, so it's just the simple calculation. So the refund is 2,500 kyat. Let me make sure I didn't mix up the numbers. Yes, three books at 2,500 each is 7,500, so the refund is indeed 2,500. That seems right.\n</think>\n\nစာအုပ် ၃ အုပ်၏ ကျပ်နှုန်းမှာ ၂၅၀၀ × ၃ = **၇၅၀၀** ဖြစ်သည်။  \nငွေပေးလျှင် ၁၀၀၀၀ ကျပ်ပေးလျှင် ပြန်အမ်းငွေမှာ ၁၀၀၀၀ - ၇၅၀",
+    "samples": [
+      {
+        "prompt": "ကျန်းမာရေးကောင်းမွန်စေရန် နေ့စဉ်လိုက်နာသင့်သော အချက် ၃ ချက်ကို ဖော်ပြပါ။",
+        "response": "<think>\nOkay, the user is asking for three daily habits that contribute to good health. Let me start by recalling common recommendations for a healthy lifestyle. First, regular physical activity comes to mind. Exercise helps maintain a healthy weight, improves heart health, and boosts mood. So that's one point.\n\nNext, I should think about diet. Eating a balanced diet with fruits, vegetables, whole grains, and lean proteins is essential. But maybe the user wants more specific habits. Maybe staying hydrated? Drinking enough water is crucial for bodily functions. That could be the second point.\n\nThird, sleep is important. Adults typically need 7-9 hours of sleep each night. Poor sleep can lead to various health issues. So ensuring adequate and quality sleep would be a good third habit.\n\nWait, but I should check if there are other common recommendations. Maybe avoiding smoking and excessive ",
+        "chars": 1351,
+        "wall_sec": 8.02,
+        "gen_tok_per_sec": 57.9,
+        "wall_chars_per_sec": 168.5,
+        "rep_4gram_pct": 0.0,
+        "stopped": false
+      },
+      {
+        "prompt": "စာဖတ်ခြင်းအလေ့အကျင့်ကို မည်သို့တည်ဆောက်နိုင်သနည်း။ အတိုချုပ် ရှင်းပြပါ။",
+        "response": "<think>\nOkay, the user is asking how to develop a habit of reading. Let me break this down.\n\nFirst, I need to think about common strategies people use to form habits. Maybe start with setting a routine. People often find it easier to stick to a schedule than to read randomly.\n\nThen, choosing the right books is important. If the book isn't interesting, it's hard to keep reading. So suggesting they pick something that matches their interests would help.\n\nSetting specific goals could be another point. Like reading 10 pages a day or finishing a book in a week. Goals give a sense of accomplishment and motivation.\n\nCreating a dedicated space for reading might also be useful. A quiet, comfortable spot can make the act of reading more enjoyable and less daunting.\n\nUsing technology tools like apps or online libraries could be helpful. They offer reminders, tracking features, and access to a wide ",
+        "chars": 1319,
+        "wall_sec": 6.88,
+        "gen_tok_per_sec": 58.4,
+        "wall_chars_per_sec": 191.8,
+        "rep_4gram_pct": 0.0,
+        "stopped": false
+      },
+      {
+        "prompt": "သစ်ပင်စိုက်ပျိုးခြင်းသည် သဘာဝပတ်ဝန်းကျင်အတွက် အဘယ်ကြောင့် အရေးကြီးသနည်း။",
+        "response": "<think>\nOkay, the user is asking why planting trees is important for the environment. Let me start by recalling what I know about this topic.\n\nFirst, trees play a crucial role in absorbing carbon dioxide and releasing oxygen, which helps combat climate change. That's a key point. Then there's the aspect of biodiversity; trees provide habitats for various species. Also, they prevent soil erosion by holding the soil in place with their roots.\n\nI should mention how trees help regulate the water cycle. Their roots absorb rainwater and reduce runoff, which is important for preventing floods and maintaining groundwater levels. Oh, and trees can improve air quality by filtering pollutants from the air.\n\nAnother point is that trees contribute to reducing the urban heat island effect. They provide shade and release moisture through transpiration, which cools the surrounding area. This is especial",
+        "chars": 1398,
+        "wall_sec": 6.65,
+        "gen_tok_per_sec": 58.4,
+        "wall_chars_per_sec": 210.1,
+        "rep_4gram_pct": 0.0,
+        "stopped": false
+      },
+      {
+        "prompt": "မြန်မာနိုင်ငံ၏ ရာသီဥတု ၃ မျိုးအကြောင်း မြန်မာဘာသာဖြင့် အကျဉ်းချုပ် ရှင်းပြပါ။",
+        "response": "<think>\nOkay, the user is asking for a summary of three types of climate in Myanmar in Burmese. Let me start by recalling the main climate zones in Myanmar.\n\nFirst, I know that Myanmar has a tropical monsoon climate, which is common in lowland areas. Then there's the subtropical climate found in higher elevations like the mountainous regions. The third one might be the equatorial climate, but wait, maybe that's overlapping with the first. Alternatively, perhaps the user is referring to different classifications.\n\nWait, maybe the three types are: 1) Tropical monsoon climate (found in the lowlands), 2) Subtropical climate (in the mountainous areas like the Shan States and Kachin region), and 3) Equatorial climate (which might be more specific to certain parts of the southern regions). But I need to make sure these are accurate.\n\nAlternatively, some sources classify Myanmar's climate into t",
+        "chars": 1227,
+        "wall_sec": 6.7,
+        "gen_tok_per_sec": 58.2,
+        "wall_chars_per_sec": 183.2,
+        "rep_4gram_pct": 0.0,
+        "stopped": false
+      },
+      {
+        "prompt": "Write a concise Python function `is_prime(n)` with type hints and a brief docstring.",
+        "response": "<think>\nOkay, I need to write a Python function called is_prime that takes an integer n and returns whether it's a prime number. Let me think about how to approach this.\n\nFirst, I remember that a prime number is a number greater than 1 that has no divisors other than 1 and itself. So the function should return False for numbers less than or equal to 1. That's straightforward.\n\nThen, for numbers greater than 1, I need to check if any number between 2 and the square root of n divides it evenly. If any such divisor is found, it's not prime. Otherwise, it is.\n\nWait, why up to the square root? Because if n has a factor larger than its square root, the corresponding factor would be smaller than the square root. So checking up to sqrt(n) is sufficient.\n\nSo the steps are:\n\n1. Handle edge cases: if n <= 1, return False.\n2. If n is 2, return True (since 2 is the smallest prime).\n3. If n is even, r",
+        "chars": 1050,
+        "wall_sec": 6.75,
+        "gen_tok_per_sec": 58.2,
+        "wall_chars_per_sec": 155.5,
+        "rep_4gram_pct": 0.0,
+        "stopped": false
+      }
+    ]
+  }
+}
