@@ -439,8 +439,8 @@ def main() -> None:
         base_tok_json_str, ext_tok, first_new_token_id=first_new, extended_vocab_size=ext_v
     )
 
-    # Pre-align mixed 50/30/20 training documents
-    train_docs = _load_stage2_data(work_dir, total_docs=8000, seed=42)
+    # Pre-align mixed 50/30/20 training documents (16,000 diverse chunks across all 20,691 clean MY docs!)
+    train_docs = _load_stage2_data(work_dir, total_docs=16000, seed=42)
     t_lens = build_token_byte_lengths(base_tok)
     s_lens = build_token_byte_lengths(ext_tok)
     alignments = [
@@ -662,9 +662,9 @@ def main() -> None:
     ]
     opt2 = torch.optim.AdamW(
         [
-            {"params": lora_params, "lr": 1.2e-4, "weight_decay": 0.01},
-            {"params": [in_mod.delta_in], "lr": 6e-4, "weight_decay": 0.0},
-            {"params": [out_mod.delta_out_new, out_mod.delta_out_base], "lr": 4e-4, "weight_decay": 0.0},
+            {"params": lora_params, "lr": 1.5e-4, "weight_decay": 0.01},
+            {"params": [in_mod.delta_in], "lr": 1.0e-3, "weight_decay": 0.0},
+            {"params": [out_mod.delta_out_new, out_mod.delta_out_base], "lr": 1.0e-3, "weight_decay": 0.0},
         ]
     )
     p2_lrs = [pg["lr"] for pg in opt2.param_groups]
@@ -676,7 +676,8 @@ def main() -> None:
     for step in range(p2_done + 1, p2_end + 1):
         _cosine_lr(step, p2_total, opt2, p2_lrs)
         prog = (step - 1) / max(1, p2_total - 1)
-        lam_hid = 0.5 + 1.0 * 0.5 * (1.0 + math.cos(math.pi * prog))
+        # Anneal lambda_hid 1.0 -> 0.25 so early steps lock manifold and later steps sharpen Burmese lm_head
+        lam_hid = 0.25 + 0.75 * 0.5 * (1.0 + math.cos(math.pi * prog))
 
         opt2.zero_grad(set_to_none=True)
         agg = {"loss": 0.0, "l_xkl": 0.0, "l_ce": 0.0, "l_hid": 0.0}
@@ -691,7 +692,7 @@ def main() -> None:
                 lambda_hid=lam_hid,
                 topk_keep=32,
                 xkl_weight=1.0,
-                ce_weight=0.35,
+                ce_weight=0.65,
                 ce_myanmar_only=True,
                 pad_id=eos_id,
                 use_amp_fp16=use_amp_fp16,
