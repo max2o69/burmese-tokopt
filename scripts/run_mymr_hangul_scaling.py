@@ -164,7 +164,14 @@ def _build_qwen3_mini_lm(
             self.up_proj = nn.Linear(d_model, d_ff, bias=False)
             self.down_proj = nn.Linear(d_ff, d_model, bias=False)
 
-        def forward(self, x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
+        def forward(
+            self,
+            x: torch.Tensor,
+            cos: torch.Tensor,
+            sin: torch.Tensor,
+            kv_cache: list[torch.Tensor] | None = None,
+            pos: int = 0,
+        ) -> torch.Tensor:
             b, t, _ = x.shape
             h = self.norm1(x)
             q = self.q_norm(self.q_proj(h).view(b, t, self.n_heads, self.head_dim)).transpose(1, 2)
@@ -172,11 +179,21 @@ def _build_qwen3_mini_lm(
             v = self.v_proj(h).view(b, t, self.n_kv, self.head_dim).transpose(1, 2)
             q = _apply_rope(q, cos, sin)
             k = _apply_rope(k, cos, sin)
+            if kv_cache is not None:
+                kv_cache[0][:, :, pos : pos + t, :] = k
+                kv_cache[1][:, :, pos : pos + t, :] = v
+                k_use = kv_cache[0][:, :, : pos + t, :]
+                v_use = kv_cache[1][:, :, : pos + t, :]
+                is_causal = t > 1
+            else:
+                k_use = k
+                v_use = v
+                is_causal = True
             if self.n_kv != self.n_heads:
                 rep = self.n_heads // self.n_kv
-                k = k.repeat_interleave(rep, dim=1)
-                v = v.repeat_interleave(rep, dim=1)
-            attn = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+                k_use = k_use.repeat_interleave(rep, dim=1)
+                v_use = v_use.repeat_interleave(rep, dim=1)
+            attn = F.scaled_dot_product_attention(q, k_use, v_use, is_causal=is_causal)
             x = x + self.o_proj(attn.transpose(1, 2).contiguous().view(b, t, -1))
             h2 = self.norm2(x)
             x = x + self.down_proj(F.silu(self.gate_proj(h2)) * self.up_proj(h2))
@@ -185,6 +202,10 @@ def _build_qwen3_mini_lm(
     class _MiniQwen3LM(nn.Module):
         def __init__(self) -> None:
             super().__init__()
+            self.n_layers = n_layers
+            self.n_kv_heads = n_kv_heads
+            self.head_dim = head_dim
+            self.max_seq_len = max_seq_len
             self.is_featural = featural_emb is not None
             self.embed = featural_emb if featural_emb is not None else nn.Embedding(vocab_size, d_model)
             self.layers = nn.ModuleList([_Block() for _ in range(n_layers)])
@@ -204,13 +225,19 @@ def _build_qwen3_mini_lm(
             if isinstance(mod, nn.Linear):
                 nn.init.normal_(mod.weight, mean=0.0, std=0.02)
 
-        def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
+        def forward(
+            self,
+            input_ids: torch.Tensor,
+            kv_caches: list[list[torch.Tensor]] | None = None,
+            pos: int = 0,
+        ) -> torch.Tensor:
             t = input_ids.shape[1]
             x = self.embed(input_ids)
-            cos = self.rope_cos[:, :, :t].to(dtype=x.dtype)
-            sin = self.rope_sin[:, :, :t].to(dtype=x.dtype)
-            for layer in self.layers:
-                x = layer(x, cos, sin)
+            cos = self.rope_cos[:, :, pos : pos + t].to(dtype=x.dtype)
+            sin = self.rope_sin[:, :, pos : pos + t].to(dtype=x.dtype)
+            for idx, layer in enumerate(self.layers):
+                cache = kv_caches[idx] if kv_caches is not None else None
+                x = layer(x, cos, sin, kv_cache=cache, pos=pos)
             h = self.norm(x)
             if self.is_featural and hasattr(self.embed, "logits"):
                 return self.embed.logits(h)
@@ -272,9 +299,11 @@ def _eval_exact_bpb(
                 total_tokens += n_pred
 
     bpb = total_nats / (math.log(2.0) * max(1, total_bytes))
+    tot_chars = sum(len(tok.decode(s[1:])) for s, _ in seqs)
     return {
         "bpb": round(bpb, 4),
         "bytes_per_tok": round(total_bytes / max(1, total_tokens), 2),
+        "chars_per_tok": round(tot_chars / max(1, total_tokens), 3),
         "eval_tokens": total_tokens,
     }
 
@@ -415,55 +444,76 @@ def _eval_blimp_myanmar(
     return res
 
 
-def _bench_compiled_speed(model: Any, tok: Any, *, amp_dtype: Any) -> dict[str, float]:
-    """Measure compiled inference throughput (MY chars/s & tok/s) on 6 Burmese prompts."""
+def _bench_compiled_speed(
+    model: Any,
+    tok: Any,
+    flores_chars_per_tok: float,
+    *,
+    amp_dtype: Any,
+) -> dict[str, float]:
+    """Measure deterministic KV-cached decode throughput + FLORES effective MY chars/sec."""
     import torch
 
-    prompts = [
-        "မြန်မာနိုင်ငံ၏ ရာသီဥတုသည်",
-        "ရန်ကုန်မြို့နှင့် မန္တလေးမြို့တို့သည်",
-        "ပညာရေးနှင့် နည်းပညာ တိုးတက်မှုသည်",
-        "သစ်ပင်စိုက်ပျိုးခြင်းသည် သဘာဝပတ်ဝန်းကျင်အတွက်",
-        "ကျန်းမာရေးကောင်းမွန်စေရန် နေ့စဉ်",
-        "ဧရာဝတီမြစ်သည် မြန်မာနိုင်ငံ၏",
-    ]
     model.eval()
     device = next(model.parameters()).device
-    bos = tok.bos_id
+    max_len = min(320, model.max_seq_len)
+    n_decode = 256
+
+    def _run_once() -> None:
+        caches = [
+            [
+                torch.zeros(1, model.n_kv_heads, max_len, model.head_dim, dtype=amp_dtype, device=device),
+                torch.zeros(1, model.n_kv_heads, max_len, model.head_dim, dtype=amp_dtype, device=device),
+            ]
+            for _ in range(model.n_layers)
+        ]
+        prompt_ids = torch.tensor([[tok.bos_id, *tok.encode("မြန်မာနိုင်ငံ၏ ရာသီဥတုသည်")]], dtype=torch.long, device=device)
+        pos = prompt_ids.shape[1]
+        with torch.inference_mode(), torch.amp.autocast("cuda", dtype=amp_dtype):
+            logits = model(prompt_ids, kv_caches=caches, pos=0)
+            nxt = logits[:, -1:].argmax(dim=-1)
+            for step_i in range(n_decode):
+                if pos + step_i >= max_len:
+                    break
+                logits = model(nxt, kv_caches=caches, pos=pos + step_i)
+                nxt = logits[:, -1:].argmax(dim=-1)
+
     # Warmup
-    with torch.inference_mode(), torch.amp.autocast("cuda", dtype=amp_dtype):
-        _ = model(torch.tensor([[bos, *tok.encode(prompts[0])]], dtype=torch.long, device=device))
+    _run_once()
     torch.cuda.synchronize()
 
-    tot_toks = 0
-    tot_chars = 0
+    n_runs = 3
     t0 = time.perf_counter()
-    with torch.inference_mode():
-        for p in prompts:
-            ids = [bos, *tok.encode(p)]
-            gen: list[int] = []
-            for _ in range(64):
-                in_t = torch.tensor([ids[-256:]], dtype=torch.long, device=device)
-                with torch.amp.autocast("cuda", dtype=amp_dtype):
-                    logits = model(in_t)
-                nxt = int(logits[0, -1].argmax().item())
-                if nxt == tok.eos_id:
-                    break
-                ids.append(nxt)
-                gen.append(nxt)
-            tot_toks += len(gen)
-            tot_chars += len(tok.decode(gen))
+    for _ in range(n_runs):
+        _run_once()
     torch.cuda.synchronize()
     dt = max(time.perf_counter() - t0, 1e-4)
+    kv_tps = (n_runs * n_decode) / dt
     return {
-        "my_chars_per_sec": round(tot_chars / dt, 1),
-        "tokens_per_sec": round(tot_toks / dt, 1),
-        "chars_per_tok": round(tot_chars / max(1, tot_toks), 2),
+        "kv_tokens_per_sec": round(kv_tps, 1),
+        "flores_chars_per_tok": round(flores_chars_per_tok, 3),
+        "flores_eff_my_chars_per_sec": round(kv_tps * flores_chars_per_tok, 1),
     }
 
 
 def main() -> None:
-    pos = [a for a in sys.argv[1:] if not a.startswith("-")]
+    suite = "v4"
+    args = sys.argv[1:]
+    pos: list[str] = []
+    i = 0
+    while i < len(args):
+        if args[i] == "--suite" and i + 1 < len(args):
+            suite = args[i + 1]
+            i += 2
+        elif args[i].startswith("--suite="):
+            suite = args[i].split("=", 1)[1]
+            i += 1
+        elif not args[i].startswith("-"):
+            pos.append(args[i])
+            i += 1
+        else:
+            i += 1
+
     budget_mb = float(pos[0]) if len(pos) > 0 else 150.0
     d_model = int(pos[1]) if len(pos) > 1 else 512
     n_layers = int(pos[2]) if len(pos) > 2 else 10
@@ -473,7 +523,7 @@ def main() -> None:
     grad_acc = 2  # eff_batch = 32 seqs = 16,384 tok/step
 
     repo_dir = _ensure_installed()
-    work_dir = Path("/content/mymr_hangul_exp")
+    work_dir = Path("/content/mymr_hangul_v41" if suite == "v41" else "/content/mymr_hangul_exp")
     work_dir.mkdir(parents=True, exist_ok=True)
 
     import torch
@@ -491,7 +541,7 @@ def main() -> None:
     amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
     use_scaler = not use_bf16
     print(
-        f"=== Mymr-Jamo ('Burmese Hangul') 4-Arm Scaling Experiment ===\n"
+        f"=== Mymr-Jamo ('Burmese Hangul') 4-Arm Scaling Experiment [suite={suite}] ===\n"
         f"GPU={gpu_name} | amp={amp_dtype} | budget={budget_mb}MB UTF-8 | d={d_model}, L={n_layers}, V={vocab_size}",
         flush=True,
     )
@@ -500,19 +550,31 @@ def main() -> None:
     syl_ranks = _build_syllable_frequency_ranks(train_docs)
     blimp_path = repo_dir / "data" / "blimp_myanmar_draft.jsonl"
 
-    # Train 3 distinct tokenizers (B4 shares B3's exact tokenizer for pure featural isolation!)
+    if suite == "v41":
+        arms_order = ("C1_utf8_bpe", "C2_syl_jamo_flat", "C3_syl_jamo_feat", "C4_morpheme_jamo")
+        tok_train_arms = ("C1_utf8_bpe", "C2_syl_jamo_flat", "C4_morpheme_jamo")
+        featural_arm = "C3_syl_jamo_feat"
+        featural_base = "C2_syl_jamo_flat"
+        feat_max_syl = 1
+    else:
+        arms_order = ("B1_utf8_bpe", "B2_syl_flat", "B3_jamo_flat", "B4_mymr_hangul")
+        tok_train_arms = ("B1_utf8_bpe", "B2_syl_flat", "B3_jamo_flat")
+        featural_arm = "B4_mymr_hangul"
+        featural_base = "B3_jamo_flat"
+        feat_max_syl = 4
+
     tok_train_slice = train_docs[:4000]
-    print("\n--- Training 4-Arm Matched V=4,096 Tokenizers ---", flush=True)
+    print(f"\n--- Training {suite} Matched V=4,096 Tokenizers ---", flush=True)
     toks: dict[str, Any] = {}
-    for arm in ("B1_utf8_bpe", "B2_syl_flat", "B3_jamo_flat"):
+    for arm in tok_train_arms:
         t0 = time.perf_counter()
         toks[arm] = train_arm_tokenizer(arm, tok_train_slice, vocab_size=vocab_size, min_frequency=2)
-        print(f"  Trained {arm:14s} (V={toks[arm].vocab_size}) in {time.perf_counter()-t0:.1f}s", flush=True)
-    toks["B4_mymr_hangul"] = toks["B3_jamo_flat"]
+        print(f"  Trained {arm:18s} (V={toks[arm].vocab_size}) in {time.perf_counter()-t0:.1f}s", flush=True)
+    toks[featural_arm] = toks[featural_base]
 
-    # Checkpoints in exact UTF-8 MB!
     ckpt_mbs = sorted({round(budget_mb * 0.20, 1), round(budget_mb * 0.50, 1), round(budget_mb, 1)})
     all_results: dict[str, Any] = {
+        "suite": suite,
         "gpu": gpu_name,
         "budget_mb": budget_mb,
         "ckpt_mbs": ckpt_mbs,
@@ -522,13 +584,13 @@ def main() -> None:
         "arms": {},
     }
 
-    arms_order = ("B1_utf8_bpe", "B2_syl_flat", "B3_jamo_flat", "B4_mymr_hangul")
     cached_streams: dict[str, tuple[torch.Tensor, float]] = {}
+    ref_equal_flop_steps: list[int] = []  # Populated from Arm 1 (baseline 75MB & 150MB steps!)
 
     for arm in arms_order:
         print(f"\n==================== ARM: {arm} ====================", flush=True)
         tok = toks[arm]
-        stream_key = "B3_jamo_flat" if arm == "B4_mymr_hangul" else arm
+        stream_key = featural_base if arm == featural_arm else arm
         if stream_key not in cached_streams:
             t_enc = time.perf_counter()
             flat_ids: list[int] = []
@@ -553,18 +615,35 @@ def main() -> None:
         toks_per_step = micro_bs * grad_acc * ctx_len
         bytes_per_step = toks_per_step * bpt
         total_steps = max(40, round((budget_mb * 1e6) / bytes_per_step))
-        eval_steps = {
-            max(1, min(total_steps, round((mb * 1e6) / bytes_per_step))): mb
-            for mb in ckpt_mbs
-        }
-        eval_steps[total_steps] = budget_mb
+
+        # Record baseline's exact 50% and 100% step counts for strict Equal-FLOPs evaluation across all arms!
+        if not ref_equal_flop_steps:
+            ref_equal_flop_steps = sorted(
+                {
+                    max(1, min(total_steps, round((budget_mb * 0.50 * 1e6) / bytes_per_step))),
+                    total_steps,
+                }
+            )
+            all_results["equal_flop_steps"] = ref_equal_flop_steps
+
+        eval_steps: dict[int, str] = {}
+        for mb in ckpt_mbs:
+            st_i = max(1, min(total_steps, round((mb * 1e6) / bytes_per_step)))
+            eval_steps[st_i] = f"{mb}MB"
+        eval_steps[total_steps] = f"{budget_mb}MB"
+        for ef_st in ref_equal_flop_steps:
+            if ef_st <= total_steps:
+                if ef_st in eval_steps:
+                    eval_steps[ef_st] += f"+eqFLOP_{ef_st}"
+                else:
+                    eval_steps[ef_st] = f"eqFLOP_{ef_st}"
 
         torch.manual_seed(42)
         torch.cuda.manual_seed_all(42)
 
         feat_emb = (
-            create_featural_hangul_embedding(tok, d_model, slot_dim=64, max_syllables=4)
-            if arm == "B4_mymr_hangul"
+            create_featural_hangul_embedding(tok, d_model, slot_dim=64, max_syllables=feat_max_syl)
+            if arm == featural_arm
             else None
         )
         model = _build_qwen3_mini_lm(
@@ -585,7 +664,7 @@ def main() -> None:
         )
 
         base_lr = 6e-4
-        if arm == "B4_mymr_hangul":
+        if arm == featural_arm:
             emb_groups = model.embed.param_groups(base_lr)
             emb_ids = {id(p) for g in emb_groups for p in g["params"]}
             other_params = [p for p in model.parameters() if id(p) not in emb_ids]
@@ -602,6 +681,7 @@ def main() -> None:
         warm = max(10, int(0.05 * total_steps))
         t_arm = time.perf_counter()
         checkpoints_log: list[dict[str, Any]] = []
+        last_flores_cpt = 3.0
 
         model.train()
         for step in range(1, total_steps + 1):
@@ -648,21 +728,25 @@ def main() -> None:
                 )
 
             if step in eval_steps:
-                mb_mark = eval_steps[step]
+                tag = eval_steps[step]
+                mb_seen = round((step * bytes_per_step) / 1e6, 1)
                 fl = _eval_exact_bpb(model, tok, flores_my, ctx_len=ctx_len, amp_dtype=amp_dtype)
+                last_flores_cpt = fl["chars_per_tok"]
                 st = _eval_stratified_bpb(model, tok, eval_heldout, syl_ranks, ctx_len=ctx_len, amp_dtype=amp_dtype)
                 bl = _eval_blimp_myanmar(model, tok, blimp_path, amp_dtype=amp_dtype)
                 entry = {
-                    "mb_utf8": mb_mark,
+                    "tag": tag,
+                    "mb_utf8": mb_seen,
                     "step": step,
                     "flores_my_bpb": fl["bpb"],
                     "flores_bpt": fl["bytes_per_tok"],
+                    "flores_cpt": fl["chars_per_tok"],
                     **st,
                     "blimp": bl,
                 }
                 checkpoints_log.append(entry)
                 print(
-                    f"  ==> [{arm} @ {mb_mark}MB] FLORES_BPB={fl['bpb']:.4f} ({fl['bytes_per_tok']} B/t) | "
+                    f"  ==> [{arm} @ {tag} ({mb_seen}MB, st={step})] FLORES_BPB={fl['bpb']:.4f} ({fl['bytes_per_tok']} B/t) | "
                     f"Head={st['head_bpb']:.4f} Mid={st['mid_bpb']:.4f} Tail={st['tail_bpb']:.4f} | "
                     f"BLiMP={bl['overall_acc_pct']:.2f}% (asp={bl['aspiration_causative_pct']}%, "
                     f"crk={bl['creaky_possessive_sandhi_pct']}%, clf={bl['classifier_semantics_pct']}%, "
@@ -671,9 +755,8 @@ def main() -> None:
                 )
                 model.train()
 
-        # Verify exact compile-away on B4 and benchmark compiled speed for every arm!
         compile_max_err = 0.0
-        if arm == "B4_mymr_hangul":
+        if arm == featural_arm:
             model.eval()
             test_in = torch.tensor([[tok.bos_id, *tok.encode("မြန်မာနိုင်ငံ လွှတ် ချ မြန်မာ့")]], device="cuda")
             with torch.inference_mode():
@@ -683,10 +766,10 @@ def main() -> None:
                 model.is_featural = False
                 after_out = model(test_in).float()
                 compile_max_err = float((before_out - after_out).abs().max().item())
-            print(f"  [B4 Compile-Away Verified] max_logit_err={compile_max_err:.2e}", flush=True)
+            print(f"  [{arm} Compile-Away Verified] max_logit_err={compile_max_err:.2e}", flush=True)
 
-        speed = _bench_compiled_speed(model, tok, amp_dtype=amp_dtype)
-        print(f"  [{arm} Compiled Speed] {speed}", flush=True)
+        speed = _bench_compiled_speed(model, tok, last_flores_cpt, amp_dtype=amp_dtype)
+        print(f"  [{arm} Compiled KV-Cached Speed] {speed}", flush=True)
 
         all_results["arms"][arm] = {
             "vocab_size": tok.vocab_size,
@@ -702,7 +785,8 @@ def main() -> None:
         gc.collect()
         torch.cuda.empty_cache()
 
-    out_path = work_dir / "mymr_hangul_4arm_results.json"
+    out_name = "mymr_hangul_v41_results.json" if suite == "v41" else "mymr_hangul_4arm_results.json"
+    out_path = work_dir / out_name
     out_path.write_text(json.dumps(all_results, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n===MYMR_HANGUL_JSON_START===", flush=True)
     print(json.dumps(all_results, ensure_ascii=False), flush=True)

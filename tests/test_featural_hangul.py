@@ -30,9 +30,18 @@ def test_all_four_arms_100pct_lossless_and_matched_vocab(tmp_path: Path) -> None
         '{"lang": "my", "num": 42, "text": "သူ့စာအုပ် ၃ အုပ်"}',
     ]
 
-    for arm in ("B1_utf8_bpe", "B2_syl_flat", "B3_jamo_flat", "B4_mymr_hangul"):
-        tok = train_arm_tokenizer(arm, corpus, vocab_size=512, min_frequency=2)
-        assert tok.vocab_size <= 512
+    for arm in (
+        "B1_utf8_bpe",
+        "B2_syl_flat",
+        "B3_jamo_flat",
+        "B4_mymr_hangul",
+        "C1_utf8_bpe",
+        "C2_syl_jamo_flat",
+        "C3_syl_jamo_feat",
+        "C4_morpheme_jamo",
+    ):
+        tok = train_arm_tokenizer(arm, corpus, vocab_size=600, min_frequency=2)
+        assert tok.vocab_size <= 600
 
         # Save + reload round-trip
         arm_dir = tmp_path / arm
@@ -45,7 +54,7 @@ def test_all_four_arms_100pct_lossless_and_matched_vocab(tmp_path: Path) -> None
             dec = reloaded.decode(ids)
             assert dec == s, f"[{arm}] Round-trip mismatch:\n  orig={s!r}\n  dec ={dec!r}"
 
-        if arm in ("B3_jamo_flat", "B4_mymr_hangul"):
+        if arm in ("B3_jamo_flat", "B4_mymr_hangul", "C2_syl_jamo_flat", "C3_syl_jamo_feat", "C4_morpheme_jamo"):
             slots, masks, is_jamo = build_vocab_featural_table(reloaded, max_syllables=4)
             assert len(slots) == reloaded.vocab_size
             assert len(masks) == reloaded.vocab_size
