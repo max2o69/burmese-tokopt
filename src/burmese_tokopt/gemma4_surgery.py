@@ -32,14 +32,15 @@ from typing import Any
 
 from tokenizers import Tokenizer
 
-# Match optional leading space + contiguous Burmese run + optional clause punctuation (။/၊)
+# Match optional leading space + contiguous Burmese letter run + optional clause punctuation (။/၊)
+# Excludes Myanmar digits U+1040..U+1049 (၀..၉) so digits remain 100% atomic for native math!
 # Aligns 100% with Gemma 4's native SentencePiece leading-▁ convention!
-_MY_SPAN_RE = re.compile(r" ?[\u1000-\u109F]+[။၊]?")
+_MY_SPAN_RE = re.compile(r" ?[\u1000-\u103F\u104A-\u109F]+[။၊]?")
 
 
 def is_my_char(c: str) -> bool:
     o = ord(c)
-    return 0x1000 <= o <= 0x109F
+    return 0x1000 <= o <= 0x109F and not (0x1040 <= o <= 0x1049)
 
 
 def is_clean_my_piece(s: str) -> bool:
@@ -230,7 +231,7 @@ def extend_gemma4_tokenizer_burmese(
         s1_cfg["added_tokens"] = [t for t in base_cfg.get("added_tokens", []) if t["content"] not in replaced_s1]
         tok1 = Tokenizer.from_str(json.dumps(s1_cfg, ensure_ascii=False))
 
-        clause_re = re.compile(r"(?: ?[\u1000-\u109F]+[။၊]?){2,}")
+        clause_re = re.compile(r"(?: ?[\u1000-\u103F\u104A-\u109F]+[။၊]?){2,}")
         clause_cnt: Counter[str] = Counter()
         for doc in docs_list[:10000]:
             for m in clause_re.finditer(unicodedata.normalize("NFC", doc)):
@@ -274,7 +275,7 @@ def extend_gemma4_tokenizer_burmese(
                 if sa.endswith(("။", "၊")):
                     continue
                 merged = sa + sb
-                if merged in vocab or len(merged) > 40 or merged.count("▁") > 2:
+                if merged in vocab or len(merged) > 28 or merged.count("▁") > 2:
                     continue
 
                 nid = _alloc_id()
