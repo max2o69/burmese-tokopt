@@ -1,0 +1,493 @@
+{
+  "suite": "v41",
+  "gpu": "Tesla T4",
+  "budget_mb": 150.0,
+  "ckpt_mbs": [
+    30.0,
+    75.0,
+    150.0
+  ],
+  "d_model": 512,
+  "n_layers": 10,
+  "vocab_size": 4096,
+  "arms": {
+    "C1_utf8_bpe": {
+      "vocab_size": 4096,
+      "train_bytes_per_tok": 8.79,
+      "total_steps": 1041,
+      "params_m": 33.57,
+      "train_sec": 490.9,
+      "compile_max_err": 0.0,
+      "compiled_speed": {
+        "kv_tokens_per_sec": 84.0,
+        "flores_chars_per_tok": 3.52,
+        "flores_eff_my_chars_per_sec": 295.7
+      },
+      "checkpoints": [
+        {
+          "tag": "30.0MB",
+          "mb_utf8": 30.0,
+          "step": 208,
+          "flores_my_bpb": 0.8322,
+          "flores_bpt": 9.98,
+          "flores_cpt": 3.52,
+          "head_bpb": 0.7029,
+          "head_bytes": 82104,
+          "mid_bpb": 0.8899,
+          "mid_bytes": 19971,
+          "tail_bpb": 1.4027,
+          "tail_bytes": 1056,
+          "blimp": {
+            "overall_acc_pct": 67.08,
+            "correct": 161,
+            "total": 240,
+            "aspiration_causative_pct": 56.67,
+            "classifier_semantics_pct": 61.67,
+            "creaky_possessive_sandhi_pct": 65.0,
+            "phonemic_orthographic_traps_pct": 85.0
+          }
+        },
+        {
+          "tag": "75.0MB+eqFLOP_521",
+          "mb_utf8": 75.1,
+          "step": 521,
+          "flores_my_bpb": 0.683,
+          "flores_bpt": 9.98,
+          "flores_cpt": 3.52,
+          "head_bpb": 0.5176,
+          "head_bytes": 82104,
+          "mid_bpb": 0.7961,
+          "mid_bytes": 19971,
+          "tail_bpb": 1.2748,
+          "tail_bytes": 1056,
+          "blimp": {
+            "overall_acc_pct": 71.67,
+            "correct": 172,
+            "total": 240,
+            "aspiration_causative_pct": 66.67,
+            "classifier_semantics_pct": 61.67,
+            "creaky_possessive_sandhi_pct": 68.33,
+            "phonemic_orthographic_traps_pct": 90.0
+          }
+        },
+        {
+          "tag": "150.0MB+eqFLOP_1041",
+          "mb_utf8": 150.0,
+          "step": 1041,
+          "flores_my_bpb": 0.6181,
+          "flores_bpt": 9.98,
+          "flores_cpt": 3.52,
+          "head_bpb": 0.4786,
+          "head_bytes": 82104,
+          "mid_bpb": 0.7314,
+          "mid_bytes": 19971,
+          "tail_bpb": 1.1889,
+          "tail_bytes": 1056,
+          "blimp": {
+            "overall_acc_pct": 80.0,
+            "correct": 192,
+            "total": 240,
+            "aspiration_causative_pct": 80.0,
+            "classifier_semantics_pct": 70.0,
+            "creaky_possessive_sandhi_pct": 71.67,
+            "phonemic_orthographic_traps_pct": 98.33
+          }
+        }
+      ]
+    },
+    "C2_syl_jamo_flat": {
+      "vocab_size": 4096,
+      "train_bytes_per_tok": 6.47,
+      "total_steps": 1416,
+      "params_m": 33.57,
+      "train_sec": 694.2,
+      "compile_max_err": 0.0,
+      "compiled_speed": {
+        "kv_tokens_per_sec": 74.4,
+        "flores_chars_per_tok": 2.429,
+        "flores_eff_my_chars_per_sec": 180.7
+      },
+      "checkpoints": [
+        {
+          "tag": "30.0MB",
+          "mb_utf8": 30.0,
+          "step": 283,
+          "flores_my_bpb": 0.6845,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.4873,
+          "head_bytes": 80613,
+          "mid_bpb": 0.7776,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.4783,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 77.08,
+            "correct": 185,
+            "total": 240,
+            "aspiration_causative_pct": 73.33,
+            "classifier_semantics_pct": 70.0,
+            "creaky_possessive_sandhi_pct": 75.0,
+            "phonemic_orthographic_traps_pct": 90.0
+          }
+        },
+        {
+          "tag": "eqFLOP_521",
+          "mb_utf8": 55.2,
+          "step": 521,
+          "flores_my_bpb": 0.6226,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.4172,
+          "head_bytes": 80613,
+          "mid_bpb": 0.7411,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.3727,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 84.17,
+            "correct": 202,
+            "total": 240,
+            "aspiration_causative_pct": 90.0,
+            "classifier_semantics_pct": 73.33,
+            "creaky_possessive_sandhi_pct": 76.67,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "75.0MB",
+          "mb_utf8": 75.0,
+          "step": 708,
+          "flores_my_bpb": 0.5937,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.3863,
+          "head_bytes": 80613,
+          "mid_bpb": 0.6839,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.3049,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 84.17,
+            "correct": 202,
+            "total": 240,
+            "aspiration_causative_pct": 88.33,
+            "classifier_semantics_pct": 80.0,
+            "creaky_possessive_sandhi_pct": 71.67,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "eqFLOP_1041",
+          "mb_utf8": 110.3,
+          "step": 1041,
+          "flores_my_bpb": 0.5661,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.3627,
+          "head_bytes": 80613,
+          "mid_bpb": 0.6132,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.2256,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 85.42,
+            "correct": 205,
+            "total": 240,
+            "aspiration_causative_pct": 81.67,
+            "classifier_semantics_pct": 85.0,
+            "creaky_possessive_sandhi_pct": 78.33,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "150.0MB",
+          "mb_utf8": 150.0,
+          "step": 1416,
+          "flores_my_bpb": 0.5496,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.3492,
+          "head_bytes": 80613,
+          "mid_bpb": 0.6046,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.1574,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 87.08,
+            "correct": 209,
+            "total": 240,
+            "aspiration_causative_pct": 86.67,
+            "classifier_semantics_pct": 85.0,
+            "creaky_possessive_sandhi_pct": 80.0,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        }
+      ]
+    },
+    "C3_syl_jamo_feat": {
+      "vocab_size": 4096,
+      "train_bytes_per_tok": 6.47,
+      "total_steps": 1416,
+      "params_m": 34.07,
+      "train_sec": 717.6,
+      "compile_max_err": 0.0,
+      "compiled_speed": {
+        "kv_tokens_per_sec": 75.1,
+        "flores_chars_per_tok": 2.429,
+        "flores_eff_my_chars_per_sec": 182.5
+      },
+      "checkpoints": [
+        {
+          "tag": "30.0MB",
+          "mb_utf8": 30.0,
+          "step": 283,
+          "flores_my_bpb": 0.8235,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.6793,
+          "head_bytes": 80613,
+          "mid_bpb": 0.846,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.6875,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 66.67,
+            "correct": 160,
+            "total": 240,
+            "aspiration_causative_pct": 61.67,
+            "classifier_semantics_pct": 55.0,
+            "creaky_possessive_sandhi_pct": 65.0,
+            "phonemic_orthographic_traps_pct": 85.0
+          }
+        },
+        {
+          "tag": "eqFLOP_521",
+          "mb_utf8": 55.2,
+          "step": 521,
+          "flores_my_bpb": 0.68,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.4669,
+          "head_bytes": 80613,
+          "mid_bpb": 0.7225,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.4658,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 75.0,
+            "correct": 180,
+            "total": 240,
+            "aspiration_causative_pct": 75.0,
+            "classifier_semantics_pct": 58.33,
+            "creaky_possessive_sandhi_pct": 70.0,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "75.0MB",
+          "mb_utf8": 75.0,
+          "step": 708,
+          "flores_my_bpb": 0.6292,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.4144,
+          "head_bytes": 80613,
+          "mid_bpb": 0.6722,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.3814,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 86.67,
+            "correct": 208,
+            "total": 240,
+            "aspiration_causative_pct": 86.67,
+            "classifier_semantics_pct": 78.33,
+            "creaky_possessive_sandhi_pct": 85.0,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "eqFLOP_1041",
+          "mb_utf8": 110.3,
+          "step": 1041,
+          "flores_my_bpb": 0.5889,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.3741,
+          "head_bytes": 80613,
+          "mid_bpb": 0.5899,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.1733,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 86.67,
+            "correct": 208,
+            "total": 240,
+            "aspiration_causative_pct": 81.67,
+            "classifier_semantics_pct": 85.0,
+            "creaky_possessive_sandhi_pct": 83.33,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "150.0MB",
+          "mb_utf8": 150.0,
+          "step": 1416,
+          "flores_my_bpb": 0.5678,
+          "flores_bpt": 6.89,
+          "flores_cpt": 2.429,
+          "head_bpb": 0.3636,
+          "head_bytes": 80613,
+          "mid_bpb": 0.5737,
+          "mid_bytes": 19809,
+          "tail_bpb": 1.0987,
+          "tail_bytes": 957,
+          "blimp": {
+            "overall_acc_pct": 86.25,
+            "correct": 207,
+            "total": 240,
+            "aspiration_causative_pct": 86.67,
+            "classifier_semantics_pct": 83.33,
+            "creaky_possessive_sandhi_pct": 80.0,
+            "phonemic_orthographic_traps_pct": 95.0
+          }
+        }
+      ]
+    },
+    "C4_morpheme_jamo": {
+      "vocab_size": 4096,
+      "train_bytes_per_tok": 7.42,
+      "total_steps": 1235,
+      "params_m": 33.57,
+      "train_sec": 612.2,
+      "compile_max_err": 0.0,
+      "compiled_speed": {
+        "kv_tokens_per_sec": 83.2,
+        "flores_chars_per_tok": 2.792,
+        "flores_eff_my_chars_per_sec": 232.4
+      },
+      "checkpoints": [
+        {
+          "tag": "30.0MB",
+          "mb_utf8": 30.0,
+          "step": 247,
+          "flores_my_bpb": 0.7076,
+          "flores_bpt": 7.92,
+          "flores_cpt": 2.792,
+          "head_bpb": 0.5537,
+          "head_bytes": 81222,
+          "mid_bpb": 0.7401,
+          "mid_bytes": 19881,
+          "tail_bpb": 1.6215,
+          "tail_bytes": 969,
+          "blimp": {
+            "overall_acc_pct": 76.67,
+            "correct": 184,
+            "total": 240,
+            "aspiration_causative_pct": 75.0,
+            "classifier_semantics_pct": 66.67,
+            "creaky_possessive_sandhi_pct": 70.0,
+            "phonemic_orthographic_traps_pct": 95.0
+          }
+        },
+        {
+          "tag": "eqFLOP_521",
+          "mb_utf8": 63.3,
+          "step": 521,
+          "flores_my_bpb": 0.6329,
+          "flores_bpt": 7.92,
+          "flores_cpt": 2.792,
+          "head_bpb": 0.4642,
+          "head_bytes": 81222,
+          "mid_bpb": 0.662,
+          "mid_bytes": 19881,
+          "tail_bpb": 1.5069,
+          "tail_bytes": 969,
+          "blimp": {
+            "overall_acc_pct": 80.83,
+            "correct": 194,
+            "total": 240,
+            "aspiration_causative_pct": 80.0,
+            "classifier_semantics_pct": 70.0,
+            "creaky_possessive_sandhi_pct": 76.67,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "75.0MB",
+          "mb_utf8": 75.0,
+          "step": 617,
+          "flores_my_bpb": 0.6122,
+          "flores_bpt": 7.92,
+          "flores_cpt": 2.792,
+          "head_bpb": 0.4481,
+          "head_bytes": 81222,
+          "mid_bpb": 0.6484,
+          "mid_bytes": 19881,
+          "tail_bpb": 1.385,
+          "tail_bytes": 969,
+          "blimp": {
+            "overall_acc_pct": 82.5,
+            "correct": 198,
+            "total": 240,
+            "aspiration_causative_pct": 80.0,
+            "classifier_semantics_pct": 75.0,
+            "creaky_possessive_sandhi_pct": 78.33,
+            "phonemic_orthographic_traps_pct": 96.67
+          }
+        },
+        {
+          "tag": "eqFLOP_1041",
+          "mb_utf8": 126.5,
+          "step": 1041,
+          "flores_my_bpb": 0.5723,
+          "flores_bpt": 7.92,
+          "flores_cpt": 2.792,
+          "head_bpb": 0.3932,
+          "head_bytes": 81222,
+          "mid_bpb": 0.587,
+          "mid_bytes": 19881,
+          "tail_bpb": 1.2908,
+          "tail_bytes": 969,
+          "blimp": {
+            "overall_acc_pct": 86.67,
+            "correct": 208,
+            "total": 240,
+            "aspiration_causative_pct": 86.67,
+            "classifier_semantics_pct": 85.0,
+            "creaky_possessive_sandhi_pct": 76.67,
+            "phonemic_orthographic_traps_pct": 98.33
+          }
+        },
+        {
+          "tag": "150.0MB",
+          "mb_utf8": 150.1,
+          "step": 1235,
+          "flores_my_bpb": 0.5651,
+          "flores_bpt": 7.92,
+          "flores_cpt": 2.792,
+          "head_bpb": 0.3862,
+          "head_bytes": 81222,
+          "mid_bpb": 0.5897,
+          "mid_bytes": 19881,
+          "tail_bpb": 1.2322,
+          "tail_bytes": 969,
+          "blimp": {
+            "overall_acc_pct": 88.33,
+            "correct": 212,
+            "total": 240,
+            "aspiration_causative_pct": 83.33,
+            "classifier_semantics_pct": 91.67,
+            "creaky_possessive_sandhi_pct": 80.0,
+            "phonemic_orthographic_traps_pct": 98.33
+          }
+        }
+      ]
+    }
+  },
+  "equal_flop_steps": [
+    521,
+    1041
+  ]
+}
