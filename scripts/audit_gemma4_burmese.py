@@ -257,7 +257,12 @@ def main() -> None:
     import torch
     import transformers
     from datasets import load_dataset
-    from transformers import AutoModelForCausalLM, AutoModelForImageTextToText, AutoTokenizer, BitsAndBytesConfig
+    from transformers import (
+        AutoModelForCausalLM,
+        AutoModelForImageTextToText,
+        AutoTokenizer,
+        BitsAndBytesConfig,
+    )
 
     print(
         f"=== Gemma 4 Native Burmese Audit ===\n"
