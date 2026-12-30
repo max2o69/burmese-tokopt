@@ -57,8 +57,8 @@ def _ensure_installed() -> Path:
     return repo_dir
 
 
-def _load_clean_burmese_data() -> tuple[list[str], list[str], list[str]]:
-    """Load held-out FLORES-200 MY + stream & clean ~25k pure-Unicode decontaminated MY docs."""
+def _load_clean_burmese_data(*, fw_limit: int = 24000) -> tuple[list[str], list[str], list[str]]:
+    """Load held-out FLORES-200 MY + stream & clean pure-Unicode decontaminated MY docs."""
     from datasets import load_dataset
 
     from burmese_tokopt.corpus_cleaner import clean_burmese_corpus
@@ -72,7 +72,7 @@ def _load_clean_burmese_data() -> tuple[list[str], list[str], list[str]]:
     raw_my: list[str] = []
     fw = load_dataset("HuggingFaceFW/fineweb-2", name="mya_Mymr", split="train", streaming=True)
     for i, row in enumerate(fw):
-        if i >= 24000:
+        if i >= fw_limit:
             break
         if row.get("text"):
             raw_my.append(row["text"][:8000])
@@ -525,9 +525,13 @@ def main() -> None:
     n_layers = int(pos[2]) if len(pos) > 2 else 10
     vocab_size = 65536 if suite == "v5_65k" else 4096
     ctx_len = 512
-    micro_bs = 8 if vocab_size >= 32768 else 16
-    grad_acc = 4 if vocab_size >= 32768 else 2  # eff_batch = 32 seqs = 16,384 tok/step always!
-    eval_bs = 8 if vocab_size >= 32768 else 16
+    if vocab_size >= 32768 and d_model >= 768:
+        micro_bs, grad_acc = 4, 8  # eff_batch = 32 seqs = 16,384 tok/step (safe ~6.5 GB VRAM on T4!)
+    elif vocab_size >= 32768:
+        micro_bs, grad_acc = 8, 4
+    else:
+        micro_bs, grad_acc = 16, 2
+    eval_bs = 4 if (vocab_size >= 32768 and d_model >= 768) else (8 if vocab_size >= 32768 else 16)
 
     repo_dir = _ensure_installed()
     work_dir_name = {
@@ -558,7 +562,8 @@ def main() -> None:
         flush=True,
     )
 
-    train_docs, eval_heldout, flores_my = _load_clean_burmese_data()
+    fw_limit = 38000 if budget_mb >= 200 else 24000
+    train_docs, eval_heldout, flores_my = _load_clean_burmese_data(fw_limit=fw_limit)
     syl_ranks = _build_syllable_frequency_ranks(train_docs)
     blimp_path = repo_dir / "data" / "blimp_myanmar_draft.jsonl"
 
@@ -813,7 +818,7 @@ def main() -> None:
 
     out_name = {
         "v41": "mymr_hangul_v41_results.json",
-        "v5_65k": "mymr_hangul_v5_65k_results.json",
+        "v5_65k": f"mymr_hangul_v5_65k_d{d_model}_results.json" if d_model != 512 else "mymr_hangul_v5_65k_results.json",
     }.get(suite, "mymr_hangul_4arm_results.json")
     out_path = work_dir / out_name
     out_path.write_text(json.dumps(all_results, ensure_ascii=False, indent=2), encoding="utf-8")
