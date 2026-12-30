@@ -39,6 +39,9 @@ def test_all_four_arms_100pct_lossless_and_matched_vocab(tmp_path: Path) -> None
         "C2_syl_jamo_flat",
         "C3_syl_jamo_feat",
         "C4_morpheme_jamo",
+        "D1_utf8_65k",
+        "D2_jamo_flat_65k",
+        "D3_comp_hangul_65k",
     ):
         tok = train_arm_tokenizer(arm, corpus, vocab_size=600, min_frequency=2)
         assert tok.vocab_size <= 600

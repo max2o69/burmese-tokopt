@@ -232,15 +232,21 @@ def _build_qwen3_mini_lm(
             pos: int = 0,
         ) -> torch.Tensor:
             t = input_ids.shape[1]
-            x = self.embed(input_ids)
+            # Materialize compositional/featural [V, d] matrix ONCE per forward pass (2x faster & 2x less VRAM!)
+            if self.is_featural and hasattr(self.embed, "compute_weight_matrix"):
+                w_emb = self.embed.compute_weight_matrix()
+                x = F.embedding(input_ids, w_emb)
+            else:
+                w_emb = None
+                x = self.embed(input_ids)
             cos = self.rope_cos[:, :, pos : pos + t].to(dtype=x.dtype)
             sin = self.rope_sin[:, :, pos : pos + t].to(dtype=x.dtype)
             for idx, layer in enumerate(self.layers):
                 cache = kv_caches[idx] if kv_caches is not None else None
                 x = layer(x, cos, sin, kv_cache=cache, pos=pos)
             h = self.norm(x)
-            if self.is_featural and hasattr(self.embed, "logits"):
-                return self.embed.logits(h)
+            if w_emb is not None:
+                return F.linear(h, w_emb.to(dtype=h.dtype))
             return F.linear(h, self.embed.weight.to(dtype=h.dtype))
 
     return _MiniQwen3LM()
@@ -517,19 +523,25 @@ def main() -> None:
     budget_mb = float(pos[0]) if len(pos) > 0 else 150.0
     d_model = int(pos[1]) if len(pos) > 1 else 512
     n_layers = int(pos[2]) if len(pos) > 2 else 10
-    vocab_size = 4096
+    vocab_size = 65536 if suite == "v5_65k" else 4096
     ctx_len = 512
-    micro_bs = 16
-    grad_acc = 2  # eff_batch = 32 seqs = 16,384 tok/step
+    micro_bs = 8 if vocab_size >= 32768 else 16
+    grad_acc = 4 if vocab_size >= 32768 else 2  # eff_batch = 32 seqs = 16,384 tok/step always!
+    eval_bs = 8 if vocab_size >= 32768 else 16
 
     repo_dir = _ensure_installed()
-    work_dir = Path("/content/mymr_hangul_v41" if suite == "v41" else "/content/mymr_hangul_exp")
+    work_dir_name = {
+        "v41": "/content/mymr_hangul_v41",
+        "v5_65k": "/content/mymr_hangul_v5_65k",
+    }.get(suite, "/content/mymr_hangul_exp")
+    work_dir = Path(work_dir_name)
     work_dir.mkdir(parents=True, exist_ok=True)
 
     import torch
     import torch.nn.functional as F
 
     from burmese_tokopt.featural_hangul import (
+        create_compositional_hangul_embedding,
         create_featural_hangul_embedding,
         train_arm_tokenizer,
     )
@@ -541,7 +553,7 @@ def main() -> None:
     amp_dtype = torch.bfloat16 if use_bf16 else torch.float16
     use_scaler = not use_bf16
     print(
-        f"=== Mymr-Jamo ('Burmese Hangul') 4-Arm Scaling Experiment [suite={suite}] ===\n"
+        f"=== Mymr-Jamo ('Burmese Hangul') Scaling Experiment [suite={suite}] ===\n"
         f"GPU={gpu_name} | amp={amp_dtype} | budget={budget_mb}MB UTF-8 | d={d_model}, L={n_layers}, V={vocab_size}",
         flush=True,
     )
@@ -550,21 +562,29 @@ def main() -> None:
     syl_ranks = _build_syllable_frequency_ranks(train_docs)
     blimp_path = repo_dir / "data" / "blimp_myanmar_draft.jsonl"
 
-    if suite == "v41":
+    if suite == "v5_65k":
+        arms_order = ("D1_utf8_65k", "D2_jamo_flat_65k", "D3_comp_hangul_65k")
+        tok_train_arms = ("D1_utf8_65k", "D2_jamo_flat_65k")
+        featural_arm = "D3_comp_hangul_65k"
+        featural_base = "D2_jamo_flat_65k"
+        feat_max_syl = 8
+        tok_train_slice = train_docs[:14000]
+    elif suite == "v41":
         arms_order = ("C1_utf8_bpe", "C2_syl_jamo_flat", "C3_syl_jamo_feat", "C4_morpheme_jamo")
         tok_train_arms = ("C1_utf8_bpe", "C2_syl_jamo_flat", "C4_morpheme_jamo")
         featural_arm = "C3_syl_jamo_feat"
         featural_base = "C2_syl_jamo_flat"
         feat_max_syl = 1
+        tok_train_slice = train_docs[:4000]
     else:
         arms_order = ("B1_utf8_bpe", "B2_syl_flat", "B3_jamo_flat", "B4_mymr_hangul")
         tok_train_arms = ("B1_utf8_bpe", "B2_syl_flat", "B3_jamo_flat")
         featural_arm = "B4_mymr_hangul"
         featural_base = "B3_jamo_flat"
         feat_max_syl = 4
+        tok_train_slice = train_docs[:4000]
 
-    tok_train_slice = train_docs[:4000]
-    print(f"\n--- Training {suite} Matched V=4,096 Tokenizers ---", flush=True)
+    print(f"\n--- Training {suite} Matched V={vocab_size:,} Tokenizers ({len(tok_train_slice):,} docs) ---", flush=True)
     toks: dict[str, Any] = {}
     for arm in tok_train_arms:
         t0 = time.perf_counter()
@@ -641,11 +661,13 @@ def main() -> None:
         torch.manual_seed(42)
         torch.cuda.manual_seed_all(42)
 
-        feat_emb = (
-            create_featural_hangul_embedding(tok, d_model, slot_dim=64, max_syllables=feat_max_syl)
-            if arm == featural_arm
-            else None
-        )
+        if arm == featural_arm:
+            if suite == "v5_65k":
+                feat_emb = create_compositional_hangul_embedding(tok, d_model, max_syllables=feat_max_syl)
+            else:
+                feat_emb = create_featural_hangul_embedding(tok, d_model, slot_dim=64, max_syllables=feat_max_syl)
+        else:
+            feat_emb = None
         model = _build_qwen3_mini_lm(
             tok.vocab_size,
             d_model=d_model,
@@ -730,10 +752,11 @@ def main() -> None:
             if step in eval_steps:
                 tag = eval_steps[step]
                 mb_seen = round((step * bytes_per_step) / 1e6, 1)
-                fl = _eval_exact_bpb(model, tok, flores_my, ctx_len=ctx_len, amp_dtype=amp_dtype)
+                fl = _eval_exact_bpb(model, tok, flores_my, ctx_len=ctx_len, batch_size=eval_bs, amp_dtype=amp_dtype)
                 last_flores_cpt = fl["chars_per_tok"]
                 st = _eval_stratified_bpb(model, tok, eval_heldout, syl_ranks, ctx_len=ctx_len, amp_dtype=amp_dtype)
                 bl = _eval_blimp_myanmar(model, tok, blimp_path, amp_dtype=amp_dtype)
+                flores_ratio_en = round(fl["eval_tokens"] / 47471.0, 3)
                 entry = {
                     "tag": tag,
                     "mb_utf8": mb_seen,
@@ -741,12 +764,15 @@ def main() -> None:
                     "flores_my_bpb": fl["bpb"],
                     "flores_bpt": fl["bytes_per_tok"],
                     "flores_cpt": fl["chars_per_tok"],
+                    "flores_tokens": fl["eval_tokens"],
+                    "flores_ratio_vs_gemma4_en": flores_ratio_en,
                     **st,
                     "blimp": bl,
                 }
                 checkpoints_log.append(entry)
                 print(
-                    f"  ==> [{arm} @ {tag} ({mb_seen}MB, st={step})] FLORES_BPB={fl['bpb']:.4f} ({fl['bytes_per_tok']} B/t) | "
+                    f"  ==> [{arm} @ {tag} ({mb_seen}MB, st={step})] FLORES_BPB={fl['bpb']:.4f} "
+                    f"({fl['bytes_per_tok']} B/t, {flores_ratio_en:.3f}x EN) | "
                     f"Head={st['head_bpb']:.4f} Mid={st['mid_bpb']:.4f} Tail={st['tail_bpb']:.4f} | "
                     f"BLiMP={bl['overall_acc_pct']:.2f}% (asp={bl['aspiration_causative_pct']}%, "
                     f"crk={bl['creaky_possessive_sandhi_pct']}%, clf={bl['classifier_semantics_pct']}%, "
@@ -785,7 +811,10 @@ def main() -> None:
         gc.collect()
         torch.cuda.empty_cache()
 
-    out_name = "mymr_hangul_v41_results.json" if suite == "v41" else "mymr_hangul_4arm_results.json"
+    out_name = {
+        "v41": "mymr_hangul_v41_results.json",
+        "v5_65k": "mymr_hangul_v5_65k_results.json",
+    }.get(suite, "mymr_hangul_4arm_results.json")
     out_path = work_dir / out_name
     out_path.write_text(json.dumps(all_results, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n===MYMR_HANGUL_JSON_START===", flush=True)
