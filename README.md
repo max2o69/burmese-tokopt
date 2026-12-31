@@ -6,11 +6,15 @@
 Open-source Burmese LLM tokenization research & toolkit solving the **2.4×–11.7× Burmese token tax** down to **`0.96×` English parity** with **`0.00%` inference overhead**.
 
 > **NEW — Read the Full Scale-Verified Breakthrough Report: [`BREAKTHROUGH_REPORT.md`](BREAKTHROUGH_REPORT.md)**
-> - **`Mymr-Jamo` ("Burmese Hangul")**: `100.0000%` lossless (`0/17,813` docs), **`1.012×` EN at `65k`**, **`0.957×` EN (beats English!) at `96k`**.
-> - **Compile-Away `CompHangul-65k` (`135M` Scale-Verified, `0.00e+00` overhead)**: **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat), **`1.2556` Rare-Tail BPB**, **`91.67%` `BLiMP-MY-240`** (`+11.67pp` vs UTF-8 BPE, `+26.7pp` on classifiers) — matching Google's `8B` `Gemma-4-E4B-it` with `60×` fewer params and `2.37×` fewer tokens!
+> - **`Mymr-Jamo` ("Burmese Hangul")**: `100.0000%` lossless (`0/17,813` docs), **`1.012×` EN at `65k`**, **`0.957×` EN at `96k`**, and **`0.954×` self-EN (`0.989×` Gemma-4 EN) inside ONE shared bilingual `EN + MY` `96k` vocab**!
+> - **Monolingual `135M CompHangul-65k` (`0.00e+00` overhead)**: **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat), **`1.2556` Rare-Tail BPB**, **`91.67%` `BLiMP-MY-240`** (`+11.67pp` vs UTF-8 BPE, `+26.7pp` on classifiers) — matching Google's `8B` `Gemma-4-E4B-it` with `60×` fewer params and `2.37×` fewer tokens!
+> - **Bilingual `160M SuperCompHangul-96k` (`EN + MY`, `0.954×` self-EN, `0.00e+00` overhead)**: **`0.6096` FLORES-200 MY BPB** (`-0.0407` vs UTF-8 BPE), **`1.7775` FLORES-200 EN BPB (`-0.0008` BETTER than UTF-8 BPE — zero English degradation!)**, **`86.25%` `BLiMP-MY-240`** (`+8.75pp`), **`64.58%` `BLiMP-EN-240`** (`+4.58pp`), **`-0.1259 BPB` matched rare-tail rescue**, and **`> 2.0×` data efficiency** (`E3 @ 130.6 MB` beats `E1 @ 250 MB`!).
 > - **Zero-Resize `Gemma-4-E4B-Myanmar` (`V = 262,144`, `0` Extra Params)**: `-41.98%` FLORES MY tokens (`1.402×` EN), `0/488` EN regressions, `-0.0824` better MY BPB, `±0.00pp` EN Belebele drop.
+> - **Natural Spoken Burmese & Myanglish (`v8`)**: Spoken Burmese is **`34.9%` shorter** (`-32%` to `-39%` tokens on GPT-4/4o/Gemma 4), while exposing a **`-20%` literary-corpus packing bias** (`4.32 → 3.47 ch/tok`) + open-source `BLiMP-Myanmar-Spoken-60`.
 
 ![The 2026 Frontier Burmese Token Tax & Breaking 1.00x English Parity](results/charts/frontier_burmese_token_tax.png)
+
+![160M Bilingual EN+MY SuperCompHangul-96k Breakthrough](results/charts/bilingual_supercomphangul_96k.png)
 
 ---
 

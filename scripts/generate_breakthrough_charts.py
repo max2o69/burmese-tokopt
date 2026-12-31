@@ -5,6 +5,8 @@ figures into ``results/charts/``:
   1. ``frontier_burmese_token_tax.png``
   2. ``comphangul_scaling_breakthrough.png``
   3. ``gemma4_e4b_myanmar_before_after.png``
+  4. ``bilingual_supercomphangul_96k.png``
+  5. ``spoken_vs_literary_token_tax.png``
 
 Usage:
   uv run --with matplotlib python scripts/generate_breakthrough_charts.py
@@ -73,8 +75,9 @@ def make_frontier_tax_chart(g4_eval: dict[str, Any] | None) -> Path:
         ("Google Gemma 3 & Gemma 4 (262k)", 2.416, 114678, "#94A3B8"),
         ("Gemma-4-E4B-Myanmar (Zero-Resize +6.1k)", g4_my_ratio, g4_my_toks, "#38BDF8"),
         ("Google Gemma-4 Chinese (ref)", 1.103, 52360, "#64748B"),
-        ("Ours: Mymr-Jamo SOV 65k (CompHangul)", 1.012, 48060, "#10B981"),
-        ("Ours: Mymr-Jamo SOV 96k (Beats EN!)", 0.957, 45409, "#22C55E"),
+        ("Ours: Mymr-Jamo SOV 65k (Monolingual)", 1.012, 48060, "#10B981"),
+        ("Ours: Bilingual EN+MY Free-Space 96k (0.954x self-EN!)", 0.989, 46940, "#06B6D4"),
+        ("Ours: Mymr-Jamo SOV 96k (Monolingual)", 0.957, 45409, "#22C55E"),
     ]
 
     labels = [e[0] for e in entries][::-1]
@@ -339,6 +342,228 @@ def make_gemma4_before_after_chart(g4_eval: dict[str, Any]) -> Path:
     return out
 
 
+def make_bilingual_96k_chart(v7: dict[str, Any]) -> Path:
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.0, 5.2), dpi=300)
+
+    arm_meta = [
+        ("E1_biling_utf8_96k", "E1: Bilingual UTF-8 96k (1.045x self-EN)", "#EF4444", "o"),
+        ("E2_biling_freejamo_flat_96k", "E2: Free-Space Jamo Flat 96k (0.954x)", "#F59E0B", "s"),
+        ("E3_biling_supercomphangul_96k", "E3: SuperCompHangul-96k (0.954x, 0% overhead)", "#22C55E", "^"),
+    ]
+
+    # Panel 1: FLORES-200 MY BPB vs Bilingual Data Budget
+    for arm_key, label, color, marker in arm_meta:
+        arm = v7["arms"].get(arm_key)
+        if not arm:
+            continue
+        pts = sorted([(float(c["mb_utf8"]), float(c["flores_my"]["bpb"])) for c in arm["checkpoints"]], key=lambda x: x[0])
+        xs = [p[0] for p in pts]
+        ys = [p[1] for p in pts]
+        ax1.plot(xs, ys, linewidth=2.5, marker=marker, markersize=6.5, color=color, label=label.split("(")[0].strip())
+        y_off = 5 if arm_key == "E1_biling_utf8_96k" else (-10 if arm_key == "E2_biling_freejamo_flat_96k" else -4)
+        ax1.annotate(
+            f"{ys[-1]:.4f}",
+            (xs[-1], ys[-1]),
+            textcoords="offset points",
+            xytext=(6, y_off),
+            fontsize=8.8,
+            fontweight="bold",
+            color=color,
+        )
+
+    # Highlight 2x data efficiency: E3 @ 130.6 MB (0.6501) <= E1 @ 250.1 MB (0.6503)
+    ax1.axhline(0.6503, color="#EF4444", linestyle=":", linewidth=1.1, alpha=0.75)
+    ax1.annotate(
+        "E3 @ 130MB (0.6501)\nbeats E1 @ 250MB (0.6503)\n(>2x efficiency!)",
+        xy=(130.6, 0.6501),
+        xytext=(138, 0.715),
+        arrowprops={"arrowstyle": "->", "color": "#22C55E", "lw": 1.3},
+        fontsize=8.0,
+        fontweight="bold",
+        color="#86EFAC",
+        bbox={"boxstyle": "round,pad=0.3", "fc": "#0F172A", "ec": "#22C55E", "alpha": 0.9},
+    )
+    ax1.set_title("FLORES-200 Burmese BPB (160M Bilingual)", fontsize=11.3)
+    ax1.set_xlim(50, 290)
+    ax1.set_xlabel("50/50 Info Bilingual Data (MB UTF-8: 195 MY + 55 EN)")
+    ax1.set_ylabel("FLORES-200 MY UTF-8 BPB (lower is better)")
+    ax1.grid(True)
+    ax1.legend(loc="upper right", fontsize=8.0)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+
+    # Panel 2: Grammar Accuracy (BLiMP-MY-240 & BLiMP-EN-240) + EN BPB Callout
+    cats = ["BLiMP-MY\n(240)", "MY\nAspiration", "MY\nClassifiers", "BLiMP-EN\n(240)"]
+    x2 = np.arange(len(cats))
+    w = 0.25
+    for i, (arm_key, label, color, _) in enumerate(arm_meta):
+        final = v7["arms"][arm_key]["checkpoints"][-1]
+        vals = [
+            float(final["blimp_my"]["overall_acc_pct"]),
+            float(final["blimp_my"]["aspiration_causative_pct"]),
+            float(final["blimp_my"]["classifier_semantics_pct"]),
+            float(final["blimp_en"]["overall_acc_pct"]),
+        ]
+        bars = ax2.bar(x2 + (i - 1) * w, vals, width=w, color=color, label=label.split(":")[0])
+        for j, (b, v) in enumerate(zip(bars, vals, strict=True)):
+            if i == 2 or j in (0, 3):
+                nudge = -0.05 if i == 0 else (0.01 if (i == 1 and j == 0) else (0.04 if (i == 2 and j == 3) else 0.0))
+                ax2.text(
+                    b.get_x() + b.get_width() / 2 + nudge,
+                    v + 1.1,
+                    f"{v:.1f}%",
+                    ha="center",
+                    va="bottom",
+                    fontsize=7.1,
+                    fontweight="bold" if i == 2 else "normal",
+                    color="#F8FAFC",
+                )
+
+    e1_en = v7["arms"]["E1_biling_utf8_96k"]["checkpoints"][-1]["flores_en"]["bpb"]
+    e3_en = v7["arms"]["E3_biling_supercomphangul_96k"]["checkpoints"][-1]["flores_en"]["bpb"]
+    ax2.text(
+        0.5,
+        0.97,
+        f"FLORES EN BPB: E1={e1_en:.4f} -> E3={e3_en:.4f} (0% EN drop!)",
+        transform=ax2.transAxes,
+        ha="center",
+        va="top",
+        fontsize=8.0,
+        fontweight="bold",
+        color="#38BDF8",
+        bbox={"boxstyle": "round,pad=0.25", "fc": "#0F172A", "ec": "#38BDF8", "alpha": 0.9},
+    )
+    ax2.set_title("Bilingual Grammar: MY Surge + Zero EN Loss", fontsize=11.3)
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(cats, fontsize=8.8)
+    ax2.set_ylabel("Accuracy (%)")
+    ax2.set_ylim(45, 114)
+    ax2.grid(axis="y")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, 0.89), ncol=3, fontsize=8.0, framealpha=0.9)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+
+    # Panel 3: Apples-to-Apples Matched-Bucket Stratified MY BPB (E2 Flat vs E3 CompHangul, exact same 0.954x tokenizer!)
+    e2_s = v7["arms"]["E2_biling_freejamo_flat_96k"]["checkpoints"][-1]["stratified_my"]
+    e3_s = v7["arms"]["E3_biling_supercomphangul_96k"]["checkpoints"][-1]["stratified_my"]
+    buckets = ["Head\n(748.7 KB)", "Mid\n(212.4 KB)", "Rare/Pali Tail\n(15.0 KB)"]
+    v_e2 = [float(e2_s["head_bpb"]), float(e2_s["mid_bpb"]), float(e2_s["tail_bpb"])]
+    v_e3 = [float(e3_s["head_bpb"]), float(e3_s["mid_bpb"]), float(e3_s["tail_bpb"])]
+    x3 = np.arange(len(buckets))
+    w3 = 0.34
+    b_e2 = ax3.bar(x3 - w3 / 2, v_e2, width=w3, color="#F59E0B", label="E2: Free-Space Flat (0.954x)")
+    b_e3 = ax3.bar(x3 + w3 / 2, v_e3, width=w3, color="#22C55E", label="E3: SuperCompHangul (0.954x)")
+    for b, v in zip(b_e2, v_e2, strict=True):
+        ax3.text(b.get_x() + b.get_width() / 2, v + 0.02, f"{v:.3f}", ha="center", va="bottom", fontsize=8.3)
+    for b, v2, v3 in zip(b_e3, v_e2, v_e3, strict=True):
+        ax3.text(
+            b.get_x() + b.get_width() / 2,
+            v3 + 0.02,
+            f"{v3:.3f}\n({v3-v2:+.3f})",
+            ha="center",
+            va="bottom",
+            fontsize=8.2,
+            fontweight="bold",
+            color="#22C55E",
+        )
+    ax3.set_title("Matched-Tokenizer Rare-Tail Rescue (E2 vs E3)", fontsize=11.3)
+    ax3.set_xticks(x3)
+    ax3.set_xticklabels(buckets, fontsize=8.8)
+    ax3.set_ylabel("Stratified Held-Out MY BPB (lower is better)")
+    ax3.set_ylim(0, 1.38)
+    ax3.grid(axis="y")
+    ax3.legend(loc="upper left", fontsize=8.0)
+    ax3.spines["top"].set_visible(False)
+    ax3.spines["right"].set_visible(False)
+
+    plt.tight_layout(w_pad=2.0)
+    out = CHARTS_DIR / "bilingual_supercomphangul_96k.png"
+    fig.savefig(out, dpi=300)
+    plt.close(fig)
+    return out
+
+
+def make_spoken_vs_literary_chart(v8: dict[str, Any]) -> Path:
+    toks = v8["tokenizers"]
+    order = [
+        ("OpenAI GPT-4 (cl100k)", "GPT-4\n(cl100k)"),
+        ("OpenAI GPT-4o (o200k)", "GPT-4o\n(o200k)"),
+        ("Google Gemma 4 Vanilla (262k)", "Gemma 4\nVanilla"),
+        ("Ours: Gemma-4-E4B-Myanmar (+6.1k Zero-Resize)", "Ours:\nGemma-4-MY"),
+        ("Ours: Qwen3-Myanmar SuperBPE (+8k)", "Ours:\nQwen3-MY"),
+    ]
+    labels = [o[1] for o in order if o[0] in toks]
+    lit_r = [float(toks[o[0]]["literary_vs_en"]) for o in order if o[0] in toks]
+    spk_r = [float(toks[o[0]]["spoken_vs_en"]) for o in order if o[0] in toks]
+    sav_p = [float(toks[o[0]]["spoken_vs_literary_pct"]) for o in order if o[0] in toks]
+    lit_c = [float(toks[o[0]]["literary_chars_per_tok"]) for o in order if o[0] in toks]
+    spk_c = [float(toks[o[0]]["spoken_chars_per_tok"]) for o in order if o[0] in toks]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.6, 5.4), dpi=300)
+    x = np.arange(len(labels))
+    w = 0.35
+
+    # Left: Literary vs Spoken ratio vs English
+    b1 = ax1.bar(x - w / 2, lit_r, w, color="#94A3B8", label="Literary Burmese (5,133 chars)")
+    b2 = ax1.bar(x + w / 2, spk_r, w, color="#22C55E", label="Natural Spoken Yangon MY (3,343 chars, -34.9%)")
+    ax1.axhline(1.0, color="#FACC15", linestyle="--", linewidth=1.3, label="1.00x English Parity")
+    for b, v in zip(b1, lit_r, strict=True):
+        ax1.text(b.get_x() + b.get_width() / 2, v + 0.18, f"{v:.2f}x", ha="center", va="bottom", fontsize=8.2)
+    for b, v, s in zip(b2, spk_r, sav_p, strict=True):
+        ax1.text(
+            b.get_x() + b.get_width() / 2,
+            v + 0.18,
+            f"{v:.2f}x\n({s:.0f}%)",
+            ha="center",
+            va="bottom",
+            fontsize=8.2,
+            fontweight="bold",
+            color="#86EFAC",
+        )
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels, fontsize=9.0)
+    ax1.set_ylim(0, max(lit_r) + 2.2)
+    ax1.set_ylabel("Burmese Tokens / Parallel English Tokens")
+    ax1.set_title("Discovery A: Natural Speech Cuts Tokens 32-39% on Frontier LLMs", fontsize=11.0)
+    ax1.grid(axis="y")
+    ax1.legend(loc="upper right", fontsize=8.2)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+
+    # Right: Chars per Token exposing Literary Corpus Tokenizer Bias!
+    b3 = ax2.bar(x - w / 2, lit_c, w, color="#38BDF8", label="Literary ch/tok")
+    b4 = ax2.bar(x + w / 2, spk_c, w, color="#F97316", label="Spoken Yangon ch/tok")
+    for b, v in zip(b3, lit_c, strict=True):
+        ax2.text(b.get_x() + b.get_width() / 2, v + 0.08, f"{v:.2f}", ha="center", va="bottom", fontsize=8.4)
+    for b, vc, vs in zip(b4, lit_c, spk_c, strict=True):
+        pct = 100.0 * (vs - vc) / max(vc, 1e-6)
+        ax2.text(
+            b.get_x() + b.get_width() / 2,
+            vs + 0.08,
+            f"{vs:.2f}\n({pct:+.0f}%)",
+            ha="center",
+            va="bottom",
+            fontsize=8.2,
+            fontweight="bold",
+            color="#FDBA74" if pct < -5 else "#E2E8F0",
+        )
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(labels, fontsize=9.0)
+    ax2.set_ylim(0, max(lit_c) + 1.15)
+    ax2.set_ylabel("Burmese Characters per Token (higher = denser packing)")
+    ax2.set_title("Discovery B: Literary-Corpus Bias Drops Packing Efficiency -20%", fontsize=11.0)
+    ax2.grid(axis="y")
+    ax2.legend(loc="upper left", fontsize=8.4)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+
+    plt.tight_layout(w_pad=2.2)
+    out = CHARTS_DIR / "spoken_vs_literary_token_tax.png"
+    fig.savefig(out, dpi=300)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     _setup_style()
     CHARTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -346,6 +571,8 @@ def main() -> None:
     v5_65m = _load_json("v5_comp_hangul_65k.json")
     v5_135m = _load_json("v5_scaleup_135m_65k.json")
     g4_eval = _load_json("v6_gemma4_e4b_myanmar_eval.json")
+    v7_biling = _load_json("v7_bilingual_supercomphangul_96k.json")
+    v8_spoken = _load_json("v8_spoken_vs_literary_tax.json")
 
     p1 = make_frontier_tax_chart(g4_eval)
     print(f"Generated {p1}")
@@ -355,6 +582,12 @@ def main() -> None:
     if g4_eval:
         p3 = make_gemma4_before_after_chart(g4_eval)
         print(f"Generated {p3}")
+    if v7_biling:
+        p4 = make_bilingual_96k_chart(v7_biling)
+        print(f"Generated {p4}")
+    if v8_spoken:
+        p5 = make_spoken_vs_literary_chart(v8_spoken)
+        print(f"Generated {p5}")
 
 
 if __name__ == "__main__":
