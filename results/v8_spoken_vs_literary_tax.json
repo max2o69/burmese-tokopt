@@ -1,0 +1,64 @@
+{
+  "num_parallel_triplets": 60,
+  "chars": {
+    "en": 3562,
+    "literary_my": 5133,
+    "spoken_my": 3343
+  },
+  "spoken_char_savings_vs_literary_pct": 34.9,
+  "tokenizers": {
+    "OpenAI GPT-4 (cl100k)": {
+      "en_tokens": 825,
+      "literary_tokens": 10089,
+      "spoken_tokens": 6127,
+      "literary_vs_en": 12.229,
+      "spoken_vs_en": 7.427,
+      "spoken_vs_literary_pct": -39.3,
+      "literary_chars_per_tok": 0.51,
+      "spoken_chars_per_tok": 0.55
+    },
+    "OpenAI GPT-4o (o200k)": {
+      "en_tokens": 780,
+      "literary_tokens": 2741,
+      "spoken_tokens": 1817,
+      "literary_vs_en": 3.514,
+      "spoken_vs_en": 2.329,
+      "spoken_vs_literary_pct": -33.7,
+      "literary_chars_per_tok": 1.87,
+      "spoken_chars_per_tok": 1.84
+    },
+    "Google Gemma 4 Vanilla (262k)": {
+      "en_tokens": 850,
+      "literary_tokens": 2028,
+      "spoken_tokens": 1371,
+      "literary_vs_en": 2.386,
+      "spoken_vs_en": 1.613,
+      "spoken_vs_literary_pct": -32.4,
+      "spoken_roundtrip_errors": 0,
+      "literary_chars_per_tok": 2.53,
+      "spoken_chars_per_tok": 2.44
+    },
+    "Ours: Gemma-4-E4B-Myanmar (+6.1k Zero-Resize)": {
+      "en_tokens": 850,
+      "literary_tokens": 1187,
+      "spoken_tokens": 964,
+      "literary_vs_en": 1.396,
+      "spoken_vs_en": 1.134,
+      "spoken_vs_literary_pct": -18.8,
+      "spoken_roundtrip_errors": 0,
+      "literary_chars_per_tok": 4.32,
+      "spoken_chars_per_tok": 3.47
+    },
+    "Ours: Qwen3-Myanmar SuperBPE (+8k)": {
+      "en_tokens": 826,
+      "literary_tokens": 1199,
+      "spoken_tokens": 911,
+      "literary_vs_en": 1.452,
+      "spoken_vs_en": 1.103,
+      "spoken_vs_literary_pct": -24.0,
+      "spoken_roundtrip_errors": 0,
+      "literary_chars_per_tok": 4.28,
+      "spoken_chars_per_tok": 3.67
+    }
+  }
+}
