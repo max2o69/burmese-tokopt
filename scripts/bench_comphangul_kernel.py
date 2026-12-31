@@ -215,34 +215,46 @@ def bench_config(
         return round(ms, 2), round(peak_mb, 1)
 
     # Verify exact gradient parity between legacy_dense_uncached and sparse_step_cache on micro-batch subset
-    emb.zero_grad(set_to_none=True)
-    for m in range(min(2, grad_acc)):
-        w = _legacy_dense_weight(emb)
-        loss = (F.embedding(micro_ids[m], w) * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
-        loss.backward()
-    g_ref = {n: p.grad.detach().clone() for n, p in emb.named_parameters() if p.grad is not None}
-
-    emb.zero_grad(set_to_none=True)
-    with emb.step_cache():
+    max_grad_diff: float | None = None
+    try:
+        emb.zero_grad(set_to_none=True)
         for m in range(min(2, grad_acc)):
-            w = emb.compute_weight_matrix()
+            w = _legacy_dense_weight(emb)
             loss = (F.embedding(micro_ids[m], w) * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
             loss.backward()
-    g_fast = {n: p.grad.detach().clone() for n, p in emb.named_parameters() if p.grad is not None}
-    max_grad_diff = max(float((g_ref[n] - g_fast[n]).abs().max().item()) for n in g_ref)
-    del g_ref, g_fast
+        g_ref = {n: p.grad.detach().clone() for n, p in emb.named_parameters() if p.grad is not None}
+
+        emb.zero_grad(set_to_none=True)
+        with emb.step_cache():
+            for m in range(min(2, grad_acc)):
+                w = emb.compute_weight_matrix()
+                loss = (F.embedding(micro_ids[m], w) * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
+                loss.backward()
+        g_fast = {n: p.grad.detach().clone() for n, p in emb.named_parameters() if p.grad is not None}
+        max_grad_diff = round(max(float((g_ref[n] - g_fast[n]).abs().max().item()) for n in g_ref), 8)
+        del g_ref, g_fast
+    except torch.OutOfMemoryError:
+        emb.zero_grad(set_to_none=True)
+        max_grad_diff = None
     if device.type == "cuda":
         torch.cuda.empty_cache()
 
     t_flat, mem_flat = _run_mode("flat_baseline")
-    t_dense, mem_dense = _run_mode("legacy_dense_uncached")
+    t_dense: float | None = None
+    mem_dense: float | None = None
+    try:
+        t_dense, mem_dense = _run_mode("legacy_dense_uncached")
+    except torch.OutOfMemoryError:
+        emb.zero_grad(set_to_none=True)
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
     t_sparse, _mem_sparse = _run_mode("sparse_uncached")
     t_fast, mem_fast = _run_mode("sparse_step_cache")
     t_untied, mem_untied = _run_mode("untied_active_subset")
 
     # Isolated CompHangul composition overhead (subtracting flat embed+lm_head matmul time)
-    dense_overhead_ms = max(0.01, t_dense - t_flat)
     fast_overhead_ms = max(0.01, t_fast - t_flat)
+    overhead_speedup = round(max(0.01, t_dense - t_flat) / fast_overhead_ms, 1) if t_dense is not None else None
 
     res = {
         "label": label,
@@ -253,18 +265,18 @@ def bench_config(
         "max_syllables": max_syllables,
         "grad_acc": grad_acc,
         "batch_toks": batch_toks,
-        "max_grad_diff_vs_dense": round(max_grad_diff, 8),
+        "max_grad_diff_vs_dense": max_grad_diff,
         "flat_embed_head_ms": t_flat,
-        "legacy_dense_ms": t_dense,
+        "legacy_dense_ms": t_dense if t_dense is not None else "OOM",
         "sparse_uncached_ms": t_sparse,
         "sparse_step_cache_ms": t_fast,
         "untied_active_subset_ms": t_untied,
-        "overhead_speedup_x": round(dense_overhead_ms / fast_overhead_ms, 1),
-        "total_embed_head_ratio_legacy": round(t_dense / max(t_flat, 1e-6), 2),
+        "overhead_speedup_x": overhead_speedup,
+        "total_embed_head_ratio_legacy": round(t_dense / max(t_flat, 1e-6), 2) if t_dense is not None else "OOM",
         "total_embed_head_ratio_fast": round(t_fast / max(t_flat, 1e-6), 3),
         "peak_vram_mb": {
             "flat": mem_flat,
-            "legacy_dense": mem_dense,
+            "legacy_dense": mem_dense if mem_dense is not None else "OOM",
             "sparse_step_cache": mem_fast,
             "untied_active_subset": mem_untied,
         },
@@ -429,11 +441,12 @@ def main() -> None:
         results.append(r)
         if is_cuda:
             torch.cuda.empty_cache()
+        gd_str = f"{r['max_grad_diff_vs_dense']:.2e}" if r["max_grad_diff_vs_dense"] is not None else "n/a(legacy OOM)"
         print(
-            f"[{label}] flat={r['flat_embed_head_ms']}ms | legacy_dense={r['legacy_dense_ms']}ms "
-            f"({r['total_embed_head_ratio_legacy']}x) | sparse_step_cache={r['sparse_step_cache_ms']}ms "
+            f"[{label}] flat={r['flat_embed_head_ms']}ms | legacy_dense={r['legacy_dense_ms']} "
+            f"({r['total_embed_head_ratio_legacy']}) | sparse_step_cache={r['sparse_step_cache_ms']}ms "
             f"({r['total_embed_head_ratio_fast']}x) | overhead_speedup={r['overhead_speedup_x']}x | "
-            f"untied_active={r['untied_active_subset_ms']}ms | max_grad_diff={r['max_grad_diff_vs_dense']:.2e}",
+            f"untied_active={r['untied_active_subset_ms']}ms | max_grad_diff={gd_str}",
             flush=True,
         )
 
