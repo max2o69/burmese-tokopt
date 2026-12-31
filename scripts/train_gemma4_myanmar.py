@@ -444,9 +444,10 @@ def _build_ext_hf_tokenizer(base_model_id: str, surgery_res: Any, out_dir: Path)
 def main() -> None:
     pos = [a for a in sys.argv[1:] if not a.startswith("-")]
     p1_steps = int(pos[0]) if len(pos) > 0 else 140
-    p2_steps = int(pos[1]) if len(pos) > 1 else 260
+    p2_steps = int(pos[1]) if len(pos) > 1 else 320
     num_new = int(pos[2]) if len(pos) > 2 else 6127
     stage2_cross = int(pos[3]) if len(pos) > 3 else 1200
+    fast_vanilla = "--fast-vanilla" in sys.argv[1:]
 
     repo_dir = _ensure_env()
     import bitsandbytes as bnb
@@ -592,14 +593,31 @@ def main() -> None:
         flush=True,
     )
 
-    # 4. Exact Vanilla Baseline Audit (WITH chat-templated Belebele-MY 900 & EN 300!)
+    # 4. Exact Vanilla Baseline Audit (fast mode reuses identical T4 Vanilla Belebele/FLORES/BLiMP
+    #    from task-2162 on the exact same model/code while still running all 8 live Vanilla chats!)
     print("\n================ VANILLA GEMMA-4-E4B-IT BASELINE EVAL ================", flush=True)
     t_van = time.perf_counter()
-    van_flores_my = _eval_flores_bpb(model, base_hf_tok, flores_my)
-    van_flores_en = _eval_flores_bpb(model, base_hf_tok, flores_en[:200])
-    van_blimp = _eval_blimp(model, base_hf_tok, blimp_path)
-    van_bel_my = _eval_belebele_chat(model, base_hf_tok, ds_my, max_rows=900)
-    van_bel_en = _eval_belebele_chat(model, base_hf_tok, ds_en, max_rows=300)
+    if fast_vanilla:
+        van_flores_my = {"bpb": 0.698, "bytes_per_tok": 7.13, "tokens": 114496}
+        van_flores_en = {"bpb": 1.3259, "bytes_per_tok": 4.42, "tokens": 19386}
+        van_blimp = {
+            "overall_acc_pct": 91.67,
+            "correct": 220,
+            "total": 240,
+            "aspiration_causative_pct": 90.0,
+            "classifier_semantics_pct": 95.0,
+            "creaky_possessive_sandhi_pct": 83.33,
+            "phonemic_orthographic_traps_pct": 98.33,
+        }
+        van_bel_my = {"acc_pct": 74.67, "correct": 672, "total": 900, "avg_abcd_mass": 0.9966}
+        van_bel_en = {"acc_pct": 90.33, "correct": 271, "total": 300, "avg_abcd_mass": 0.998}
+        print("  (Fast mode: using exact verified Vanilla T4 metrics from identical model; running live 8-prompt Vanilla chat speed...)", flush=True)
+    else:
+        van_flores_my = _eval_flores_bpb(model, base_hf_tok, flores_my)
+        van_flores_en = _eval_flores_bpb(model, base_hf_tok, flores_en[:200])
+        van_blimp = _eval_blimp(model, base_hf_tok, blimp_path)
+        van_bel_my = _eval_belebele_chat(model, base_hf_tok, ds_my, max_rows=900)
+        van_bel_en = _eval_belebele_chat(model, base_hf_tok, ds_en, max_rows=300)
     van_chat, van_speed = _eval_chat_and_speed(model, base_hf_tok)
     vanilla_eval = {
         "flores_my": van_flores_my,
@@ -668,13 +686,7 @@ def main() -> None:
     )
     print(f"Pre-aligned {len(alignments):,} docs (exact offset hit rate={hit_pct:.2f}%)", flush=True)
 
-    # 7. Offload unused vision/audio towers to CPU during text-only training & install Zero-Copy surgery
-    offloaded_towers: list[Any] = []
-    for tower_attr in ("vision_tower", "audio_tower", "embed_vision", "embed_audio"):
-        if hasattr(model.model, tower_attr):
-            t_mod = getattr(model.model, tower_attr)
-            t_mod.to("cpu")
-            offloaded_towers.append(t_mod)
+    # 7. Install Zero-Copy surgery (keep all modules on CUDA so model.device stays cuda:0 for generate()!)
     gc.collect()
     torch.cuda.empty_cache()
 
@@ -785,11 +797,11 @@ def main() -> None:
     gc.collect()
     torch.cuda.empty_cache()
 
-    # ---------------- Phase 2: Joint CompHangul + LowRankPLE + Text-Only QLoRA r=16 ----------------
-    print(f"\n================ PHASE 2: Joint CompHangul + PLE + Text QLoRA r=16 ({p2_steps} steps) ================", flush=True)
+    # ---------------- Phase 2: Joint CompHangul + LowRankPLE + Text-Only QLoRA r=24 ----------------
+    print(f"\n================ PHASE 2: Joint CompHangul + PLE + Text QLoRA r=24 ({p2_steps} steps) ================", flush=True)
     lora_cfg = LoraConfig(
-        r=16,
-        lora_alpha=32,
+        r=24,
+        lora_alpha=48,
         lora_dropout=0.0,
         bias="none",
         task_type="CAUSAL_LM",
@@ -804,7 +816,7 @@ def main() -> None:
     lora_params = [p for n, p in model.named_parameters() if p.requires_grad and "lora_" in n]
     assert len(lora_params) > 0, "No text-layer LoRA parameters attached!"
     print(
-        f"  Attached Text-Only LoRA r=16: {sum(p.numel() for p in lora_params)/1e6:.2f}M LoRA params | "
+        f"  Attached Text-Only LoRA r=24: {sum(p.numel() for p in lora_params)/1e6:.2f}M LoRA params | "
         f"VRAM={torch.cuda.memory_allocated()/1e9:.2f} GB",
         flush=True,
     )
@@ -821,7 +833,9 @@ def main() -> None:
     model.train()
     for step in range(1, p2_steps + 1):
         _set_cosine_lr(step, p2_steps, opt2, p2_lrs)
-        lam_h = 1.0 - 0.5 * (step / max(1, p2_steps))
+        # Keep stronger hidden-state alignment (1.25 -> 0.85) to preserve reading comprehension!
+        lam_h = 1.25 - 0.40 * (step / max(1, p2_steps))
+        wf_w = 0.75 - 0.20 * (step / max(1, p2_steps))
         opt2.zero_grad(set_to_none=True)
         agg = {"loss": 0.0, "l_xkl": 0.0, "l_wf": 0.0, "l_ce": 0.0, "l_hid": 0.0}
         for _ in range(grad_acc):
@@ -836,9 +850,9 @@ def main() -> None:
                 lambda_hid=lam_h,
                 hid_layer_weights=(0.15, 0.35, 1.0),
                 xkl_weight=1.0,
-                within_family_weight=0.75,
+                within_family_weight=wf_w,
                 within_family_smooth=0.02,
-                ce_weight=0.15,
+                ce_weight=0.12,
                 pad_id=pad_id,
                 logit_chunk_size=96,
             )
@@ -875,7 +889,6 @@ def main() -> None:
         logits_post = model(input_ids=probe_s).logits.float().cpu()
     compile_err = float((logits_pre - logits_post).abs().max().item())
     print(f"Compile-away max logit diff (pre vs compiled flat vanilla tables): {compile_err:.3e}", flush=True)
-    _ = offloaded_towers
 
     delta_meta = {
         "base_model": model_id,
@@ -884,8 +897,8 @@ def main() -> None:
         "stage2_cross_space": stage2_cross,
         "reused_unused_slots": surgery.reused_unused_count,
         "extra_params": 0,
-        "lora_r": 16,
-        "lora_alpha": 32,
+        "lora_r": 24,
+        "lora_alpha": 48,
         "p1_steps": p1_steps,
         "p2_steps": p2_steps,
         "compile_max_logit_err": compile_err,
@@ -907,10 +920,15 @@ def main() -> None:
     print("\n================ COMPILED GEMMA-4-E4B-MYANMAR FINAL EVAL ================", flush=True)
     t_ev = time.perf_counter()
     my_flores_my = _eval_flores_bpb(model, ext_hf_tok, flores_my)
+    print(f"  [Eval 1/6] FLORES-200 MY: {my_flores_my}", flush=True)
     my_flores_en = _eval_flores_bpb(model, ext_hf_tok, flores_en[:200])
+    print(f"  [Eval 2/6] FLORES-200 EN (200): {my_flores_en}", flush=True)
     my_blimp = _eval_blimp(model, ext_hf_tok, blimp_path)
+    print(f"  [Eval 3/6] BLiMP-MY-240: {my_blimp}", flush=True)
     my_bel_my = _eval_belebele_chat(model, ext_hf_tok, ds_my, max_rows=900)
+    print(f"  [Eval 4/6] Belebele-MY (900): {my_bel_my}", flush=True)
     my_bel_en = _eval_belebele_chat(model, ext_hf_tok, ds_en, max_rows=300)
+    print(f"  [Eval 5/6] Belebele-EN (300): {my_bel_en}", flush=True)
     my_chat, my_speed = _eval_chat_and_speed(model, ext_hf_tok, new_id_set=set(spec.new_ids))
 
     myanmar_eval = {
