@@ -63,6 +63,13 @@ _JAMO_SOV_PRETOK_REGEX = (
     rf"|{_ESC_CHAR}."
     r"|(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"
 )
+# Free-Space Mymr-Jamo BPE regex: lets Rust BPE naturally cross Burmese phrase spaces whenever
+# a cross-space pair beats within-chunk pairs -> 0.959x self-EN inside a shared 96k Bilingual EN+MY vocab!
+_JAMO_FREESPACE_PRETOK_REGEX = (
+    rf"(?:[\uE001-{_JAMO_MAX_CHAR}]+ ?)+[။၊]? ?"
+    rf"|{_ESC_CHAR}."
+    r"|(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"
+)
 _ALL_JAMO_CHARS: list[str] = [_ESC_CHAR, *sorted(_JAMO_DEC.keys())]
 _ASCII_MY_PUNCT: list[str] = list(
     string.printable.replace("\r", "").replace("\x0b", "").replace("\x0c", "") + "၀၁၂၃၄၅၆၇၈၉၊။"
@@ -320,14 +327,25 @@ def train_arm_tokenizer(
             p15_char_to_syl=p2s,
         )
 
-    # --- Original v4 Arms (B1/C1/D1, B2, B3, B4) & v5 65k SOV Arms (D2, D3) ---
+    # --- Original v4 Arms (B1/C1/D1/E1, B2, B3, B4), v5 65k SOV Arms (D2, D3), & v7 Free-Space Bilingual Arms (E2, E3) ---
+    uses_jamo_freespace = arm in (
+        "E2_biling_freejamo_flat_96k",
+        "E3_biling_supercomphangul_96k",
+        "E2_biling_freejamo_flat_65k",
+        "E3_biling_supercomphangul_65k",
+    )
     uses_jamo_sov = arm in ("D2_jamo_flat_65k", "D3_comp_hangul_65k")
-    uses_jamo = uses_jamo_sov or arm in ("B3_jamo_flat", "B4_mymr_hangul")
+    uses_jamo = uses_jamo_freespace or uses_jamo_sov or arm in ("B3_jamo_flat", "B4_mymr_hangul")
     syl_split = arm == "B2_syl_flat"
 
     if uses_jamo:
         tok = Tokenizer(models.BPE(byte_fallback=True))
-        pat = _JAMO_SOV_PRETOK_REGEX if uses_jamo_sov else _JAMO_PRETOK_REGEX
+        if uses_jamo_freespace:
+            pat = _JAMO_FREESPACE_PRETOK_REGEX
+        elif uses_jamo_sov:
+            pat = _JAMO_SOV_PRETOK_REGEX
+        else:
+            pat = _JAMO_PRETOK_REGEX
         tok.pre_tokenizer = pre_tokenizers.Split(Regex(pat), behavior="isolated")
         tok.decoder = decoders.Sequence([decoders.ByteFallback(), decoders.Fuse()])
         trainer = trainers.BpeTrainer(
@@ -558,7 +576,7 @@ def build_word_syllable_table(
     Returns:
       - ``word_syl_ids``: ``[V, max_syllables]`` canonical syllable IDs (``0 = pad``)
       - ``word_syl_mask``: ``[V, max_syllables]`` float mask (``1.0`` active, ``0.0`` pad)
-      - ``word_flags``: ``[V, 3]`` indicators ``(trailing_space, has_fullstop_။, has_comma_၊)``
+      - ``word_flags``: ``[V, 4]`` indicators ``(trailing_space, has_internal_space, has_fullstop_။, has_comma_၊)``
       - ``syl_jamo_slots``: ``[N_syl, 7]`` 7-slot phonemic tuple for each canonical syllable ID
       - ``is_jamo_tok``: ``[V]`` True iff token contains at least 1 Burmese Jamo syllable
     """
@@ -596,6 +614,7 @@ def build_word_syllable_table(
 
         flags = [
             1.0 if decoded_jamo.endswith(" ") else 0.0,
+            1.0 if " " in decoded_jamo.strip() else 0.0,
             1.0 if "။" in decoded_jamo else 0.0,
             1.0 if "၊" in decoded_jamo else 0.0,
         ]
@@ -698,8 +717,8 @@ def create_compositional_hangul_embedding(
             pos_b[0].zero_()
             self.pos_bias = nn.Parameter(pos_b)
 
-            # SOV trailing-space / clause-punctuation flags projection (zero-init for clean step-0 parity)
-            self.flag_weight = nn.Parameter(torch.zeros(3, embed_dim))
+            # SOV trailing-space / internal cross-space / clause-punctuation flags projection (zero-init)
+            self.flag_weight = nn.Parameter(torch.zeros(4, embed_dim))
 
             # Full-rank lexical residual E_lex (unconstrained norm, zero over-regularization!)
             is_jamo_mask = torch.tensor(is_jamo_list, dtype=torch.bool)
