@@ -424,6 +424,18 @@ def install_gemma4_zero_resize_surgery(
         def weight(self) -> torch.Tensor:
             return self.base.weight
 
+        @property
+        def embed_scale(self) -> Any:
+            return getattr(self.base, "embed_scale", 1.0)
+
+        @property
+        def padding_idx(self) -> int | None:
+            return getattr(self.base, "padding_idx", None)
+
+        @property
+        def num_embeddings(self) -> int:
+            return int(self.base.weight.shape[0])
+
         def active_weights(self) -> tuple[torch.Tensor, torch.Tensor]:
             """Compute differentiable ``(w_new [N_new, d], w_base_my [N_bmy, d])`` in fp32."""
             sj = self.syl_jamo_slots
@@ -492,6 +504,18 @@ def install_gemma4_zero_resize_surgery(
         def weight(self) -> torch.Tensor:
             return self.base.weight
 
+        @property
+        def embed_scale(self) -> Any:
+            return getattr(self.base, "embed_scale", 1.0)
+
+        @property
+        def padding_idx(self) -> int | None:
+            return getattr(self.base, "padding_idx", None)
+
+        @property
+        def num_embeddings(self) -> int:
+            return int(self.base.weight.shape[0])
+
         def forward(self, input_ids: torch.Tensor) -> torch.Tensor:
             base_out = self.base(input_ids)
             if self.teacher_mode:
@@ -522,6 +546,18 @@ def install_gemma4_zero_resize_surgery(
         @property
         def weight(self) -> torch.Tensor:
             return self.base.weight
+
+        @property
+        def embed_scale(self) -> Any:
+            return getattr(self.base, "embed_scale", 1.0)
+
+        @property
+        def padding_idx(self) -> int | None:
+            return getattr(self.base, "padding_idx", None)
+
+        @property
+        def num_embeddings(self) -> int:
+            return int(self.base.weight.shape[0])
 
         def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
             base_logits = self.base(hidden_states.to(dtype=self.base.weight.dtype))

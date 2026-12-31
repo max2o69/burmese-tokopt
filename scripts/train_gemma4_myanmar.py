@@ -178,10 +178,14 @@ def _format_belebele_prompt(row: dict[str, Any]) -> str:
     )
 
 
+def _model_device(model: Any) -> Any:
+    return model.get_input_embeddings().weight.device
+
+
 def _eval_belebele_chat(model: Any, tok: Any, rows: list[dict[str, Any]], *, max_rows: int = 900) -> dict[str, Any]:
     import torch
 
-    device = model.device
+    device = _model_device(model)
     opt_ids = [tok.encode(ch, add_special_tokens=False)[-1] for ch in ("A", "B", "C", "D")]
     opt_ids_sp = [tok.encode(ch, add_special_tokens=False)[-1] for ch in (" A", " B", " C", " D")]
 
@@ -214,7 +218,7 @@ def _eval_flores_bpb(model: Any, tok: Any, passages: list[str]) -> dict[str, Any
     import torch
     import torch.nn.functional as F
 
-    device = model.device
+    device = _model_device(model)
     tot_nats = 0.0
     tot_bytes = 0
     tot_toks = 0
@@ -244,7 +248,7 @@ def _eval_blimp(model: Any, tok: Any, blimp_path: Path) -> dict[str, Any]:
     import torch.nn.functional as F
 
     rows = [json.loads(line) for line in blimp_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    device = model.device
+    device = _model_device(model)
     bos_id = tok.bos_token_id
 
     def _nll(s: str) -> float:
@@ -291,7 +295,7 @@ def _eval_chat_and_speed(
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     import torch
 
-    device = model.device
+    device = _model_device(model)
     stop_ids = [x for x in (tok.eos_token_id, tok.convert_tokens_to_ids("<turn|>")) if isinstance(x, int) and x >= 0]
     samples: list[dict[str, Any]] = []
     tot_gen_toks = 0
@@ -369,7 +373,7 @@ def _generate_on_policy_rollouts(model: Any, tok: Any) -> tuple[list[tuple[str, 
     """Generate fluent on-policy Vanilla Gemma-4-E4B-it MY & EN chat rollouts."""
     import torch
 
-    device = model.device
+    device = _model_device(model)
     stop_ids = [x for x in (tok.eos_token_id, tok.convert_tokens_to_ids("<turn|>")) if isinstance(x, int) and x >= 0]
     my_rolls: list[tuple[str, int]] = []
     en_rolls: list[str] = []
@@ -581,14 +585,9 @@ def main() -> None:
     model = AutoModelForImageTextToText.from_pretrained(
         model_id, quantization_config=bnb_cfg, device_map="cuda", dtype=torch.float16
     )
-    for tower_attr in ("vision_tower", "audio_tower", "embed_vision", "embed_audio"):
-        if hasattr(model.model, tower_attr):
-            getattr(model.model, tower_attr).to("cpu")
-    gc.collect()
-    torch.cuda.empty_cache()
     model.eval()
     print(
-        f"Loaded {model_id} (text-only VRAM={torch.cuda.memory_allocated()/1e9:.2f} GB, "
+        f"Loaded {model_id} (VRAM={torch.cuda.memory_allocated()/1e9:.2f} GB, "
         f"softcap={get_gemma4_logit_softcap(model)})",
         flush=True,
     )
@@ -669,7 +668,16 @@ def main() -> None:
     )
     print(f"Pre-aligned {len(alignments):,} docs (exact offset hit rate={hit_pct:.2f}%)", flush=True)
 
-    # 7. Install Zero-Copy SparseCompHangulEmbed + SparseLowRankPLE + SparseTiedOutputHead
+    # 7. Offload unused vision/audio towers to CPU during text-only training & install Zero-Copy surgery
+    offloaded_towers: list[Any] = []
+    for tower_attr in ("vision_tower", "audio_tower", "embed_vision", "embed_audio"):
+        if hasattr(model.model, tower_attr):
+            t_mod = getattr(model.model, tower_attr)
+            t_mod.to("cpu")
+            offloaded_towers.append(t_mod)
+    gc.collect()
+    torch.cuda.empty_cache()
+
     spec = build_gemma4_partition_spec(base_tok_json, surgery)
     handles = install_gemma4_zero_resize_surgery(
         model, spec=spec, new_token_map=surgery.new_token_map, ple_rank=64, max_syllables=8
@@ -860,10 +868,14 @@ def main() -> None:
     with torch.inference_mode():
         logits_pre = model(input_ids=probe_s).logits.float().cpu()
     compiled_delta = compile_gemma4_surgery_inplace(model, handles)
+    del comp_embed, ple_mod
+    gc.collect()
+    torch.cuda.empty_cache()
     with torch.inference_mode():
         logits_post = model(input_ids=probe_s).logits.float().cpu()
     compile_err = float((logits_pre - logits_post).abs().max().item())
     print(f"Compile-away max logit diff (pre vs compiled flat vanilla tables): {compile_err:.3e}", flush=True)
+    _ = offloaded_towers
 
     delta_meta = {
         "base_model": model_id,
