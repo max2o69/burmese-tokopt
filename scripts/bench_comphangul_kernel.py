@@ -157,15 +157,16 @@ def bench_config(
         device=device,
     )
     flat = nn.Embedding(vocab_size, d_model).to(device)
-    g = torch.Generator().manual_seed(99)
+    g = torch.Generator(device=device).manual_seed(99)
     micro_ids = [torch.randint(0, vocab_size, (batch_toks,), generator=g, device=device) for _ in range(grad_acc)]
-    micro_h = [torch.randn(batch_toks, d_model, device=device) * 0.05 for _ in range(grad_acc)]
-    micro_g_out = [torch.randn(batch_toks, d_model, device=device) * 0.01 for _ in range(grad_acc)]
+    micro_h = [torch.randn(batch_toks, d_model, generator=g, device=device) * 0.05 for _ in range(grad_acc)]
+    micro_g_out = [torch.randn(batch_toks, d_model, generator=g, device=device) * 0.01 for _ in range(grad_acc)]
 
     # 1) Measure isolated embedding + tied-lm_head projection step time (focusing purely on embed+head!)
     # Note: on full Transformer training, Transformer blocks dominate -> embedding overhead fraction is even smaller!
     def _run_mode(mode: str) -> tuple[float, float]:
         if device.type == "cuda":
+            torch.cuda.empty_cache()
             torch.cuda.reset_peak_memory_stats(device)
         # Warmup 1 step
         for it in range(n_steps + 1):
@@ -176,21 +177,21 @@ def bench_config(
                 flat.zero_grad(set_to_none=True)
                 for m in range(grad_acc):
                     x = F.embedding(micro_ids[m], flat.weight)
-                    loss = (x * micro_g_out[m]).sum() + (micro_h[m] @ flat.weight.T).mean()
+                    loss = (x * micro_g_out[m]).sum() + F.linear(micro_h[m], flat.weight).mean()
                     loss.backward()
             elif mode == "legacy_dense_uncached":
                 emb.zero_grad(set_to_none=True)
                 for m in range(grad_acc):
                     w = _legacy_dense_weight(emb)
                     x = F.embedding(micro_ids[m], w)
-                    loss = (x * micro_g_out[m]).sum() + (micro_h[m] @ w.T).mean()
+                    loss = (x * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
                     loss.backward()
             elif mode == "sparse_uncached":
                 emb.zero_grad(set_to_none=True)
                 for m in range(grad_acc):
                     w = emb.compute_weight_matrix()
                     x = F.embedding(micro_ids[m], w)
-                    loss = (x * micro_g_out[m]).sum() + (micro_h[m] @ w.T).mean()
+                    loss = (x * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
                     loss.backward()
             elif mode == "sparse_step_cache":
                 emb.zero_grad(set_to_none=True)
@@ -198,7 +199,7 @@ def bench_config(
                     for m in range(grad_acc):
                         w = emb.compute_weight_matrix()
                         x = F.embedding(micro_ids[m], w)
-                        loss = (x * micro_g_out[m]).sum() + (micro_h[m] @ w.T).mean()
+                        loss = (x * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
                         loss.backward()
             elif mode == "untied_active_subset":
                 emb.zero_grad(set_to_none=True)
@@ -209,13 +210,15 @@ def bench_config(
         _sync(device)
         ms = ((time.perf_counter() - t0) / n_steps) * 1000.0
         peak_mb = (torch.cuda.max_memory_allocated(device) / 1e6) if device.type == "cuda" else 0.0
+        flat.zero_grad(set_to_none=True)
+        emb.zero_grad(set_to_none=True)
         return round(ms, 2), round(peak_mb, 1)
 
     # Verify exact gradient parity between legacy_dense_uncached and sparse_step_cache on micro-batch subset
     emb.zero_grad(set_to_none=True)
     for m in range(min(2, grad_acc)):
         w = _legacy_dense_weight(emb)
-        loss = (F.embedding(micro_ids[m], w) * micro_g_out[m]).sum() + (micro_h[m] @ w.T).mean()
+        loss = (F.embedding(micro_ids[m], w) * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
         loss.backward()
     g_ref = {n: p.grad.detach().clone() for n, p in emb.named_parameters() if p.grad is not None}
 
@@ -223,16 +226,23 @@ def bench_config(
     with emb.step_cache():
         for m in range(min(2, grad_acc)):
             w = emb.compute_weight_matrix()
-            loss = (F.embedding(micro_ids[m], w) * micro_g_out[m]).sum() + (micro_h[m] @ w.T).mean()
+            loss = (F.embedding(micro_ids[m], w) * micro_g_out[m]).sum() + F.linear(micro_h[m], w).mean()
             loss.backward()
     g_fast = {n: p.grad.detach().clone() for n, p in emb.named_parameters() if p.grad is not None}
     max_grad_diff = max(float((g_ref[n] - g_fast[n]).abs().max().item()) for n in g_ref)
+    del g_ref, g_fast
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
 
     t_flat, mem_flat = _run_mode("flat_baseline")
     t_dense, mem_dense = _run_mode("legacy_dense_uncached")
     t_sparse, _mem_sparse = _run_mode("sparse_uncached")
     t_fast, mem_fast = _run_mode("sparse_step_cache")
     t_untied, mem_untied = _run_mode("untied_active_subset")
+
+    del emb, flat, micro_ids, micro_h, micro_g_out
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
 
     # Isolated CompHangul composition overhead (subtracting flat embed+lm_head matmul time)
     dense_overhead_ms = max(0.01, t_dense - t_flat)
@@ -317,7 +327,7 @@ def bench_e2e_160m_transformer(device: torch.device) -> dict[str, Any]:
             return self.norm(x)
 
     backbone = _Backbone().to(device)
-    g = torch.Generator().manual_seed(7)
+    g = torch.Generator(device=device).manual_seed(7)
     batches_x = [torch.randint(0, vocab_size, (micro_bs, seq_len), generator=g, device=device) for _ in range(grad_acc)]
     batches_y = [torch.randint(0, vocab_size, (micro_bs, seq_len), generator=g, device=device) for _ in range(grad_acc)]
 
@@ -399,8 +409,8 @@ def main() -> None:
     # Use smaller d_model/steps on CPU for crisp 20s local run, full d_model=768 on CUDA!
     is_cuda = device.type == "cuda"
     d_model = 768 if is_cuda else 256
-    batch_toks = 2048 if is_cuda else 512
-    n_steps = 5 if is_cuda else 2
+    batch_toks = 512
+    n_steps = 4 if is_cuda else 2
 
     configs = [
         ("bilingual_96k_50pct_my", 98304, 48000, 3800, d_model, 12, 16),
