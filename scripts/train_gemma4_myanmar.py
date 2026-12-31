@@ -58,6 +58,7 @@ def _ensure_env() -> Path:
             "install",
             "-q",
             "-U",
+            str(repo_dir),
             "transformers",
             "peft",
             "accelerate",
