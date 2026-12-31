@@ -103,7 +103,7 @@ def make_frontier_tax_chart(g4_eval: dict[str, Any] | None) -> Path:
 
     ax.set_yticks(y)
     ax.set_yticklabels(labels, fontsize=9.8)
-    ax.set_xlim(0, 14.3)
+    ax.set_xlim(0, 15.4)
     ax.set_xlabel("Burmese Token Fertility Ratio vs English (488 Identical Parallel FLORES-200 Passages)")
     ax.set_title("The 2026 Frontier Burmese Token Tax & Breaking 1.00x English Parity", pad=14)
     ax.grid(axis="x", zorder=0)
@@ -151,17 +151,19 @@ def make_comphangul_scaling_chart(v5_65m: dict[str, Any] | None, v5_135m: dict[s
             lbl = f"{label.split(':')[0]} ({suffix})" if (v5_65m and v5_135m) else label
             ax1.plot(xs, ys, linestyle=ls, linewidth=lw, marker=marker, markersize=6, color=color, label=lbl)
             if suffix == "135M" or not v5_135m:
+                y_off = 6 if arm_key == "D1_utf8_65k" else (-9 if arm_key == "D2_jamo_flat_65k" else -3)
                 ax1.annotate(
                     f"{ys[-1]:.4f}",
                     (xs[-1], ys[-1]),
                     textcoords="offset points",
-                    xytext=(6, -3),
-                    fontsize=8.8,
+                    xytext=(6, y_off),
+                    fontsize=8.6,
                     fontweight="bold",
                     color=color,
                 )
 
-    ax1.set_title("FLORES-200 Burmese BPB vs Data Budget (V = 65,536)")
+    ax1.set_title("FLORES-200 Burmese BPB vs Data Budget (V = 65,536)", fontsize=12)
+    ax1.set_xlim(22, 282)
     ax1.set_xlabel("Pure-Unicode Burmese Training Data (MB UTF-8)")
     ax1.set_ylabel("FLORES-200 Burmese UTF-8 BPB (lower is better)")
     ax1.grid(True)
@@ -191,18 +193,19 @@ def make_comphangul_scaling_chart(v5_65m: dict[str, Any] | None, v5_135m: dict[s
             bars = ax2.bar(x + (i - 1) * width, vals, width=width, color=color, label=label.split("(")[0].strip())
             for b, v in zip(bars, vals, strict=True):
                 if i == 2 or ck_idx_is_overall(b, x[0] + (i - 1) * width):
+                    x_nudge = -0.04 if i == 0 else (0.04 if i == 1 else 0.0)
                     ax2.text(
-                        b.get_x() + b.get_width() / 2.0,
-                        v + 1.0,
+                        b.get_x() + b.get_width() / 2.0 + x_nudge,
+                        v + 1.1,
                         f"{v:.1f}%",
                         ha="center",
                         va="bottom",
-                        fontsize=7.6,
+                        fontsize=7.4,
                         fontweight="bold" if i == 2 else "normal",
                         color="#F8FAFC",
                     )
 
-    ax2.set_title(f"BLiMP-Myanmar-240 Accuracy at 1.02x EN ({scale_tag})")
+    ax2.set_title(f"BLiMP-Myanmar-240 Accuracy at 1.02x EN ({scale_tag})", fontsize=12)
     ax2.set_xticks(x)
     ax2.set_xticklabels([c[1] for c in cats], fontsize=9.2)
     ax2.set_ylabel("Minimal-Pair Accuracy (%)")
@@ -231,78 +234,81 @@ def make_gemma4_before_after_chart(g4_eval: dict[str, Any]) -> Path:
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.4), dpi=300)
 
-    # Left panel: Token Efficiency & Generation Throughput
-    metrics_l = ["FLORES MY\nTokens (k)", "Burmese\nChars / Tok", "Live T4 Speed\n(MY chars/s)"]
+    # Left panel: Input/Prefill Compression & Language Modeling (BPB)
+    metrics_l = ["FLORES MY\nTokens (k)\n(lower better)", "FLORES MY\nBytes / Tok\n(higher better)", "FLORES MY\nUTF-8 BPB\n(lower better)", "FLORES EN\nUTF-8 BPB\n(lower better)"]
     van_l = [
         van["flores_my"]["tokens"] / 1000.0,
-        van["speed"]["avg_chars_per_tok"],
-        van["speed"]["avg_my_chars_per_sec"],
+        van["flores_my"]["bytes_per_tok"],
+        van["flores_my"]["bpb"],
+        van["flores_en_200"]["bpb"],
     ]
     mya_l = [
         mya["flores_my"]["tokens"] / 1000.0,
-        mya["speed"]["avg_chars_per_tok"],
-        mya["speed"]["avg_my_chars_per_sec"],
+        mya["flores_my"]["bytes_per_tok"],
+        mya["flores_my"]["bpb"],
+        mya["flores_en_200"]["bpb"],
     ]
-    # Normalize each bar pair to Vanilla = 100% for crisp visual comparison with raw labels!
-    van_norm = [100.0, 100.0, 100.0]
+    van_norm = [100.0] * len(metrics_l)
     mya_norm = [100.0 * (m / max(v, 1e-6)) for m, v in zip(mya_l, van_l, strict=True)]
 
     x1 = np.arange(len(metrics_l))
     w = 0.34
     b1 = ax1.bar(x1 - w / 2, van_norm, w, label="Vanilla Gemma-4-E4B-it", color="#64748B")
-    b2 = ax1.bar(x1 + w / 2, mya_norm, w, label="Gemma-4-E4B-Myanmar (Zero-Resize)", color="#38BDF8")
+    b2 = ax1.bar(x1 + w / 2, mya_norm, w, label="Gemma-4-E4B-Myanmar (+6.1k Zero-Resize)", color="#38BDF8")
 
-    raw_lbl_v = [f"{van_l[0]:.1f}k", f"{van_l[1]:.2f}", f"{van_l[2]:.1f}"]
+    raw_lbl_v = [f"{van_l[0]:.1f}k", f"{van_l[1]:.2f}", f"{van_l[2]:.3f}", f"{van_l[3]:.3f}"]
     raw_lbl_m = [
         f"{mya_l[0]:.1f}k\n(-{surg['flores_my_token_reduction_pct']:.1f}%)",
         f"{mya_l[1]:.2f}\n({mya_l[1]/max(van_l[1],1e-6):.2f}x)",
-        f"{mya_l[2]:.1f}\n({mya_l[2]/max(van_l[2],1e-6):.2f}x)",
+        f"{mya_l[2]:.3f}\n({mya_l[2]-van_l[2]:+.3f})",
+        f"{mya_l[3]:.3f}\n({mya_l[3]-van_l[3]:+.3f})",
     ]
     for bar, txt in zip(b1, raw_lbl_v, strict=True):
-        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 3, txt, ha="center", va="bottom", fontsize=8.8)
+        ax1.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 4, txt, ha="center", va="bottom", fontsize=8.3)
     for bar, txt in zip(b2, raw_lbl_m, strict=True):
+        y_pos = max(bar.get_height() + 4, 104.5 if bar.get_height() > 75 and bar.get_height() < 98 else bar.get_height() + 4)
         ax1.text(
             bar.get_x() + bar.get_width() / 2,
-            bar.get_height() + 3,
+            y_pos,
             txt,
             ha="center",
             va="bottom",
-            fontsize=8.8,
+            fontsize=8.3,
             fontweight="bold",
             color="#38BDF8",
         )
 
     ax1.axhline(100.0, color="#94A3B8", linestyle=":", linewidth=1.0)
     ax1.set_xticks(x1)
-    ax1.set_xticklabels(metrics_l, fontsize=9.8)
+    ax1.set_xticklabels(metrics_l, fontsize=8.8)
     ax1.set_ylabel("Relative to Vanilla Gemma-4-E4B-it (%)")
-    ax1.set_ylim(0, max(195.0, max(mya_norm) + 32.0))
-    ax1.set_title("Efficiency & Throughput (V = 262,144, 0 Extra Params)")
+    ax1.set_ylim(0, max(210.0, max(mya_norm) + 36.0))
+    ax1.set_title("Zero-Resize Compression & BPB (V = 262k, 0 Extra Params)", fontsize=11.5)
     ax1.grid(axis="y")
-    ax1.legend(loc="upper left", fontsize=8.8)
+    ax1.legend(loc="upper right", fontsize=8.2)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
-    # Right panel: Quality & Zero-Regression Benchmarks
-    metrics_r = ["Belebele-MY\n(900 MCQ)", "Belebele-EN\n(300 MCQ)", "BLiMP-MY\n(240 Pairs)", "Clean Stop\nRate (%)"]
+    # Right panel: Quality & Zero-Regression Guardrails (vs Vanilla & Qwen3-4B)
+    metrics_r = ["Belebele-EN\n(300 MCQ)", "Belebele-MY\n(900 MCQ)", "BLiMP-MY\n(240 Pairs)", "Belebele-MY\nA-D Mass"]
     van_r = [
-        van["belebele_my_900"]["acc_pct"],
         van["belebele_en_300"]["acc_pct"],
+        van["belebele_my_900"]["acc_pct"],
         van["blimp_my"]["overall_acc_pct"],
-        van["speed"]["clean_stop_pct"],
+        100.0 * van["belebele_my_900"]["avg_abcd_mass"],
     ]
     mya_r = [
-        mya["belebele_my_900"]["acc_pct"],
         mya["belebele_en_300"]["acc_pct"],
+        mya["belebele_my_900"]["acc_pct"],
         mya["blimp_my"]["overall_acc_pct"],
-        mya["speed"]["clean_stop_pct"],
+        100.0 * mya["belebele_my_900"]["avg_abcd_mass"],
     ]
     x2 = np.arange(len(metrics_r))
     b3 = ax2.bar(x2 - w / 2, van_r, w, label="Vanilla Gemma-4-E4B-it", color="#64748B")
-    b4 = ax2.bar(x2 + w / 2, mya_r, w, label="Gemma-4-E4B-Myanmar (Compiled)", color="#22C55E")
+    b4 = ax2.bar(x2 + w / 2, mya_r, w, label="Gemma-4-E4B-Myanmar (1-T4 460-step)", color="#22C55E")
 
     for bar, v in zip(b3, van_r, strict=True):
-        ax2.text(bar.get_x() + bar.get_width() / 2, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", fontsize=8.5)
+        ax2.text(bar.get_x() + bar.get_width() / 2, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", fontsize=8.4)
     for bar, v in zip(b4, mya_r, strict=True):
         ax2.text(
             bar.get_x() + bar.get_width() / 2,
@@ -310,22 +316,23 @@ def make_gemma4_before_after_chart(g4_eval: dict[str, Any]) -> Path:
             f"{v:.1f}%",
             ha="center",
             va="bottom",
-            fontsize=8.5,
+            fontsize=8.4,
             fontweight="bold",
             color="#22C55E",
         )
 
+    ax2.axhline(51.89, color="#F97316", linestyle="--", linewidth=1.2, label="Vanilla Qwen3-4B Belebele-MY (51.9%)")
     ax2.set_xticks(x2)
-    ax2.set_xticklabels(metrics_r, fontsize=9.5)
+    ax2.set_xticklabels(metrics_r, fontsize=9.2)
     ax2.set_ylabel("Score (%)")
-    ax2.set_ylim(0, 115)
-    ax2.set_title("Burmese Fluency & Zero-Regression Guardrails")
+    ax2.set_ylim(0, 118)
+    ax2.set_title("Guardrails: 0.0pp EN Drop (+16.4pp > Qwen3-4B)", fontsize=11.5)
     ax2.grid(axis="y")
-    ax2.legend(loc="lower right", fontsize=8.8)
+    ax2.legend(loc="lower right", fontsize=8.0)
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
 
-    plt.tight_layout()
+    plt.tight_layout(w_pad=2.5)
     out = CHARTS_DIR / "gemma4_e4b_myanmar_before_after.png"
     fig.savefig(out, dpi=300)
     plt.close(fig)

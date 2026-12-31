@@ -3,7 +3,16 @@
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/max2o69/burmese-tokopt/blob/main/notebooks/win2_colab_demo.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Open-source Burmese token-efficiency toolkit, provider-aware compression bridge, and linguistic failure benchmark for frontier LLMs.
+Open-source Burmese LLM tokenization research & toolkit solving the **2.4×–11.7× Burmese token tax** down to **`0.96×` English parity** with **`0.00%` inference overhead**.
+
+> **NEW — Read the Full Scale-Verified Breakthrough Report: [`BREAKTHROUGH_REPORT.md`](BREAKTHROUGH_REPORT.md)**
+> - **`Mymr-Jamo` ("Burmese Hangul")**: `100.0000%` lossless (`0/17,813` docs), **`1.012×` EN at `65k`**, **`0.957×` EN (beats English!) at `96k`**.
+> - **Compile-Away `CompHangul-65k` (`135M` Scale-Verified, `0.00e+00` overhead)**: **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat), **`1.2556` Rare-Tail BPB**, **`91.67%` `BLiMP-MY-240`** (`+11.67pp` vs UTF-8 BPE, `+26.7pp` on classifiers) — matching Google's `8B` `Gemma-4-E4B-it` with `60×` fewer params and `2.37×` fewer tokens!
+> - **Zero-Resize `Gemma-4-E4B-Myanmar` (`V = 262,144`, `0` Extra Params)**: `-41.98%` FLORES MY tokens (`1.402×` EN), `0/488` EN regressions, `-0.0824` better MY BPB, `±0.00pp` EN Belebele drop.
+
+![The 2026 Frontier Burmese Token Tax & Breaking 1.00x English Parity](results/charts/frontier_burmese_token_tax.png)
+
+---
 
 ## Why?
 Burmese (Myanmar) text pays a **2.4× to 11.6× token tax** across modern LLM tokenizers compared to parallel English. `burmese-tokopt` measures that tax and reduces Burmese token consumption across frontier LLMs with:
