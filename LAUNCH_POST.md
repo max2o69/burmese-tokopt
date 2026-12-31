@@ -43,8 +43,8 @@
 > 1. **Zero-Resize Gemma-4-E4B-Myanmar**: packs +6,127 Burmese tokens into Gemma 4's unused `<unused100>..<unused6226>` slots (`V = 262,144` unchanged, 0 extra params, **-42% MY tokens**, 0 EN regressions).
 > 2. **Spoken Yangon Burmese Tax**: real spoken Burmese is **34.9% shorter** than literary news prose, cutting frontier tokens 32-39% — while exposing a **-20% literary-corpus packing bias** (`4.32 -> 3.47 ch/tok`).
 
-**Tweet 6 (3-Line Drop-In Code + Repo Link):**
-> Zero dusty PDFs — 3-line PyTorch drop-in, exact `step_cache()` fast kernel, 1-page spec for Rust/`tiktoken`/`SentencePiece` devs, and open benchmarks (`BLiMP-Myanmar-240` + `BLiMP-Myanmar-Spoken-60`).
+**Tweet 6 (3-Line Drop-In Code + Verified GPU Kernel Speedup):**
+> Zero dusty PDFs — 3-line PyTorch drop-in, verified **56.4x faster CompHangul training kernel** (`+10.4%` E2E on a 160M Transformer, `+6.6%` at Gemma-4 262k vocab, `max_grad_diff = 3.55e-06`, **0.00% inference overhead**), 1-page spec for Rust/`tiktoken`/`SentencePiece` devs, and open benchmarks (`BLiMP-Myanmar-240` + `BLiMP-Myanmar-Spoken-60`).
 >
 > Repo (MIT): https://github.com/max2o69/burmese-tokopt
 
@@ -60,7 +60,7 @@
 >
 > Key engineering ideas:
 > 1. **Mymr-Jamo (100% lossless bijection, 0/17,813 doc errors):** Decomposes NFC Myanmar syllables into 7 self-delimiting phonemic PUA slots (onset, aspirate, medial, vowel, coda, tone, Pali stack), eliminating 0xE1 0x80 UTF-8 tearing. Inside a single shared 98,304 EN+MY vocab, Free-Space Mymr-Jamo BPE hits **0.954x self-EN** (0.989x Gemma-4 EN) while reducing English tokens by -32 vs standard UTF-8 BPE.
-> 2. **Compile-Away CompHangul (0.00% runtime overhead):** Composes word embeddings from their Hangul syllables + 7-slot Jamo features during training (solving rare-word and numeral-classifier starvation), then compiles to a plain `nn.Embedding(V, d)` (`max_err = 0.00e+00`). With sparse Burmese-only indexing + exact chain-rule `step_cache()` VJP across gradient accumulation micro-batches, training overhead drops from 2.8x to near-flat.
+> 2. **Compile-Away CompHangul (0.00% runtime overhead):** Composes word embeddings from their Hangul syllables + 7-slot Jamo features during training (solving rare-word and numeral-classifier starvation), then compiles to a plain `nn.Embedding(V, d)` (`max_err = 0.00e+00`). With sparse Burmese-only indexing + exact chain-rule `step_cache()` VJP across gradient accumulation micro-batches, embedding overhead drops **56.4x** (`max_grad_diff = 3.55e-06`): end-to-end 160M Transformer step time drops from 8.49s (3.08x, 9.38 GB) to **3.05s (1.10x, 5.75 GB)**, and scales to Gemma-4 `V = 262k` at just **+6.6% overhead** (where dense composition OOMs).
 > 3. **Results:**
 >    - 135M Monolingual (`V = 65k`): 0.5697 FLORES MY BPB (-0.045 vs flat), 91.67% BLiMP-MY-240 (+11.7pp vs UTF-8, +26.7pp on classifiers — matching 8B Gemma-4-E4B-it's 91.67%).
 >    - 160M Bilingual EN+MY (`V = 98k`): 0.6096 MY BPB (-0.041), 1.7775 EN BPB (vs 1.7783 UTF-8 — zero English drop), 86.25% BLiMP-MY (+8.75pp), >2.0x data efficiency.

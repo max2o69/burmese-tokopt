@@ -18,6 +18,44 @@ Open-source Burmese LLM tokenization research & toolkit solving the **2.4×–11
 
 ---
 
+## 3-Line Drop-In for Frontier Labs & Myanmar Devs (`v0.3.0`)
+
+- **1-Page Tokenizer/Pretraining Spec (Rust / `tiktoken` / `SentencePiece` / PyTorch):** [`docs/MYMR_JAMO_SPEC.md`](docs/MYMR_JAMO_SPEC.md)
+- **Launch Post & Share Kit (X Thread / Show HN):** [`LAUNCH_POST.md`](LAUNCH_POST.md)
+- **HuggingFace Release Packager (`BLiMP-MY-240` + `BLiMP-MY-Spoken-60` + Zero-Resize Gemma-4 Tokenizer):** `uv run python scripts/publish_hf_bundle.py`
+
+```python
+import burmese_tokopt as btok
+
+# 1. Train 100% lossless Mymr-Jamo ("Burmese Hangul") tokenizer (0.954x self-EN in shared 96k vocab!)
+tok = btok.train_mymr_jamo_tokenizer(docs, vocab_size=98304, mode="bilingual_freespace")
+
+# 2. Drop-in CompHangul embedding: exact chain-rule step_cache() VJP (+10.4% E2E, +6.6% at 262k!)
+emb = btok.CompHangulEmbedding.from_tokenizer(tok, d_model=768, max_syllables=12)
+with emb.step_cache():
+    for x, y in grad_accum_batches:
+        w = emb.compute_weight_matrix()  # Cached across all micro-batches -> 56.4x faster overhead!
+        ...
+
+# 3. Compile away for deployment: plain nn.Embedding(V, d) with 0.00e+00 error & 0.00% runtime overhead!
+flat_embedding = emb.compile_to_flat_embedding()
+```
+
+### Verified Fast Kernel Speedup (`Tesla T4`, `d = 768`, `grad_acc = 16`, [`results/v9_comphangul_kernel_bench.json`](results/v9_comphangul_kernel_bench.json))
+
+| Benchmark | Flat `nn.Embedding` | Legacy Dense | **Fast Sparse + `step_cache()`** | Result |
+|---|---:|---:|---:|---|
+| Isolated `V = 98,304` (50% MY) | `640.8 ms` (`1.92 GB`) | `6,136.8 ms` (`9.58×`) | **`738.2 ms` (`1.152×`, `3.21 GB`)** | **`56.4×` faster overhead**, `max_grad_diff = 3.55e-06` |
+| Isolated `V = 262,144` (Gemma-4) | `1,873.8 ms` (`4.96 GB`) | **`OOM` (`> 14.56 GB`)** | **`1,997.6 ms` (`1.066×`, `5.77 GB`)** | **Only `+6.6%` at 262k vocab** (untied: `258.4 ms`) |
+| **Full E2E `160M` 12L LM (`fp16`)** | `2.761 s/st` (`5.40 GB`) | `8.493 s/st` (`3.08×`, `9.38 GB`) | **`3.049 s/st` (`1.104×`, `5.75 GB`)** | **`2.79×` faster E2E**, **`-3.63 GB` VRAM**, **`0.00%` inference cost** |
+
+```bash
+# Try Burmese Hangul 7-slot decomposition in your terminal right now:
+uv run btok hangul-demo "ငါ့ဖုန်း ဘယ်နားမှာ ထားမိမှန်း မသိတော့ဘူး"
+```
+
+---
+
 ## Why?
 Burmese (Myanmar) text pays a **2.4× to 11.6× token tax** across modern LLM tokenizers compared to parallel English. `burmese-tokopt` measures that tax and reduces Burmese token consumption across frontier LLMs with:
 - **Explicit losslessness modes** (`exact`, `canonical`, `semantic`),

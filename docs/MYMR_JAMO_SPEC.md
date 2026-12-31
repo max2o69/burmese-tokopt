@@ -59,6 +59,14 @@ Non-Burmese rows (English, code, CJK, specials) stay pure $E[w] = E_{\text{lex}}
 3. **Untied Active-Subset `forward(input_ids)`:** Only composes unique Burmese IDs present in the current batch (`~500` rows instead of `V`).
 4. **Compile-Away Deployment:** After training, materialize `W = embed.compute_weight_matrix().detach()` into a standard `nn.Embedding(V, d)` (`max_err = 0.00e+00`, **`0.00%` runtime overhead** in vLLM / llama.cpp / TensorRT-LLM / HF `transformers`!).
 
+### Verified Tesla T4 GPU Kernel Benchmark (`results/v9_comphangul_kernel_bench.json`, `d = 768`, `grad_acc = 16`)
+
+| Benchmark | Flat `nn.Embedding` | Legacy Dense `CompHangul` | **Fast Sparse + `step_cache()`** | Speedup / VRAM |
+|---|---:|---:|---:|---|
+| Isolated `V = 98,304` (50% MY) | `640.8 ms` (`1.92 GB`) | `6,136.8 ms` (`9.58×`, `6.47 GB`) | **`738.2 ms` (`1.152×`, `3.21 GB`)** | **`56.4×` faster overhead**, `max_grad_diff = 3.55e-06` |
+| Isolated `V = 262,144` (Gemma-4 scale) | `1,873.8 ms` (`4.96 GB`) | **`OOM` (`> 14.56 GB`)** | **`1,997.6 ms` (`1.066×`, `5.77 GB`)** | **Only `+6.6%` at 262k** (untied: `258.4 ms`) |
+| **Full E2E `160M` 12L Transformer (`fp16`)** | `2.761 s/st` (`5.40 GB`) | `8.493 s/st` (`3.08×`, `9.38 GB`) | **`3.049 s/st` (`1.104×`, `5.75 GB`)** | **`2.79×` faster E2E**, **`-3.63 GB` VRAM**, **`+10.4%` step cost** (`+5.6%` net vs UTF-8 BPE!) |
+
 ---
 
 ## 4. 3-Line PyTorch Integration
