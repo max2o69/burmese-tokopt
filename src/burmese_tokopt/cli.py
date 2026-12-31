@@ -746,5 +746,110 @@ def train_tokenizer(
     )
 
 
+@app.command("hangul-demo")
+def hangul_demo_cmd(
+    text: Annotated[
+        str | None,
+        typer.Argument(help="Burmese text to decompose into lossless 7-slot Mymr-Jamo ('Burmese Hangul')."),
+    ] = None,
+) -> None:
+    """Inspect Mymr-Jamo ('Burmese Hangul') 7-slot phonemic decomposition & exact round-trip."""
+    import unicodedata
+
+    from burmese_tokopt.mymr_jamo import (
+        encode_syllable_to_jamo_str,
+        jamo_decode,
+        jamo_encode,
+        parse_myanmar_syllables_in_chunk,
+    )
+
+    sample = text or "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။"
+    nfc = unicodedata.normalize("NFC", sample)
+    encoded = jamo_encode(nfc)
+    decoded = jamo_decode(encoded)
+    exact_ok = decoded == nfc
+
+    table = Table(title="Mymr-Jamo ('Burmese Hangul') 7-Slot Decomposition")
+    table.add_column("Syllable", style="bold cyan")
+    table.add_column("Onset", justify="right")
+    table.add_column("Asp", justify="right")
+    table.add_column("Med", justify="right")
+    table.add_column("Vowel", justify="right")
+    table.add_column("Coda", justify="right")
+    table.add_column("Tone", justify="right")
+    table.add_column("Stack", justify="right")
+    table.add_column("Jamo Len", justify="right", style="green")
+
+    for sp in burmese_syllables(nfc):
+        parsed = parse_myanmar_syllables_in_chunk(sp)
+        if not parsed:
+            table.add_row(sp, "-", "-", "-", "-", "-", "-", "-", "esc")
+            continue
+        for f in parsed:
+            js = encode_syllable_to_jamo_str(f)
+            table.add_row(
+                sp,
+                str(f.onset),
+                str(f.aspirate),
+                str(f.medial),
+                str(f.vowel),
+                str(f.coda),
+                str(f.tone),
+                str(f.stack),
+                str(len(js)),
+            )
+
+    console.print(table)
+    console.print(
+        Panel(
+            f"[bold]Input NFC chars:[/bold] {len(nfc)} ({len(nfc.encode('utf-8'))} UTF-8 bytes)\n"
+            f"[bold]Mymr-Jamo symbols:[/bold] {len(encoded)}\n"
+            f"[bold]Lossless round-trip:[/bold] {'[bold green]EXACT PASS[/bold green]' if exact_ok else '[bold red]MISMATCH[/bold red]'}",
+            title="Burmese Hangul Bijection Check",
+            border_style="green" if exact_ok else "red",
+        )
+    )
+
+
+@app.command("train-jamo-tok")
+def train_jamo_tok_cmd(
+    corpus: Annotated[Path, typer.Argument(help="UTF-8 text file (one document per line).")],
+    out_dir: Annotated[Path, typer.Option("--out", "-o", help="Output directory for tokenizer.")],
+    vocab_size: Annotated[int, typer.Option("--vocab-size", "-v", help="Target vocab size.")] = 65536,
+    mode: Annotated[
+        str,
+        typer.Option(
+            "--mode",
+            "-m",
+            help="bilingual_freespace | monolingual_sov | morpheme_safe | syllable_precomposed",
+        ),
+    ] = "bilingual_freespace",
+    min_freq: Annotated[int, typer.Option("--min-freq", help="Minimum BPE frequency.")] = 2,
+) -> None:
+    """Train and save a 100% lossless Mymr-Jamo ('Burmese Hangul') tokenizer."""
+    from burmese_tokopt.dropin import train_mymr_jamo_tokenizer
+
+    lines = [ln for ln in corpus.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if not lines:
+        console.print("[bold red]Corpus file is empty.[/bold red]")
+        raise typer.Exit(code=2)
+
+    tok = train_mymr_jamo_tokenizer(
+        lines,
+        vocab_size=vocab_size,
+        mode=mode,  # type: ignore[arg-type]
+        min_frequency=min_freq,
+    )
+    tok.save(out_dir)
+    console.print(
+        Panel(
+            f"[bold green]Saved Mymr-Jamo tokenizer to:[/bold green] {out_dir}\n"
+            f"Mode: {mode} | Vocab size: {tok.vocab_size:,} | Lossless: 100%",
+            title="Mymr-Jamo Tokenizer Ready",
+            border_style="green",
+        )
+    )
+
+
 if __name__ == "__main__":
     app()

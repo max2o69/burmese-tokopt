@@ -4,15 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "burmese-tokopt"
-version = "0.2.0"
-description = "Open-source Burmese token-efficiency toolkit and cross-frontier benchmark for LLMs"
+version = "0.3.0"
+description = "Mymr-Jamo ('Burmese Hangul'), compile-away CompHangul embeddings, and zero-resize Burmese tokenization for frontier LLMs"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10,<3.14"
 authors = [
     { name = "burmese-tokopt contributors" }
 ]
-keywords = ["burmese", "myanmar", "llm", "tokenizer", "prompt-compression", "nlp"]
+keywords = ["burmese", "myanmar", "llm", "tokenizer", "mymr-jamo", "comphangul", "gemma4", "nlp"]
 dependencies = [
     "tiktoken>=0.8.0",
     "rich>=13.9.0",
@@ -26,6 +26,10 @@ hf = [
     "transformers>=4.48.0",
     "tokenizers>=0.21.0",
     "huggingface-hub>=0.27.0",
+]
+train = [
+    "torch>=2.5.0",
+    "tokenizers>=0.21.0",
 ]
 translate = [
     "transformers>=4.48.0",

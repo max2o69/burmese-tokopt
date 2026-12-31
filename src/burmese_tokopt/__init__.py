@@ -1,6 +1,16 @@
 """burmese-tokopt: Burmese token-efficiency toolkit & cross-frontier benchmark for LLMs."""
 
 from burmese_tokopt.alias import AliasResult, compress_aliases, decode_aliases
+from burmese_tokopt.dropin import (
+    CompHangulEmbedding,
+    ControlledArmTokenizer,
+    MymrJamoMode,
+    apply_gemma4_zero_resize_surgery,
+    jamo_decode,
+    jamo_encode,
+    load_mymr_jamo_tokenizer,
+    train_mymr_jamo_tokenizer,
+)
 from burmese_tokopt.eval_accuracy import ScoredPrediction, qa_eligible_items, score_prediction
 from burmese_tokopt.normalize import (
     LosslessMode,
@@ -36,14 +46,17 @@ from burmese_tokopt.translators import (
     get_translator,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "AliasResult",
     "CandidateReport",
+    "CompHangulEmbedding",
+    "ControlledArmTokenizer",
     "IndexedSpan",
     "LosslessMode",
     "M2M100Translator",
+    "MymrJamoMode",
     "NLLBTranslator",
     "NormalizeConfig",
     "NormalizeResult",
@@ -59,6 +72,7 @@ __all__ = [
     "TokenizerBackend",
     "TranslatorBackend",
     "__version__",
+    "apply_gemma4_zero_resize_surgery",
     "build_indexed_prompt",
     "build_span_index",
     "compress_aliases",
@@ -69,6 +83,9 @@ __all__ = [
     "get_tokenizer",
     "get_translator",
     "inspect_text",
+    "jamo_decode",
+    "jamo_encode",
+    "load_mymr_jamo_tokenizer",
     "measure_output_savings",
     "normalize_text",
     "qa_eligible_items",
@@ -78,4 +95,5 @@ __all__ = [
     "score_prediction",
     "segment_syllables",
     "selective_translate",
+    "train_mymr_jamo_tokenizer",
 ]

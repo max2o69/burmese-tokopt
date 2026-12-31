@@ -25,6 +25,7 @@ Usage:
 
 from __future__ import annotations
 
+import contextlib
 import gc
 import importlib
 import json
@@ -689,22 +690,24 @@ def main() -> None:
             model.train()
             opt.zero_grad(set_to_none=True)
             loss_acc = 0.0
-            for _ in range(grad_acc):
-                xs = []
-                ys = []
-                for _ in range(micro_bs):
-                    pos_i = cursor % n_buf
-                    cursor += seq_len
-                    chunk = token_buf[pos_i : pos_i + seq_len + 1].long()
-                    xs.append(chunk[:-1])
-                    ys.append(chunk[1:])
-                x_b = torch.stack(xs, dim=0).to(device, non_blocking=True)
-                y_b = torch.stack(ys, dim=0).to(device, non_blocking=True)
-                with torch.amp.autocast("cuda", dtype=torch.float16):
-                    logits, _ = model(x_b)
-                    loss = F.cross_entropy(logits.view(-1, logits.size(-1)).float(), y_b.view(-1))
-                scaler.scale(loss / grad_acc).backward()
-                loss_acc += float(loss.item()) / grad_acc
+            cache_ctx = model.embed.step_cache() if hasattr(model.embed, "step_cache") else contextlib.nullcontext()
+            with cache_ctx:
+                for _ in range(grad_acc):
+                    xs = []
+                    ys = []
+                    for _ in range(micro_bs):
+                        pos_i = cursor % n_buf
+                        cursor += seq_len
+                        chunk = token_buf[pos_i : pos_i + seq_len + 1].long()
+                        xs.append(chunk[:-1])
+                        ys.append(chunk[1:])
+                    x_b = torch.stack(xs, dim=0).to(device, non_blocking=True)
+                    y_b = torch.stack(ys, dim=0).to(device, non_blocking=True)
+                    with torch.amp.autocast("cuda", dtype=torch.float16):
+                        logits, _ = model(x_b)
+                        loss = F.cross_entropy(logits.view(-1, logits.size(-1)).float(), y_b.view(-1))
+                    scaler.scale(loss / grad_acc).backward()
+                    loss_acc += float(loss.item()) / grad_acc
 
             scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
