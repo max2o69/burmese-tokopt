@@ -240,10 +240,6 @@ def bench_config(
     t_fast, mem_fast = _run_mode("sparse_step_cache")
     t_untied, mem_untied = _run_mode("untied_active_subset")
 
-    del emb, flat, micro_ids, micro_h, micro_g_out
-    if device.type == "cuda":
-        torch.cuda.empty_cache()
-
     # Isolated CompHangul composition overhead (subtracting flat embed+lm_head matmul time)
     dense_overhead_ms = max(0.01, t_dense - t_flat)
     fast_overhead_ms = max(0.01, t_fast - t_flat)
@@ -431,6 +427,8 @@ def main() -> None:
             device=device,
         )
         results.append(r)
+        if is_cuda:
+            torch.cuda.empty_cache()
         print(
             f"[{label}] flat={r['flat_embed_head_ms']}ms | legacy_dense={r['legacy_dense_ms']}ms "
             f"({r['total_embed_head_ratio_legacy']}x) | sparse_step_cache={r['sparse_step_cache_ms']}ms "
