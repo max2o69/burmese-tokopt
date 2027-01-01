@@ -28,6 +28,7 @@ def stage_bundle() -> tuple[Path, Path]:
         (REPO_ROOT / "data" / "blimp_myanmar_spoken_60.jsonl", ds_dir / "blimp_myanmar_spoken_60.jsonl"),
         (REPO_ROOT / "data" / "blimp_myanmar_spoken_120.jsonl", ds_dir / "blimp_myanmar_spoken_120.jsonl"),
         (REPO_ROOT / "data" / "myanmar_soul_dpo_120.jsonl", ds_dir / "myanmar_soul_dpo_120.jsonl"),
+        (REPO_ROOT / "data" / "myanmar_soul_dpo_200.jsonl", ds_dir / "myanmar_soul_dpo_200.jsonl"),
         (REPO_ROOT / "data" / "spoken_burmese_chat_60.jsonl", ds_dir / "spoken_burmese_chat_60.jsonl"),
     ]
     for src, dst in copies:

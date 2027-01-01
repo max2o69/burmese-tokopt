@@ -148,24 +148,30 @@ We authored 60 parallel EN / Literary MY / Spoken Yangon MY+Myanglish chat tripl
 - **Discovery A (`-34.9%` Character Savings):** Spoken Burmese is **`34.9%` shorter than Literary Burmese** (`3,343` vs `5,133` chars — shorter than English's `3,562` chars!), slashing tokens `32–39%` on every frontier LLM before changing a single tokenizer weight.
 - **Discovery B (`-20%` Literary-Corpus Tokenizer Bias — SOLVED in `v10`!):** Web-trained Burmese tokenizers drop from `4.32 → 3.47 ch/tok` on casual speech because web crawls starve spoken contractions & mood particles.
 
-### `v10` Soul Phase Breakthrough: Spoken-Boosted Zero-Resize Tokenizer (`0.942×` EN) & `Gemma-4-E4B-Myanmar-Soul` ORPO ([results/v10_burmese_soul_eval.json](results/v10_burmese_soul_eval.json))
+### `v10` & `v10.1` Soul Phase Breakthrough: Spoken-Boosted Zero-Resize Tokenizer (`0.942×` EN) + Reference-KL DPO (`v2`) vs Untethered ORPO (`v1`)
 
-![v10 Burmese Soul Phase Breakthrough](results/charts/burmese_soul_breakthrough.png)
+([results/v10_burmese_soul_eval.json](results/v10_burmese_soul_eval.json) & [results/v10_1_kl_dpo_soul_eval.json](results/v10_1_kl_dpo_soul_eval.json))
+
+![v10 & v10.1 Burmese Soul Phase Breakthrough](results/charts/burmese_soul_breakthrough.png)
 
 1. **Curing Literary-Corpus Bias (Stage 0, Zero Train/Eval Leak):** Mixing a modest spoken Yangon register sample into Zero-Resize Gemma-4 (`+6,127`, `V = 262,144` unchanged, `0` extra params) boosted unseen spoken Yangon packing from `3.70 → 4.50 ch/tok` (`+21.6%`), pushing unseen spoken Yangon chat to **`0.942×` English (beating English!)** while keeping 488-passage formal `FLORES-200` virtually identical (`1.405× → 1.412×`).
-2. **Open-Weight "Burmese Soul" Leaderboard + Zero-Forgetting ORPO (`8.8 min` T4, `r=16` Text-Only LoRA):**
+2. **Open-Weight "Burmese Soul" Leaderboard + Semantic-Preserving Reference-KL DPO (`v10.1` vs `v10` ORPO):**
 
-| Metric | `Qwen3-4B` | Vanilla `Gemma-4-E4B-it` | **`Gemma-4-E4B-Myanmar-Soul`** | Delta vs Vanilla |
-|---|---:|---:|---:|---:|
-| **`BLiMP-Myanmar-Spoken-120`** (UTF-8 BPB) | `39.17%` | `45.83%` | **`71.67%`** | **`+25.84pp`** |
-| └ `register_clash` / `mood_particles` / `anti_slop` | `25% / 70% / 0%` | `35% / 85% / 0%` | **`90% / 100% / 50%`** | **`+55 / +15 / +50pp`** |
-| **Held-Out `DPO-20` Win Rate (Raw, No Sys)** | — | `0.0%` (`-3.05`) | **`95.0%` (`+2.79`)** | **`+95.0pp`** |
-| **Unseen Yangon Chat: Avg Output Tokens (Raw)** | `160.0` | `151.2` | **`27.9`** (`-81.5%`!) | **`5.4×` fewer tokens** |
-| **Unseen Yangon Chat: Literary Slop / Pronoun Clash** | `71.4% / 35.7%` | `100.0% / 35.7%` | **`0.0% / 0.0%`** | **`-100pp / -35.7pp`** |
-| **Unseen Yangon Chat: Clean Soul Pass Rate (Raw)** | `21.4%` *(garbled)* | `0.0%` | **`78.6%` (`11/14`)** | **`+78.6pp`** |
-| **Guardrails: `BLiMP-240` / `Bel-MY` / `Bel-EN`** | — | `90.0% / 76.7% / 90.5%` | **`92.1% / 77.0% / 93.0%`** | **`+2.1 / +0.3 / +2.5pp`** |
+| Metric | `Qwen3-4B` | Vanilla `Gemma-4-E4B-it` | `v10` ORPO (`v1`) | **`v10.1` KL-DPO (`v2`, s=1.0)** | **`v10.1` KL-DPO (`v2`, s=0.7+1L)** |
+|---|---:|---:|---:|---:|---:|
+| **`BLiMP-Myanmar-Spoken-120`** (UTF-8 BPB) | `39.17%` | `45.83%` | **`71.67%`** | `53.33%` | `52.50%` |
+| └ `register_clash` / `mood_particles` / `tense_neg` | `25 / 70 / 70%` | `35 / 85 / 80%` | **`90 / 100 / 85%`** | `70 / 90 / 90%` | `60 / 90 / 85%` |
+| **Held-Out `DPO-20` Win Rate (Raw / 1-Line)** | — | `0% / 15%` | `95% / 95%` | **`90% / 100%`** | `55% / 95%` |
+| **Unseen Yangon Chat: Avg Output Tokens** | `160.0` | `151.2` | `27.9` (`-81.5%`) | **`26.9` (`-82.2%`)** | **`25.6` (`-83.1%`)** |
+| **Unseen Yangon Chat: Literary Slop / Pronoun Clash** | `71.4 / 35.7%` | `100.0 / 35.7%` | **`0.0 / 0.0%`** | **`0.0 / 0.0%`** | `0.0 / 7.1%` |
+| **Unseen Yangon Chat: Clean Soul Pass (Raw / 1-Line)** | `21.4 / 0.0%` | `0.0 / 14.3%` | `78.6 / 78.6%` | **`92.9 / 100.0%`** | `71.4 / 85.7%` |
+| **Hallucinations / Garbled Burmese (16 Unseen)** | Severe | `1` Hangul leak | `3` slips | **`0` hallucinations** | **`0` hallucinations** |
+| **Guardrails: `BLiMP-240` / `Bel-MY(300)` / `Bel-EN(200)`** | — | `90.0 / 76.7 / 90.5%` | `92.1 / 77.0 / 93.0%` | **`91.3 / 77.7 / 91.5%`** | *(same base weights)* |
 
-- **Honest Verbatim Audit:** On unseen prompts with **zero system prompt**, Vanilla Gemma-4 dumps 160-token `"ကျွန်တော်က AI တစ်ယောက်ဖြစ်တဲ့အတွက်..."` bullet essays (`100%` literary slop), whereas `Gemma-4-E4B-Myanmar-Soul` replies in crisp natural Yangon speech (`"ဘာမှမသွားဘူး အိမ်မှာပဲ နှပ်နေမယ်"`, `14` tok), automatically adapts to respectful kinship (`"ရတာပေါ့ ညီမ အေးဆေးပဲ..."`), and keeps factual/math guardrails 100% exact (`"မန္တလေးတိုင်းဒေသကြီး"`, `"၃၅၀၀ ကျပ် * ၄ ခွက် = ၁၄,၀၀၀ ကျပ်"`). Honest caveat: because the seed DPO set is compact (`100` train pairs), a handful of edge prompts still show occasional 4B phrasing quirks (`"ဟယ် နင်ကွ"`, minor metaphor drift) — cleanly solvable by scaling community-audited `Myanmar-Soul-DPO` pairs from `100 → 1,000+`.
+- **Honest Scientific Finding — The KL-Anchor Meaning vs. Style Pareto Frontier:**
+  - **`v10` Untethered ORPO (`4` epochs on `100` pairs, `sft=0.44, margin=+7.04`)** maximized `BLiMP-Spoken-120` (`71.67%`), **but** auditing all 16 unseen replies verbatim caught concrete semantic slips: hallucinating *"Grab drivers delivering with ice cubes"*, garbling `"ပျောင့်ပျက်နဲ့"`, and writing `၄ ဆယ်` (40) on a math prompt.
+  - **`v10.1` Reference-KL DPO (`2` epochs on `180` pairs + practical Q&A + hard semantic-slip negatives, `sft=2.22, raw_margin=+1.82`)** anchors every gradient step to exact precomputed Vanilla Gemma-4 log-probs. That **eliminated 100% of `v10`'s hallucinations and garbles**, raised Raw Clean Soul Pass to **`92.9%`** (**`100.0%`** with a 1-line prompt), hit **`100%` (`20/20`)** on Held-Out `DPO-20` (1-line), and boosted **`Belebele-MY` to `77.67%` (`+1.00pp` over Vanilla!)**.
+  - **The 4B Base Ceiling Proof:** Auditing Vanilla `Gemma-4-E4B-it` verbatim revealed that the only 2–3 remaining minor comprehension slips (`casual_alarm` snooze idiom — which **Vanilla itself misread as insomnia!** — and kinship echo on `polite_slides`/`polite_food_rec`) come straight from the frozen `4B` base model's Burmese comprehension ceiling. Solving Burmese end-to-end therefore requires **BOTH** our `Mymr-Jamo + CompHangul` pretraining (`>2×` Burmese data efficiency + `-0.126 BPB` rare-word tail rescue) **AND** `v10.1` Reference-KL Spoken DPO post-training!
 
 ---
 

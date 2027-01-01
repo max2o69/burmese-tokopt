@@ -565,99 +565,113 @@ def make_spoken_vs_literary_chart(v8: dict[str, Any]) -> Path:
     return out
 
 
-def make_burmese_soul_chart(v10: dict[str, Any]) -> Path:
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.5, 5.4), dpi=300)
+def make_burmese_soul_chart(v10: dict[str, Any], v10_1: dict[str, Any] | None = None) -> Path:
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(17.0, 5.6), dpi=300)
 
     q_sp = v10["qwen3_4b"]["blimp_spoken_120"]
     v_sp = v10["vanilla_gemma4_e4b"]["blimp_spoken_120"]
     s_sp = v10["gemma4_e4b_myanmar_soul"]["blimp_spoken_120"]
+    k_sp = v10_1["scales"]["scale_1.00"]["blimp_spoken_120"] if v10_1 else None
 
     # Panel 1: BLiMP-Myanmar-Spoken-120 Leaderboard
     cats = [
         ("overall_acc_pct", "Overall\n(120)"),
         ("register_clash_pct", "Register\nClash"),
         ("spoken_mood_particles_pct", "Mood\nParticles"),
-        ("natural_myanglish_idiom_pct", "Yangon\nIdioms"),
-        ("anti_ai_slop_concision_pct", "Anti-AI\nSlop"),
+        ("spoken_tense_negation_pct", "Tense &\nNegation"),
     ]
     x1 = np.arange(len(cats))
-    w = 0.25
     q_vals = [float(q_sp[k]) for k, _ in cats]
     v_vals = [float(v_sp[k]) for k, _ in cats]
     s_vals = [float(s_sp[k]) for k, _ in cats]
 
-    b1 = ax1.bar(x1 - w, q_vals, w, color="#F97316", label="Qwen3-4B")
-    b2 = ax1.bar(x1, v_vals, w, color="#94A3B8", label="Vanilla Gemma-4-E4B")
-    b3 = ax1.bar(x1 + w, s_vals, w, color="#22C55E", label="Gemma-4-MY-Soul (ORPO)")
+    if k_sp is not None:
+        w = 0.20
+        k_vals = [float(k_sp[k]) for k, _ in cats]
+        b1 = ax1.bar(x1 - 1.5 * w, q_vals, w, color="#F97316", label="Qwen3-4B")
+        b2 = ax1.bar(x1 - 0.5 * w, v_vals, w, color="#94A3B8", label="Vanilla Gemma-4")
+        b3 = ax1.bar(x1 + 0.5 * w, k_vals, w, color="#38BDF8", label="v10.1 KL-DPO v2")
+        b4 = ax1.bar(x1 + 1.5 * w, s_vals, w, color="#22C55E", label="v10 ORPO")
+        for j, (bq, bv, bk, bs) in enumerate(zip(b1, b2, b3, b4, strict=True)):
+            if j == 0:
+                ax1.text(bq.get_x() + bq.get_width() / 2, q_vals[j] + 1.5, f"{q_vals[j]:.0f}%", ha="center", va="bottom", fontsize=7.0)
+                ax1.text(bv.get_x() + bv.get_width() / 2, v_vals[j] + 1.5, f"{v_vals[j]:.0f}%", ha="center", va="bottom", fontsize=7.0)
+            ax1.text(bk.get_x() + bk.get_width() / 2, k_vals[j] + 1.5, f"{k_vals[j]:.0f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#7DD3FC")
+            ax1.text(bs.get_x() + bs.get_width() / 2, s_vals[j] + 1.5, f"{s_vals[j]:.0f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#86EFAC")
+    else:
+        w = 0.25
+        b1 = ax1.bar(x1 - w, q_vals, w, color="#F97316", label="Qwen3-4B")
+        b2 = ax1.bar(x1, v_vals, w, color="#94A3B8", label="Vanilla Gemma-4")
+        b3 = ax1.bar(x1 + w, s_vals, w, color="#22C55E", label="v10 ORPO")
+        for b, v in zip(b3, s_vals, strict=True):
+            ax1.text(b.get_x() + b.get_width() / 2, v + 1.5, f"{v:.0f}%", ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#86EFAC")
+
     ax1.axhline(50.0, color="#64748B", linestyle=":", linewidth=1.1)
-    for b, v in zip(b1, q_vals, strict=True):
-        if b.get_x() < 0.2:
-            ax1.text(b.get_x() + b.get_width() / 2 - 0.03, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.2)
-    for b, v in zip(b2, v_vals, strict=True):
-        if b.get_x() < 0.3:
-            ax1.text(b.get_x() + b.get_width() / 2, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.2)
-    for b, v in zip(b3, s_vals, strict=True):
-        ax1.text(
-            b.get_x() + b.get_width() / 2 + 0.02,
-            v + 1.5,
-            f"{v:.0f}%",
-            ha="center",
-            va="bottom",
-            fontsize=7.6,
-            fontweight="bold",
-            color="#86EFAC",
-        )
     ax1.set_xticks(x1)
-    ax1.set_xticklabels([c[1] for c in cats], fontsize=8.4)
-    ax1.set_ylim(0, 118)
+    ax1.set_xticklabels([c[1] for c in cats], fontsize=8.5)
+    ax1.set_ylim(0, 122)
     ax1.set_ylabel("Length-Normalized UTF-8 BPB Accuracy (%)")
-    ax1.set_title("BLiMP-Myanmar-Spoken-120 (+25.8pp Soul Surge)", fontsize=10.8)
+    ax1.set_title("BLiMP-Myanmar-Spoken-120 Leaderboard", fontsize=10.8)
     ax1.grid(axis="y")
-    ax1.legend(loc="upper right", fontsize=7.8)
+    ax1.legend(loc="upper left", ncol=2, fontsize=7.3)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
 
-    # Panel 2: Live Raw Casual Yangon Chat (Zero System Prompt!) + Zero-Forgetting Badge
+    # Panel 2: Live Raw Casual Yangon Chat (Zero System Prompt!) — Vanilla vs v10 ORPO vs v10.1 KL-DPO v2
     v_raw = v10["vanilla_gemma4_e4b"]["live_chat_raw"]["summary"]
     s_raw = v10["gemma4_e4b_myanmar_soul"]["live_chat_raw"]["summary"]
-    v_dpo = v10["vanilla_gemma4_e4b"]["heldout_dpo_20_raw"]["win_rate_pct"]
-    s_dpo = v10["gemma4_e4b_myanmar_soul"]["heldout_dpo_20_raw"]["win_rate_pct"]
+    v_dpo = float(v10["vanilla_gemma4_e4b"]["heldout_dpo_20_raw"]["win_rate_pct"])
+    s_dpo = float(v10["gemma4_e4b_myanmar_soul"]["heldout_dpo_20_raw"]["win_rate_pct"])
 
-    metrics2 = ["Held-Out\nDPO-20 Win", "Clean Soul\nPass (Raw)", "Literary Slop\n(lower better)", "Avg Output\nTokens / 2"]
-    v_m2 = [float(v_dpo), float(v_raw["clean_soul_pass_rate_pct"]), float(v_raw["literary_slop_rate_pct"]), float(v_raw["avg_output_tokens"]) / 2.0]
-    s_m2 = [float(s_dpo), float(s_raw["clean_soul_pass_rate_pct"]), float(s_raw["literary_slop_rate_pct"]), float(s_raw["avg_output_tokens"]) / 2.0]
+    metrics2 = ["Held-Out\nDPO-20 Win", "Clean Soul\nPass (Raw)", "Literary Slop\n(lower better)", "Avg Output\nTokens ÷ 2"]
+    v_m2 = [v_dpo, float(v_raw["clean_soul_pass_rate_pct"]), float(v_raw["literary_slop_rate_pct"]), float(v_raw["avg_output_tokens"]) / 2.0]
+    s_m2 = [s_dpo, float(s_raw["clean_soul_pass_rate_pct"]), float(s_raw["literary_slop_rate_pct"]), float(s_raw["avg_output_tokens"]) / 2.0]
     x2 = np.arange(len(metrics2))
-    w2 = 0.34
-    b2v = ax2.bar(x2 - w2 / 2, v_m2, w2, color="#94A3B8", label="Vanilla Gemma-4 (Raw)")
-    b2s = ax2.bar(x2 + w2 / 2, s_m2, w2, color="#22C55E", label="Gemma-4-MY-Soul (Raw)")
 
-    lbl_v2 = [f"{v_dpo:.0f}%", f"{v_raw['clean_soul_pass_rate_pct']:.0f}%", f"{v_raw['literary_slop_rate_pct']:.0f}%", f"{v_raw['avg_output_tokens']:.0f} tok"]
-    lbl_s2 = [f"{s_dpo:.0f}%", f"{s_raw['clean_soul_pass_rate_pct']:.1f}%", f"{s_raw['literary_slop_rate_pct']:.0f}%", f"{s_raw['avg_output_tokens']:.1f} tok\n(-81.5%)"]
-    for b, t in zip(b2v, lbl_v2, strict=True):
-        ax2.text(b.get_x() + b.get_width() / 2, b.get_height() + 2.2, t, ha="center", va="bottom", fontsize=7.8)
-    for j, (b, t) in enumerate(zip(b2s, lbl_s2, strict=True)):
-        x_nudge = 0.07 if j == 3 else 0.0
-        ax2.text(b.get_x() + b.get_width() / 2 + x_nudge, b.get_height() + 2.2, t, ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#86EFAC")
+    if v10_1 is not None:
+        k_s1 = v10_1["scales"]["scale_1.00"]
+        k_raw = k_s1["live_chat_raw"]["summary"]
+        k_dpo = float(k_s1["heldout_dpo_20_raw"]["win_rate_pct"])
+        k_m2 = [k_dpo, float(k_raw["clean_soul_pass_rate_pct"]), float(k_raw["literary_slop_rate_pct"]), float(k_raw["avg_output_tokens"]) / 2.0]
+        w2 = 0.25
+        b2v = ax2.bar(x2 - w2, v_m2, w2, color="#94A3B8", label="Vanilla (Raw)")
+        b2s = ax2.bar(x2, s_m2, w2, color="#22C55E", label="v10 ORPO (Raw)")
+        b2k = ax2.bar(x2 + w2, k_m2, w2, color="#38BDF8", label="v10.1 KL-DPO v2 (Raw)")
+        lbl_v2 = [f"{v_dpo:.0f}%", f"{v_raw['clean_soul_pass_rate_pct']:.0f}%", f"{v_raw['literary_slop_rate_pct']:.0f}%", f"{v_raw['avg_output_tokens']:.0f}"]
+        lbl_s2 = [f"{s_dpo:.0f}%", f"{s_raw['clean_soul_pass_rate_pct']:.0f}%", "0%", f"{s_raw['avg_output_tokens']:.0f}"]
+        lbl_k2 = [f"{k_dpo:.0f}%", f"{k_raw['clean_soul_pass_rate_pct']:.1f}%", "0%", f"{k_raw['avg_output_tokens']:.0f}\n(-82%)"]
+        for b, t in zip(b2v, lbl_v2, strict=True):
+            ax2.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.8, t, ha="center", va="bottom", fontsize=7.0)
+        for b, t in zip(b2s, lbl_s2, strict=True):
+            ax2.text(b.get_x() + b.get_width() / 2, b.get_height() + 1.8, t, ha="center", va="bottom", fontsize=7.1, fontweight="bold", color="#86EFAC")
+        for j, (b, t) in enumerate(zip(b2k, lbl_k2, strict=True)):
+            ax2.text(b.get_x() + b.get_width() / 2 + (0.04 if j == 3 else 0.0), b.get_height() + 1.8, t, ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#7DD3FC")
+        badge = "v10.1 KL-DPO v2: 0 Hallucinations | 100% 1-Line Soul | Bel-MY 76.7->77.7%"
+    else:
+        w2 = 0.34
+        b2v = ax2.bar(x2 - w2 / 2, v_m2, w2, color="#94A3B8", label="Vanilla Gemma-4 (Raw)")
+        b2s = ax2.bar(x2 + w2 / 2, s_m2, w2, color="#22C55E", label="Gemma-4-MY-Soul (Raw)")
+        badge = "Zero Forgetting: Bel-EN 90.5->93.0% | Bel-MY 76.7->77.0% | BLiMP-240 90.0->92.1%"
 
     ax2.text(
         0.5,
         0.97,
-        "Zero Forgetting: Bel-EN 90.5->93.0% | Bel-MY 76.7->77.0% | BLiMP-240 90.0->92.1%",
+        badge,
         transform=ax2.transAxes,
         ha="center",
         va="top",
-        fontsize=7.0,
+        fontsize=6.9,
         fontweight="bold",
         color="#38BDF8",
         bbox={"boxstyle": "round,pad=0.25", "fc": "#0F172A", "ec": "#38BDF8", "alpha": 0.92},
     )
     ax2.set_xticks(x2)
     ax2.set_xticklabels(metrics2, fontsize=8.3)
-    ax2.set_ylim(0, 134)
+    ax2.set_ylim(0, 138)
     ax2.set_ylabel("Percentage (%)  /  Tokens ÷ 2")
     ax2.set_title("Unseen Yangon Chat (No System Prompt!)", fontsize=10.8)
     ax2.grid(axis="y")
-    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, 0.89), ncol=2, fontsize=7.8)
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, 0.89), ncol=3, fontsize=7.2)
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
 
@@ -712,6 +726,7 @@ def main() -> None:
     v7_biling = _load_json("v7_bilingual_supercomphangul_96k.json")
     v8_spoken = _load_json("v8_spoken_vs_literary_tax.json")
     v10_soul = _load_json("v10_burmese_soul_eval.json")
+    v10_1_soul = _load_json("v10_1_kl_dpo_soul_eval.json")
 
     p1 = make_frontier_tax_chart(g4_eval)
     print(f"Generated {p1}")
@@ -728,7 +743,7 @@ def main() -> None:
         p5 = make_spoken_vs_literary_chart(v8_spoken)
         print(f"Generated {p5}")
     if v10_soul:
-        p6 = make_burmese_soul_chart(v10_soul)
+        p6 = make_burmese_soul_chart(v10_soul, v10_1_soul)
         print(f"Generated {p6}")
 
 

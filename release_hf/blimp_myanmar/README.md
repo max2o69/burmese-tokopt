@@ -26,6 +26,8 @@ Open-source linguistic minimal-pair & diglossia benchmarks for evaluating whethe
 |---|---:|---|
 | `blimp_myanmar_240.jsonl` | `240` minimal pairs | Native-audited Burmese grammar & phonology across 4 equal 60-pair categories: `aspiration_causative` (e.g., `ကျ` vs `ချ`), `creaky_possessive_sandhi`, `classifier_semantics` (`အုပ်`/`ကောင်`/`စီး`/`ယောက်`), and `phonemic_orthographic_traps` |
 | `blimp_myanmar_spoken_60.jsonl` | `60` minimal pairs | Spoken Yangon register & "soul" across 5 categories: `register_clash` (casual `ငါ/နင်` vs stiff `တွင်/ပါသည်`), `pronoun_consistency`, `spoken_mood_particles` (`နော်/လေ/စမ်း/လဲ/လား`), `spoken_tense_negation` (`မ...ဘူး/နဲ့`), and `natural_myanglish_idiom` |
+| `blimp_myanmar_spoken_120.jsonl` | `120` minimal pairs | Expanded 6-category spoken benchmark adding `anti_ai_slop_concision` (20 pairs × 6 equal categories) |
+| `myanmar_soul_dpo_120.jsonl` / `myanmar_soul_dpo_200.jsonl` | `120` / `200` preference pairs | Contrastive spoken Yangon Burmese DPO pairs (`soul_101..120` held-out; `v2` adds 35 practical spoken Q&A + 25 hard semantic-slip negatives + 20 pro-drop pairs with zero live-eval leak) |
 | `spoken_burmese_chat_60.jsonl` | `60` parallel triplets | Parallel English, Formal Literary Burmese, and Natural Spoken Yangon Burmese (+ Myanglish) chat turns for measuring the **Diglossia Token Tax** (`-34.9%` chars, `-32%` to `-39%` frontier tokens) |
 
 ## Reference Baseline Scores on `BLiMP-Myanmar-240`
