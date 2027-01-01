@@ -72,9 +72,19 @@ def _ensure_deps() -> Path:
     )
     llama_dir = Path("/content/llama.cpp")
     if not llama_dir.exists():
-        print("Cloning llama.cpp (shallow) for convert_hf_to_gguf.py...", flush=True)
+        print(f"Cloning llama.cpp ({LLAMA_CPP_RELEASE_TAG}) for exact binary/converter parity...", flush=True)
         subprocess.run(
-            ["git", "clone", "--depth", "1", "-q", "https://github.com/ggml-org/llama.cpp.git", str(llama_dir)],
+            [
+                "git",
+                "clone",
+                "--branch",
+                LLAMA_CPP_RELEASE_TAG,
+                "--depth",
+                "1",
+                "-q",
+                "https://github.com/ggml-org/llama.cpp.git",
+                str(llama_dir),
+            ],
             check=True,
         )
     return llama_dir
@@ -290,46 +300,75 @@ def _stream_merge_gemma4_bf16(
     }
 
 
-def _smoke_test_gguf(
+def _run_one_smoke(
     bin_dir: Path,
     env: dict[str, str],
-    q4_gguf: Path,
-    merged_dir: Path,
-) -> list[dict[str, Any]]:
-    from transformers import AutoTokenizer
+    gguf_path: Path,
+    user_msg: str,
+    chat_prompt: str,
+    threads: str,
+) -> tuple[bool, str, float, str]:
+    """Run a single prompt via llama-cli (--jinja --single-turn) with detailed stderr capture."""
+    cli = bin_dir / "llama-cli"
+    help_txt = subprocess.run([str(cli), "--help"], check=False, env=env, capture_output=True, text=True, errors="replace").stdout
 
-    tok = AutoTokenizer.from_pretrained(str(merged_dir))
-    runner = bin_dir / "llama-completion"
-    if not runner.exists():
-        runner = bin_dir / "llama-cli"
-
-    help_txt = subprocess.run(
-        [str(runner), "--help"], check=False, env=env, capture_output=True, text=True, errors="replace"
-    ).stdout
-    extra: list[str] = []
-    if runner.name == "llama-cli":
-        if "--single-turn" in help_txt:
-            extra.append("--single-turn")
-        elif "-no-cnv" in help_txt:
-            extra.append("-no-cnv")
+    cmd = [
+        str(cli),
+        "-m",
+        str(gguf_path),
+        "-t",
+        threads,
+        "-c",
+        "1024",
+        "-n",
+        "96",
+        "--temp",
+        "0.0",
+        "--no-display-prompt",
+        "--simple-io",
+        "--jinja",
+        "--chat-template-kwargs",
+        '{"enable_thinking": false}',
+        "-p",
+        user_msg,
+    ]
+    if "--single-turn" in help_txt:
+        cmd.insert(3, "--single-turn")
     if "--no-warmup" in help_txt:
-        extra.append("--no-warmup")
+        cmd.insert(3, "--no-warmup")
 
-    threads = str(max(2, os.cpu_count() or 4))
-    results: list[dict[str, Any]] = []
-    print(f"\n--- Live Q4_K_M GGUF Smoke Test ({runner.name}, {threads} threads) ---", flush=True)
-    for key, user_msg in _SMOKE_PROMPTS:
-        chat_prompt = tok.apply_chat_template(
-            [{"role": "user", "content": user_msg}],
-            tokenize=False,
-            add_generation_prompt=True,
-            enable_thinking=False,
-        )
-        t0 = time.perf_counter()
-        cmd = [
-            str(runner),
+    t0 = time.perf_counter()
+    cp = subprocess.run(
+        cmd,
+        check=False,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=240,
+    )
+    dt = round(time.perf_counter() - t0, 2)
+    if cp.returncode == 0:
+        reply = cp.stdout.replace("<turn|>", "").replace("<end_of_turn>", "").replace("[end of text]", "").strip()
+        if "<channel|>" in reply:
+            reply = reply.split("<channel|>", 1)[-1].strip()
+        if "<thought|>" in reply:
+            reply = reply.split("<thought|>", 1)[-1].strip()
+        return True, reply, dt, ""
+
+    err_tail = (cp.stderr or cp.stdout or "")[-1200:]
+    print(f"  [llama-cli rc={cp.returncode}] stderr:\n{err_tail}", flush=True)
+
+    # Fallback: try llama-completion with explicit pre-formatted chat_prompt
+    comp = bin_dir / "llama-completion"
+    if comp.exists():
+        p_txt = chat_prompt.removeprefix("<bos>")
+        cmd2 = [
+            str(comp),
             "-m",
-            str(q4_gguf),
+            str(gguf_path),
             "-t",
             threads,
             "-c",
@@ -340,37 +379,58 @@ def _smoke_test_gguf(
             "0.0",
             "--no-display-prompt",
             "--simple-io",
-            *extra,
             "-r",
             "<turn|>",
             "-p",
-            chat_prompt,
+            p_txt,
         ]
-        # Avoid double-BOS because apply_chat_template already emits <bos>
-        if "--no-bos" in help_txt or "-no-bos" in help_txt:
-            cmd.insert(3, "--no-bos")
-        elif chat_prompt.startswith("<bos>"):
-            cmd[-1] = chat_prompt[len("<bos>") :]
-
-        cp = subprocess.run(
-            cmd,
+        t1 = time.perf_counter()
+        cp2 = subprocess.run(
+            cmd2,
+            check=False,
             env=env,
             stdin=subprocess.DEVNULL,
-            check=True,
             capture_output=True,
             text=True,
             encoding="utf-8",
             errors="replace",
             timeout=240,
         )
-        dt = round(time.perf_counter() - t0, 2)
-        reply = cp.stdout.replace("<turn|>", "").replace("<end_of_turn>", "").replace("[end of text]", "").strip()
-        # Strip any empty thought prefix if emitted
-        if "<thought|>" in reply:
-            reply = reply.split("<thought|>", 1)[-1].strip()
+        dt2 = round(time.perf_counter() - t1, 2)
+        if cp2.returncode == 0:
+            reply2 = cp2.stdout.replace("<turn|>", "").replace("[end of text]", "").strip()
+            return True, reply2, dt2, ""
+        err_tail2 = (cp2.stderr or cp2.stdout or "")[-1200:]
+        print(f"  [llama-completion rc={cp2.returncode}] stderr:\n{err_tail2}", flush=True)
+        return False, "", dt2, err_tail2
+    return False, "", dt, err_tail
+
+
+def _smoke_test_gguf(
+    bin_dir: Path,
+    env: dict[str, str],
+    q4_gguf: Path,
+    merged_dir: Path,
+) -> tuple[bool, list[dict[str, Any]]]:
+    from transformers import AutoTokenizer
+
+    tok = AutoTokenizer.from_pretrained(str(merged_dir))
+    threads = str(max(2, os.cpu_count() or 4))
+    results: list[dict[str, Any]] = []
+    print(f"\n--- Live GGUF Smoke Test ({q4_gguf.name}, {threads} threads) ---", flush=True)
+    for key, user_msg in _SMOKE_PROMPTS:
+        chat_prompt = tok.apply_chat_template(
+            [{"role": "user", "content": user_msg}],
+            tokenize=False,
+            add_generation_prompt=True,
+            enable_thinking=False,
+        )
+        ok, reply, dt, err = _run_one_smoke(bin_dir, env, q4_gguf, user_msg, chat_prompt, threads)
+        if not ok:
+            return False, [{"key": key, "prompt": user_msg, "error": err}]
         results.append({"key": key, "prompt": user_msg, "reply": reply, "elapsed_sec": dt})
         print(f"  [{key}] ({dt}s) -> {reply}", flush=True)
-    return results
+    return True, results
 
 
 def _split_for_parallel_download(gguf_path: Path, parts_dir: Path, chunk_mb: int = 600) -> dict[str, Any]:
@@ -440,17 +500,15 @@ def main() -> None:
             str(bf16_gguf),
             "--outtype",
             "bf16",
+            "--model-name",
+            "Gemma-4-E4B-Myanmar-Soul-v2",
         ],
         check=True,
     )
     conv_sec = round(time.perf_counter() - t_conv, 1)
     print(f"Converted BF16 GGUF ({bf16_gguf.stat().st_size / 1e9:.2f} GB) in {conv_sec}s", flush=True)
 
-    # Free merged safetensors (~16 GB) immediately while keeping tokenizer/config files for smoke test & LoRA GGUF!
-    for sf in merged_dir.glob("*.safetensors"):
-        sf.unlink(missing_ok=True)
-
-    # Bonus: export tiny ~70 MB standalone LoRA GGUF if supported by llama.cpp for gemma4
+    # Bonus: export tiny ~70 MB standalone LoRA GGUF BEFORE deleting merged_hf safetensors!
     lora_gguf = work_dir / "gemma-4-e4b-myanmar-soul-v2-lora-f16.gguf"
     lora_gguf_ok = False
     conv_lora = llama_dir / "convert_lora_to_gguf.py"
@@ -477,7 +535,11 @@ def main() -> None:
         else:
             print(f"Note: bonus convert_lora_to_gguf skipped ({cp_l.stderr[-220:].strip()})", flush=True)
 
-    # Quantize BF16 -> Q4_K_M (~5.0 GB)
+    # Free merged safetensors (~16 GB) immediately while keeping tokenizer/config files for smoke test!
+    for sf in merged_dir.glob("*.safetensors"):
+        sf.unlink(missing_ok=True)
+
+    # Quantize BF16 -> Q4_K_M (~5.3 GB); keep bf16_gguf until live smoke test passes, with Q4_0 fallback if PLE Q6_K fails!
     q_slug = quant.lower()
     q4_gguf = work_dir / f"gemma-4-e4b-myanmar-soul-v2-{q_slug}.gguf"
     threads = str(max(2, os.cpu_count() or 4))
@@ -492,7 +554,27 @@ def main() -> None:
     q4_bytes = q4_gguf.stat().st_size
     print(f"Quantized {q4_gguf.name} ({q4_bytes / 1e9:.3f} GB) in {quant_sec}s!", flush=True)
 
-    # Free 15 GB BF16 GGUF immediately!
+    # Live smoke test directly on the final quantized GGUF!
+    smoke_ok, smoke = _smoke_test_gguf(bin_dir, llama_env, q4_gguf, merged_dir)
+    if not smoke_ok and quant.upper() != "Q4_0":
+        print("\nWARNING: Q4_K_M smoke test failed on CPU — retrying with official Q4_0 quant...", flush=True)
+        q4_gguf.unlink(missing_ok=True)
+        quant = "Q4_0"
+        q4_gguf = work_dir / "gemma-4-e4b-myanmar-soul-v2-q4_0.gguf"
+        t_q2 = time.perf_counter()
+        subprocess.run(
+            [str(bin_dir / "llama-quantize"), str(bf16_gguf), str(q4_gguf), "Q4_0", threads],
+            env=llama_env,
+            check=True,
+        )
+        quant_sec = round(time.perf_counter() - t_q2, 1)
+        q4_bytes = q4_gguf.stat().st_size
+        print(f"Quantized fallback {q4_gguf.name} ({q4_bytes / 1e9:.3f} GB) in {quant_sec}s!", flush=True)
+        smoke_ok, smoke = _smoke_test_gguf(bin_dir, llama_env, q4_gguf, merged_dir)
+
+    assert smoke_ok, f"GGUF smoke test failed even after fallback: {smoke}"
+
+    # Free 15 GB BF16 GGUF now that live smoke test PASSED!
     bf16_gguf.unlink(missing_ok=True)
 
     # Read GGUF metadata header to verify architecture & chat template
@@ -503,9 +585,6 @@ def main() -> None:
     arch = bytes(arch_f.parts[arch_f.data[0]]).decode("utf-8") if arch_f is not None else "unknown"
     has_tpl = reader.get_field("tokenizer.chat_template") is not None
     print(f"GGUF Header Verified: general.architecture={arch!r}, has_chat_template={has_tpl}", flush=True)
-
-    # Live smoke test directly on the final Q4_K_M GGUF!
-    smoke = _smoke_test_gguf(bin_dir, llama_env, q4_gguf, merged_dir)
 
     # Split for fast 4-way parallel download (80 MB chunks stay well under proxy timeouts!)
     manifest = _split_for_parallel_download(q4_gguf, work_dir / "parts", chunk_mb=80)
