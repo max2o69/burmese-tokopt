@@ -96,3 +96,21 @@ def test_myanmar_soul_dpo_200_integrity_and_zero_live_leak() -> None:
             assert unicodedata.normalize("NFC", txt) == txt
             assert detect_zawgyi_probability(txt) < 0.90, f"Zawgyi detected in {r['id']}.{field}"
             assert not any(0x1060 <= ord(c) <= 0x1097 for c in txt)
+
+
+def test_myanmar_soul_dpo_260_integrity_and_zero_live_leak() -> None:
+    path = REPO_ROOT / "data" / "myanmar_soul_dpo_260.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(rows) == 260
+    assert len({r["id"] for r in rows}) == 260
+    assert [r["id"] for r in rows[240:]] == [f"soul_{i:03d}" for i in range(101, 121)]
+    tags = Counter(r.get("source_tag", "") for r in rows[:240])
+    assert tags["kinship_role_sym"] == 30
+    assert tags["colloquial_idiom_qa"] == 30
+    for r in rows:
+        assert "။" not in r["chosen"], f"Stiff full stop in chosen {r['id']}"
+        for field in ("user", "chosen", "rejected"):
+            txt = r[field]
+            assert unicodedata.normalize("NFC", txt) == txt
+            assert detect_zawgyi_probability(txt) < 0.90, f"Zawgyi detected in {r['id']}.{field}"
+            assert not any(0x1060 <= ord(c) <= 0x1097 for c in txt)

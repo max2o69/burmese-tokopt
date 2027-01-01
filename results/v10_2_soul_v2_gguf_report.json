@@ -1,0 +1,63 @@
+{
+  "suite": "v10_2_gemma4_soul_v2_gguf",
+  "base_model": "google/gemma-4-E4B-it",
+  "lora_scale": 1.0,
+  "quant": "Q4_K_M",
+  "llama_cpp_release": "b13886",
+  "gguf_file": "gemma-4-e4b-myanmar-soul-v2-q4_k_m.gguf",
+  "gguf_bytes": 5331583712,
+  "gguf_gb": 5.332,
+  "gguf_sha256": "e417131b7dcdc08f70495c79c085ae35b607178199637d6a408a01f3ffd97d12",
+  "gguf_arch": "gemma4",
+  "has_chat_template": true,
+  "bonus_lora_gguf": "gemma-4-e4b-myanmar-soul-v2-lora-f16.gguf",
+  "bonus_lora_mb": 69.8,
+  "merge": {
+    "merged_layers": 258,
+    "num_shards": 5,
+    "mean_abs_delta": 3.1e-05,
+    "max_abs_delta": 0.003725,
+    "merge_sec": 156.4
+  },
+  "convert_sec": 113.4,
+  "quant_sec": 99.7,
+  "total_sec": 511.1,
+  "smoke_test_q4": [
+    {
+      "key": "prodrop_today",
+      "prompt": "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+      "reply": "Loading model... \n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b13886-afa3a9064\nmodel      : /content/v10_2_gguf/gemma-4-e4b-myanmar-soul-v2-q4_k_m.gguf\nftype      : Q4_K - Medium\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ\nအပြင်သွားဖို့ စီစဉ်ထားတာ မရှိဘူးလေ ဘာကိစ္စလဲ\n\n[ Prompt: 35.4 t/s | Generation: 10.7 t/s ]\n\n\nExiting...",
+      "elapsed_sec": 6.72
+    },
+    {
+      "key": "prodrop_sleepy",
+      "prompt": "အိပ်ချင်နေပြီလား",
+      "reply": "Loading model... \n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b13886-afa3a9064\nmodel      : /content/v10_2_gguf/gemma-4-e4b-myanmar-soul-v2-q4_k_m.gguf\nftype      : Q4_K - Medium\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> အိပ်ချင်နေပြီလား\nအိပ်ချင်နေပြီ မျက်လုံးတွေလည်း မှိုင်းလာပြီ\n\n[ Prompt: 24.4 t/s | Generation: 3.1 t/s ]\n\n\nExiting...",
+      "elapsed_sec": 10.45
+    },
+    {
+      "key": "casual_noodles",
+      "prompt": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+      "reply": "Loading model... \n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b13886-afa3a9064\nmodel      : /content/v10_2_gguf/gemma-4-e4b-myanmar-soul-v2-q4_k_m.gguf\nftype      : Q4_K - Medium\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား\nစားချင်တာဆို စားရမှာပေါ့ 😋 ဘယ်လိုခေါက်ဆွဲပြုတ် စားရမလဲ ညသန်းခေါင်ကြီးဆို ပိုမြိန်မှာပါ\n\n[ Prompt: 26.5 t/s | Generation: 5.7 t/s ]\n\n\nExiting...",
+      "elapsed_sec": 16.02
+    },
+    {
+      "key": "buddy_grab",
+      "prompt": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+      "reply": "Loading model... \n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b13886-afa3a9064\nmodel      : /content/v10_2_gguf/gemma-4-e4b-myanmar-soul-v2-q4_k_m.gguf\nftype      : Q4_K - Medium\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ\nအေးကွာ ဈေးတက်တာက ယာယီပဲ မိုးရွာတာနဲ့ အမြဲတမ်းတက်နေတာ မဟုတ်ဘူး စောင့်ကြည့်ဦး\n\n[ Prompt: 41.1 t/s | Generation: 6.6 t/s ]\n\n\nExiting...",
+      "elapsed_sec": 10.85
+    },
+    {
+      "key": "factual_bagan",
+      "prompt": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+      "reply": "Loading model... \n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b13886-afa3a9064\nmodel      : /content/v10_2_gguf/gemma-4-e4b-myanmar-soul-v2-q4_k_m.gguf\nftype      : Q4_K - Medium\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ\nမန္တလေးတိုင်းဒေသကြီး\n\n[ Prompt: 44.3 t/s | Generation: 9.2 t/s ]\n\n\nExiting...",
+      "elapsed_sec": 5.93
+    },
+    {
+      "key": "factual_math",
+      "prompt": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+      "reply": "Loading model... \n\n▄▄ ▄▄\n██ ██\n██ ██  ▀▀█▄ ███▄███▄  ▀▀█▄    ▄████ ████▄ ████▄\n██ ██ ▄█▀██ ██ ██ ██ ▄█▀██    ██    ██ ██ ██ ██\n██ ██ ▀█▄██ ██ ██ ██ ▀█▄██ ██ ▀████ ████▀ ████▀\n                                    ██    ██\n                                    ▀▀    ▀▀\n\nbuild      : b13886-afa3a9064\nmodel      : /content/v10_2_gguf/gemma-4-e4b-myanmar-soul-v2-q4_k_m.gguf\nftype      : Q4_K - Medium\nmodalities : text\n\navailable commands:\n  /exit or Ctrl+C     stop or exit\n  /regen              regenerate the last response\n  /clear              clear the chat history\n  /read <file>        add a text file\n  /glob <pattern>     add text files using globbing pattern\n\n\n\n> ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ\n၃၅၀၀ ကျပ် x ၄ ခွက် = **၁၄၀၀၀ ကျပ်** ကျပါလိမ့်မယ်\n\n[ Prompt: 47.8 t/s | Generation: 9.5 t/s ]\n\n\nExiting...",
+      "elapsed_sec": 7.52
+    }
+  ]
+}
