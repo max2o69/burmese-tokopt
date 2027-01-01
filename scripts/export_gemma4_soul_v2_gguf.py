@@ -507,8 +507,8 @@ def main() -> None:
     # Live smoke test directly on the final Q4_K_M GGUF!
     smoke = _smoke_test_gguf(bin_dir, llama_env, q4_gguf, merged_dir)
 
-    # Split for fast 4-way parallel download
-    manifest = _split_for_parallel_download(q4_gguf, work_dir / "parts", chunk_mb=600)
+    # Split for fast 4-way parallel download (80 MB chunks stay well under proxy timeouts!)
+    manifest = _split_for_parallel_download(q4_gguf, work_dir / "parts", chunk_mb=80)
 
     report = {
         "suite": "v10_2_gemma4_soul_v2_gguf",
