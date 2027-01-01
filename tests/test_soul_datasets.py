@@ -55,3 +55,44 @@ def test_myanmar_soul_dpo_120_integrity() -> None:
         total_rejected_chars += len(r["rejected"])
     # Natural spoken replies should be dramatically shorter than literary AI slop!
     assert total_chosen_chars < 0.55 * total_rejected_chars
+
+
+def test_myanmar_soul_dpo_200_integrity_and_zero_live_leak() -> None:
+    path = REPO_ROOT / "data" / "myanmar_soul_dpo_200.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(rows) == 200
+    ids = {r["id"] for r in rows}
+    assert len(ids) == 200
+    # Last 20 must remain exact soul_101..soul_120 apples-to-apples held-out eval split!
+    assert [r["id"] for r in rows[180:]] == [f"soul_{i:03d}" for i in range(101, 121)]
+    regs = Counter(r["register"] for r in rows[:180])
+    assert regs["practical_spoken_qa"] == 35
+    assert regs["hard_semantic_neg"] == 25
+
+    # Exact zero overlap against the 16 live unseen eval prompts
+    live_prompts = {
+        "မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ",
+        "နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ",
+        "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+        "ငါ့ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်",
+        "ဟယ် ငါသူငယ်ချင်းမွေးနေ့ လုံးဝမေ့သွားပြီ ဘယ်လိုလုပ်ရမလဲ",
+        "ranked ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ",
+        "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+        "client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ကွ",
+        "မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော",
+        "အစ်ကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်လေး ညွှန်းပေးပါဦး",
+        "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော်",
+        "ဆရာ အင်္ဂလိပ်စာ speaking တိုးတက်အောင် ဘယ်လိုလေ့ကျင့်ရင်ကောင်းမလဲ",
+        "အိပ်ချင်နေပြီလား",
+        "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+        "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+        "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+    }
+    for r in rows:
+        assert r["user"] not in live_prompts, f"Live eval prompt leaked into {r['id']}"
+        assert "။" not in r["chosen"], f"Stiff full stop in chosen {r['id']}"
+        for field in ("user", "chosen", "rejected"):
+            txt = r[field]
+            assert unicodedata.normalize("NFC", txt) == txt
+            assert detect_zawgyi_probability(txt) < 0.90, f"Zawgyi detected in {r['id']}.{field}"
+            assert not any(0x1060 <= ord(c) <= 0x1097 for c in txt)
