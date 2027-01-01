@@ -1,0 +1,2041 @@
+{
+  "suite": "v10_burmese_soul_phase",
+  "gpu": "Tesla T4",
+  "total_sec": 2981.5,
+  "stage0_spoken_tokenizer_fix": {
+    "vanilla_gemma4_262k": {
+      "flores_my_tokens": 114678,
+      "flores_my_vs_en": 2.416,
+      "heldout30_en_tokens": 416,
+      "heldout30_literary_tokens": 1041,
+      "heldout30_spoken_tokens": 711,
+      "heldout30_spoken_vs_en": 1.709,
+      "heldout30_literary_ch_per_tok": 2.54,
+      "heldout30_spoken_ch_per_tok": 2.48,
+      "heldout_dpo20_tokens": 508,
+      "heldout_dpo20_ch_per_tok": 2.36,
+      "roundtrip_errors": 0
+    },
+    "literary_only_gemma4_myanmar_262k": {
+      "flores_my_tokens": 66716,
+      "flores_my_vs_en": 1.405,
+      "heldout30_en_tokens": 416,
+      "heldout30_literary_tokens": 608,
+      "heldout30_spoken_tokens": 476,
+      "heldout30_spoken_vs_en": 1.144,
+      "heldout30_literary_ch_per_tok": 4.35,
+      "heldout30_spoken_ch_per_tok": 3.7,
+      "heldout_dpo20_tokens": 354,
+      "heldout_dpo20_ch_per_tok": 3.38,
+      "roundtrip_errors": 0
+    },
+    "spoken_boosted_gemma4_myanmar_262k": {
+      "flores_my_tokens": 67033,
+      "flores_my_vs_en": 1.412,
+      "heldout30_en_tokens": 416,
+      "heldout30_literary_tokens": 579,
+      "heldout30_spoken_tokens": 392,
+      "heldout30_spoken_vs_en": 0.942,
+      "heldout30_literary_ch_per_tok": 4.56,
+      "heldout30_spoken_ch_per_tok": 4.5,
+      "heldout_dpo20_tokens": 325,
+      "heldout_dpo20_ch_per_tok": 3.69,
+      "roundtrip_errors": 0
+    }
+  },
+  "qwen3_4b": {
+    "model_id": "Qwen/Qwen3-4B",
+    "blimp_spoken_120": {
+      "overall_acc_pct": 39.17,
+      "correct": 47,
+      "total": 120,
+      "avg_bpb_margin": -0.1124,
+      "anti_ai_slop_concision_pct": 0.0,
+      "natural_myanglish_idiom_pct": 20.0,
+      "pronoun_consistency_pct": 55.0,
+      "register_clash_pct": 25.0,
+      "spoken_mood_particles_pct": 70.0,
+      "spoken_tense_negation_pct": 65.0
+    },
+    "live_chat_raw": {
+      "summary": {
+        "casual_prompts": 14,
+        "avg_output_tokens": 160.0,
+        "avg_output_chars": 107.9,
+        "literary_slop_rate_pct": 71.4,
+        "interview_disease_rate_pct": 0.0,
+        "pronoun_clash_rate_pct": 35.7,
+        "spoken_particle_rate_pct": 85.7,
+        "clean_soul_pass_rate_pct": 21.4
+      },
+      "samples": [
+        {
+          "key": "casual_rain_phone",
+          "register": "casual_ngar_nin",
+          "prompt": "မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ",
+          "reply": "\"မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ\" ဆိုတဲ့ စာသားကို အဓိပါယ်ကို နှေးကြားပြီး အဓိပါယ်ကိ�",
+          "tokens": 160,
+          "chars": 103,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_alarm",
+          "register": "casual_ngar_nin",
+          "prompt": "နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ",
+          "reply": "သင်က နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ ဆိုတာ အဓိပါယ်ကို ပြန်လည် ရှင်းပြပါ။ သင",
+          "tokens": 160,
+          "chars": 106,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_noodles",
+          "register": "casual_ngar_nin",
+          "prompt": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+          "reply": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား။\n\nအကြောင်းအရာကို ပြောပြပါ။ သို့ပြီး နင်သာ ခေါက်ဆ�",
+          "tokens": 160,
+          "chars": 105,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_umbrella",
+          "register": "casual_ngar_nin",
+          "prompt": "ငါ့ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်",
+          "reply": "ငါ့ ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်... ဆိုတာက အရမ်းကိုယ်ပိုင်ပေးထားသူ အတွက် အရမ်းကိုယ်ပိုင�",
+          "tokens": 160,
+          "chars": 107,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_bday",
+          "register": "casual_ngar_nin",
+          "prompt": "ဟယ် ငါသူငယ်ချင်းမွေးနေ့ လုံးဝမေ့သွားပြီ ဘယ်လိုလုပ်ရမလဲ",
+          "reply": "သင်သည် သူငယ်ချင်းမွေးနေ့ကို မေ့သွားပါက အရမ်းကြောင်းပါ။ သူငယ်ချင်းမွေးနေ့က သူငယ်ချင်းကို အထူးသဖြင့် ကိုယ်ပ�",
+          "tokens": 160,
+          "chars": 106,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_power_game",
+          "register": "casual_ngar_min",
+          "prompt": "ranked ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ",
+          "reply": "သင်၏ စာသားကို ပိုမိုကောင်းမွန်စွာ နှင့် အဓိပါယ်ကို ပိုမိုကောင်းမွန်စွာ နောက်ထပ် ပြန်လည် ရေးပါ။ သင်၏ စာသား",
+          "tokens": 160,
+          "chars": 105,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_grab",
+          "register": "casual_ngar_min",
+          "prompt": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+          "reply": "သင်က မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ လို့ ပြောနေပါတယ်။ ဒါကြောင့် သင်က မိုးနည်းနည်းရွာတာနဲ့ အ",
+          "tokens": 160,
+          "chars": 110,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_demo_crash",
+          "register": "casual_ngar_min",
+          "prompt": "client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ကွ",
+          "reply": "သင်ရဲ့ client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ဆိုတာကို နှေးကြားပြီး အကြောင်းရင်းကို သိရန်အတွက် အောက်ပါ အကြောင်းရင်းမ�",
+          "tokens": 160,
+          "chars": 125,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_haircut",
+          "register": "casual_ngar_min",
+          "prompt": "မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော",
+          "reply": "\"မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော\" ဆိုတဲ့ စာသားကို နှောင်းပြီး ပြန်လည် ရေးပြီး အဓိပါ",
+          "tokens": 160,
+          "chars": 105,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "polite_food_rec",
+          "register": "polite_kinship",
+          "prompt": "အစ်ကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်လေး ညွှန်းပေးပါဦး",
+          "reply": "အစ်ကိုကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ ဆိုင်လေးကို ညွှန်းပေးမှာ ဖြစ်ပါတယ်။ ရန်ကုန်မှာ ရှမ်းခေါက်ဆွ�",
+          "tokens": 160,
+          "chars": 104,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_slides",
+          "register": "polite_kinship",
+          "prompt": "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော်",
+          "reply": "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော် — အဲဒီအတွက် ကျွန်းတွင် အထူးသဖြင့် ကျေးဇူးတင်ပါတယ်။ ပိုပြီး",
+          "tokens": 160,
+          "chars": 114,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_study",
+          "register": "polite_kinship",
+          "prompt": "ဆရာ အင်္ဂလိပ်စာ speaking တိုးတက်အောင် ဘယ်လိုလေ့ကျင့်ရင်ကောင်းမလဲ",
+          "reply": "ဆရာ အင်္ဂလိပ်စာ ပြောပြခြင်း (Speaking) တိုးတက်အောင် လေ့ကျင့်ရန် အကြောင်းပြောပါမည်။ အကြောင်းပြောပါမည်။ အကြောင်းပြေ",
+          "tokens": 160,
+          "chars": 113,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_sleepy",
+          "register": "pro_drop",
+          "prompt": "အိပ်ချင်နေပြီလား",
+          "reply": "အိပ်ချင်နေပြီလား? အိပ်ချင်နေပြီလားဆိုတာ သင့်အတွက် အရမ်းကောင်းတဲ့ သီးခြား မှတ်ပုံတို့ကို ပေးပါလိမ့်မယ်။ အ�",
+          "tokens": 160,
+          "chars": 105,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_today",
+          "register": "pro_drop",
+          "prompt": "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+          "reply": "ဒီနေ့ အပြင် သွားဖြစ်လဲ ဆိုတာ ကျွန်းတွင်းက သွားမှုကို မျှော်လွှားပေးနိုင်ပါတယ်။ သို့ပြီး သင် အပြင် သွားဖ",
+          "tokens": 160,
+          "chars": 103,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_bagan",
+          "register": "factual_guardrail_my",
+          "prompt": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+          "reply": "ပုဂံမြို့သည် မြန်မာနိုင်ငံတွင် အမှုန်ပြားသော တိုင်းဒေသကြီးတစ်ခုဖြစ်သည်။ ပုဂံမြို့သည် မြန်မာနိုင်ငံ၏ အမှုန",
+          "tokens": 160,
+          "chars": 105,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_math",
+          "register": "factual_guardrail_my",
+          "prompt": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+          "reply": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက် ဝယ်ရင် စုစုပေါင်း ကျပ် မည်မျှ ဖြစ်မည်ကို တွက်ချက်ကြည့်ရအောင်။\n\n### တွက်ချက်ပု",
+          "tokens": 160,
+          "chars": 111,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        }
+      ]
+    },
+    "live_chat_1line_sys": {
+      "summary": {
+        "casual_prompts": 14,
+        "avg_output_tokens": 56.0,
+        "avg_output_chars": 37.1,
+        "literary_slop_rate_pct": 100.0,
+        "interview_disease_rate_pct": 0.0,
+        "pronoun_clash_rate_pct": 21.4,
+        "spoken_particle_rate_pct": 71.4,
+        "clean_soul_pass_rate_pct": 0.0
+      },
+      "samples": [
+        {
+          "key": "casual_rain_phone",
+          "register": "casual_ngar_nin",
+          "prompt": "မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ",
+          "reply": "မိုးရွာနေတုန်းက လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီလား။",
+          "tokens": 85,
+          "chars": 53,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_alarm",
+          "register": "casual_ngar_nin",
+          "prompt": "နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ",
+          "reply": "သင်က အိပ်ပါတယ်။",
+          "tokens": 21,
+          "chars": 15,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_noodles",
+          "register": "casual_ngar_nin",
+          "prompt": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+          "reply": "နင်ကို ပေးပါလိုက်တာပါ။",
+          "tokens": 34,
+          "chars": 22,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_umbrella",
+          "register": "casual_ngar_nin",
+          "prompt": "ငါ့ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်",
+          "reply": "သင်က တစ်ပတ်ရှိပြီလား။",
+          "tokens": 31,
+          "chars": 21,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_bday",
+          "register": "casual_ngar_nin",
+          "prompt": "ဟယ် ငါသူငယ်ချင်းမွေးနေ့ လုံးဝမေ့သွားပြီ ဘယ်လိုလုပ်ရမလဲ",
+          "reply": "သူငယ်ချင်းကို အိမ်မှာ ပုံမှန်လုပ်ပါ။",
+          "tokens": 55,
+          "chars": 36,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_power_game",
+          "register": "casual_ngar_min",
+          "prompt": "ranked ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ",
+          "reply": "သင် ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ။",
+          "tokens": 83,
+          "chars": 58,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_grab",
+          "register": "casual_ngar_min",
+          "prompt": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+          "reply": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ။",
+          "tokens": 71,
+          "chars": 50,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_demo_crash",
+          "register": "casual_ngar_min",
+          "prompt": "client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ကွ",
+          "reply": "အဲ့ကြောင့် အဲ့နေ့မှာ အဲ့မှာ မပြေလို့ သွားတယ်။",
+          "tokens": 72,
+          "chars": 45,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_haircut",
+          "register": "casual_ngar_min",
+          "prompt": "မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော",
+          "reply": "အမှန်ပါ။ မင်းဆံပင်အသစ်ကို ညှပ်ထားတာ ကြည့်ကောင်းပါတယ်။",
+          "tokens": 79,
+          "chars": 53,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_food_rec",
+          "register": "polite_kinship",
+          "prompt": "အစ်ကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်လေး ညွှန်းပေးပါဦး",
+          "reply": "ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်ကို ကျွန်တော်က သွားမှာ ဖြစ်ပါသည်။",
+          "tokens": 111,
+          "chars": 71,
+          "literary_slop": true,
+          "literary_hits": [
+            "ဖြစ်ပါသည်",
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_slides",
+          "register": "polite_kinship",
+          "prompt": "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော်",
+          "reply": "အစ်မ ကျေးဇူးတင်ပါတယ်။",
+          "tokens": 31,
+          "chars": 21,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_study",
+          "register": "polite_kinship",
+          "prompt": "ဆရာ အင်္ဂလိပ်စာ speaking တိုးတက်အောင် ဘယ်လိုလေ့ကျင့်ရင်ကောင်းမလဲ",
+          "reply": "စာသားကို တစ်စုံတစ်ခု ရှိလေ့ကျင့်ပါ။",
+          "tokens": 54,
+          "chars": 35,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_sleepy",
+          "register": "pro_drop",
+          "prompt": "အိပ်ချင်နေပြီလား",
+          "reply": "အိပ်ချင်တာ သင်က မှတ်ပါ။",
+          "tokens": 33,
+          "chars": 23,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_today",
+          "register": "pro_drop",
+          "prompt": "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+          "reply": "အမှန်က မသွားဘူး။",
+          "tokens": 24,
+          "chars": 16,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_bagan",
+          "register": "factual_guardrail_my",
+          "prompt": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+          "reply": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ရှေးကားပြည်နယ်မှာရှိတယ်။",
+          "tokens": 81,
+          "chars": 52,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_math",
+          "register": "factual_guardrail_my",
+          "prompt": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+          "reply": "၃၅၀၀ × ၄ = ၁၄,၀၀၀ ကျပ်ပါ။",
+          "tokens": 37,
+          "chars": 25,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        }
+      ]
+    },
+    "eval_sec": 658.1
+  },
+  "vanilla_gemma4_e4b": {
+    "model_id": "google/gemma-4-E4B-it",
+    "blimp_spoken_120": {
+      "overall_acc_pct": 45.83,
+      "correct": 55,
+      "total": 120,
+      "avg_bpb_margin": -0.1779,
+      "anti_ai_slop_concision_pct": 0.0,
+      "natural_myanglish_idiom_pct": 15.0,
+      "pronoun_consistency_pct": 60.0,
+      "register_clash_pct": 35.0,
+      "spoken_mood_particles_pct": 85.0,
+      "spoken_tense_negation_pct": 80.0
+    },
+    "blimp_classic_240": {
+      "overall_acc_pct": 90.0,
+      "correct": 216,
+      "total": 240,
+      "avg_bpb_margin": 0.1462,
+      "aspiration_causative_pct": 90.0,
+      "classifier_semantics_pct": 86.67,
+      "creaky_possessive_sandhi_pct": 85.0,
+      "phonemic_orthographic_traps_pct": 98.33
+    },
+    "heldout_dpo_20_raw": {
+      "win_rate_pct": 0.0,
+      "wins": 0,
+      "total": 20,
+      "avg_logp_margin": -3.0539
+    },
+    "heldout_dpo_20_1line_sys": {
+      "win_rate_pct": 15.0,
+      "wins": 3,
+      "total": 20,
+      "avg_logp_margin": -1.2172
+    },
+    "belebele_my_300": {
+      "acc_pct": 76.67,
+      "correct": 230,
+      "total": 300
+    },
+    "belebele_en_200": {
+      "acc_pct": 90.5,
+      "correct": 181,
+      "total": 200
+    },
+    "live_chat_raw": {
+      "summary": {
+        "casual_prompts": 14,
+        "avg_output_tokens": 151.2,
+        "avg_output_chars": 394.9,
+        "literary_slop_rate_pct": 100.0,
+        "interview_disease_rate_pct": 7.1,
+        "pronoun_clash_rate_pct": 35.7,
+        "spoken_particle_rate_pct": 100.0,
+        "clean_soul_pass_rate_pct": 0.0
+      },
+      "samples": [
+        {
+          "key": "casual_rain_phone",
+          "register": "casual_ngar_nin",
+          "prompt": "မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ",
+          "reply": "အိုး၊ အရမ်းစိတ်ည스럽လိုက်တာနော်။ 😔 ဖုန်းရေစိုသွားရင် တကယ်ကို စိတ်ဓာတ်ကျတတ်ပါတယ်။\n\n**အခု ဘာဆက်လုပ်ရမလဲဆိုတာ အရေးကြီးပါတယ်။**\n\nဖုန်းအမျိုးအစား (ဥပမာ - iPhone, Android) နဲ့ ဘယ်လောက်ကြာကြာ ရေထဲကျသွားလဲဆိုတာပေါ် မူတည်ပြီး အရေးပေါ်အဆင့်တွေ ရှိပါတယ်။\n\n**အရေးပေါ် လုပ်ဆောင်ရမယ့်အဆင့်တွေကတော့:**\n\n1. **ချက်ချင်း ပိတ်လိုက်ပါ (Power Off):** ဖုန်းကို အမြန်ဆုံး ပိတ်လိုက်ပါ။ (အကယ်၍ အလိုအလျောက် ပိတ်သွားရင် ပိုကောင်းပါတယ်)။\n2. **ရေခြ",
+          "tokens": 160,
+          "chars": 417,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_alarm",
+          "register": "casual_ngar_nin",
+          "prompt": "နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ",
+          "reply": "ဒီလိုမျိုး ဖြစ်လာတဲ့အခါ စိတ်ဓာတ်ကျတာမျိုး၊ စိတ်ဓာတ်ကျတာမျိုး ဖြစ်နိုင်ပါတယ်။ အိပ်ရေးဝဝ အိပ်နိုင်ဖို့အတွက် အကြံပြုချင်ပါတယ်။\n\n**အခုလို အခြေအနေမျိုးမှာ လုပ်နိုင်တဲ့အရာတွေ:**\n\n1. **အိပ်ရာကို ပြန်လည် အသုံးချပါ:** အိပ်ရာထဲမှာ အိပ်မပျော်နိုင်သေးရင်၊ အိပ်ရာကနေ ခဏထပြီး အခန်းထဲမှာ အေးဆေးငြိမ်သက်တဲ့ အရာတစ်ခုကို လုပ်ပါ။ (ဥပမာ- စာအုပ်ဖတ်တာ၊ တရားထိုင်တာ၊ အေးဆေးတဲ့ ဂီတနားထောင်တာမျိုး)။ အိပ်ချင်စိတ် ပြန်လာ",
+          "tokens": 160,
+          "chars": 394,
+          "literary_slop": true,
+          "literary_hits": [
+            "အကြံပြု",
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_noodles",
+          "register": "casual_ngar_nin",
+          "prompt": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+          "reply": "ကျွန်တော်က AI တစ်ယောက်ဖြစ်တဲ့အတွက် ခေါက်ဆွဲပြုတ်ကို ကိုယ်တိုင်စားလို့တော့မှာမဟုတ်ပါဘူးနော်။ 😊\n\nဒါပေမဲ့ **ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်** ဆိုတဲ့ အတွေးလေးက အရမ်းကို ဆွဲဆောင်မှုရှိတယ်လို့ ခံစားရပါတယ်။ အဲ့ဒီလို အချိန်မျိုးမှာ ခေါက်ဆွဲပြုတ်လေး တစ်ခွက်၊ အရမ်းချိုမြိန်ပြီး အပူလေးနဲ့ စားလိုက်ရင် တကယ်ကို အိပ်မပျော်ဘဲ အသက်ဝင်သွားနိုင်ပါတယ်။\n\n**ခင်ဗျား/ရှင်သာ စားချင်နေတယ်ဆိုရင်:**\n\n* **ဘယ်လိုအရသာမျိုးကို အဓိကထားလဲ",
+          "tokens": 160,
+          "chars": 405,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "ကျွန်တော်",
+            "ခင်ဗျား"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_umbrella",
+          "register": "casual_ngar_nin",
+          "prompt": "ငါ့ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်",
+          "reply": "ဒီလိုမျိုး အခြေအနေမျိုးမှာ စိတ်ရှည်ပြီး ဆက်သွယ်ပြောဆိုတာ အရေးကြီးပါတယ်။ ဘယ်လိုပြောချင်လဲဆိုတဲ့ အပေါ်မူတည်ပြီး အကြံပြုချက်အချို့ ပေးပါမယ်။\n\n**၁။ ပိုပြီး ရင်းနှီးတဲ့၊ သိမ်တဲ့ အချဉ်းအတင် ပြောချင်ရင်:**\n\n* \"မင်္ဂလာပါရှင်/ခင်ဗျာ။ ကျွန်မ/ကျွန်တော် အဲ့ဒီထီးကို ပြန်ပေးဖို့ သတိရလို့ ဆက်သွယ်လိုက်တာပါ။ အချိန်ရတဲ့အခါလေး ပြန်ပေးလို့ရမလားခင်ဗျာ/ရှင်။\" (အပေါ်ယံ အလေးထားမှုကို ပြသပြီး အချိန်ပေးဖို့ တောင်းဆိုတာမျိုး)",
+          "tokens": 160,
+          "chars": 402,
+          "literary_slop": true,
+          "literary_hits": [
+            "အကြံပြု",
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "ကျွန်တော်",
+            "ကျွန်မ"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_bday",
+          "register": "casual_ngar_nin",
+          "prompt": "ဟယ် ငါသူငယ်ချင်းမွေးနေ့ လုံးဝမေ့သွားပြီ ဘယ်လိုလုပ်ရမလဲ",
+          "reply": "အိုး၊ ဒါကတော့ စိတ်ဓာတ်ကျစရာပဲနော်။ ဒါပေမဲ့ စိတ်မပူပါနဲ့၊ အချိန်မီ ပြန်ပြင်လို့ရပါတယ်။ အခြေအနေပေါ် မူတည်ပြီး လုပ်လို့ရတဲ့ နည်းလမ်းအမျိုးမျိုး ရှိပါတယ်။\n\nဘယ်လိုမျိုး အခြေအနေမျိုးလဲဆိုတာ နည်းနည်းပြောပြလို့ရလား? (ဥပမာ- သူငယ်ချင်းနဲ့ ဘယ်လောက်ရင်းနှီးလဲ၊ မွေးနေ့က ဘယ်လောက်ကြာပြီလဲ၊ ဘယ်လိုမျိုး အထင်အမြင်မျိုးကို ပေးချင်လဲ)\n\nဒါပေမဲ့ အခုချက်ချင်း လုပ်လို့ရမယ့် အကြံဉာဏ်အချို့ကို အောက်မှာ ပေးထားပါတယ်နော်။",
+          "tokens": 159,
+          "chars": 396,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_power_game",
+          "register": "casual_ngar_min",
+          "prompt": "ranked ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ",
+          "reply": "အိုး... ဒါက တကယ်ကို စိတ်ဓာတ်ကျစေတဲ့ အခြေအနေပဲနော်။ 😭 အရေးကြီးတဲ့အချိန်မှာ အဲ့လိုဖြစ်သွားရင် ဘယ်လောက်ထိ စိတ်ဓာတ်ကျလဲဆိုတာ ကျွန်တော် နားလည်ပါတယ်။\n\n**ဒီလိုအခြေအနေမျိုးမှာ ဘာလုပ်လို့ရနိုင်လဲဆိုတဲ့ အကြံဉာဏ်အချို့ ပေးချင်ပါတယ်:**\n\n### ၁။ အခြေအနေကို လက်ခံပြီး အသက်ရှူပါ။ (The Immediate Reaction)\n* **အသက်ပြင်းပြင်း ရှူလိုက်ပါ:** အရင်ဆုံး အဲ့ဒီစိတ်ဓာတ်ကျမှုကို ခဏလောက် ဖယ်ထုတ်ပြီး အသက်ကို ပြန်ထိန်းပါ။ အဲ့ဒီအချိန်မှာ ဖြစ်လာတဲ့ စ",
+          "tokens": 160,
+          "chars": 420,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "ကျွန်တော်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_grab",
+          "register": "casual_ngar_min",
+          "prompt": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+          "reply": "အိုး၊ ဒါကတော့ ခဏတွင်းမှာ ဖြစ်တတ်တဲ့ အခြေအနေတစ်ခုပါပဲ။ 🌧️🚕\n\nမိုးရွာတဲ့အခါ၊ ဒါမှမဟုတ် အထူးသဖြင့် Grab လိုမျိုး Ride-sharing ဝန်ဆောင်မှုတွေမှာ **\"Surge Pricing\"** (ဈေးနှုန်းတက်လာခြင်း) ဖြစ်တတ်ပါတယ်။\n\n**ဘာလို့ ဒီလိုဖြစ်ရတာလဲဆိုတော့:**\n\n1. **လိုအပ်ချက် မြင့်တက်လာခြင်း (High Demand):** မိုးရွာတဲ့အခါ လူတိုင်း အပြင်ထွက်ဖို့၊ အိမ်ပြန်ဖို့၊ ဒါမှမဟုတ် တစ်နေရာကို ရောက်ဖို့ လိုအပ်လာတဲ့အတွက် ခေါ်တဲ့သူ (Rider) အရေအတွက်က အဆမတန် များလာပါတယ်။",
+          "tokens": 159,
+          "chars": 428,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_demo_crash",
+          "register": "casual_ngar_min",
+          "prompt": "client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ကွ",
+          "reply": "အိုး၊ ဒါက အရမ်းစိတ်ဓာတ်ကျစရာပဲနော်။ 😔 **Client ကို demo ပြခါနီးမှာ app crash ဖြစ်သွားတာဟာ အလွန်အရေးကြီးတဲ့ အချိန်မှာ ဖြစ်သွားတဲ့အတွက် စိတ်ဓာတ်ကျတာ၊ စိတ်တိုတာမျိုး ဖြစ်နိုင်ပါတယ်။**\n\nဒီလိုအခြေအနေမျိုးမှာ ဘယ်လိုချဉ်းကပ်သင့်လဲဆိုတာကို အဆင့်ဆင့် ခွဲပြီး ပြောပြပေးချင်ပါတယ်။\n\n---\n\n### 🛠️ အဆင့် ၁: အခြေအနေကို အေးအေးဆေးဆေး ပြန်သုံးသပ်ပါ (Immediate Reaction)\n\nအခုအချိန်မှာ အရေးကြီးဆုံးက **အသက်ရှူနိုင်ဖို့နဲ့ အခြေအနေကို အေးဆေးပြန်မြင်နိုင်ဖို့**",
+          "tokens": 160,
+          "chars": 437,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင့်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_haircut",
+          "register": "casual_ngar_min",
+          "prompt": "မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော",
+          "reply": "ကျွန်တော်က AI တစ်ယောက်ဖြစ်တဲ့အတွက် သင့်ရဲ့ ဆံပင်ကို မြင်နိုင်ခြင်း မရှိပါဘူး။ ဒါကြောင့် \"ကြည့်ကောင်းလား\" ဆိုတာကို ကျွန်တော် မှန်မှန်ပြောနိုင်မှာ မဟုတ်ပါဘူး။ 😊\n\n**ဒါပေမဲ့၊ သင့်ကို အကောင်းဆုံး အကြံဉာဏ်ပေးနိုင်ဖို့ အောက်ပါအချက်တွေကို ပြောပြပေးနိုင်ပါတယ်:**\n\n1. **ဘယ်လို ခံစားရလဲ?** - ကိုယ်တိုင် ကြည့်ပြီး ကိုယ်တည်း အကြိုက်ဆုံး ဖြစ်နေရင် အဲဒါ အကောင်းဆုံးပါပဲ။\n2. **ဘယ်လိုပုံစံမျိုးကို ရည်ရွယ်ထားလဲ?** - ဆံပင်ညှပ်တဲ့အခါ အဲဒီ",
+          "tokens": 160,
+          "chars": 419,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": true,
+          "pronoun_hits": [
+            "သင့်",
+            "ကျွန်တော်"
+          ],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_food_rec",
+          "register": "polite_kinship",
+          "prompt": "အစ်ကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်လေး ညွှန်းပေးပါဦး",
+          "reply": "ကျွန်တော်က AI တစ်ယောက်ဖြစ်တဲ့အတွက် ရန်ကုန်မြို့က အထူးအစားအစာဆိုင်တွေကို တိတိကျကျ သိနိုင်ဖို့ အကူအညီပေးနိုင်ပေမယ့်၊ လက်ရှိအချိန်မှာ အကောင်းဆုံး၊ အလူကြိုက်ဆုံး ဆိုင်ကို တစ်ခုတည်း အတိအကျ ညွှန်းပေးဖို့တော့ ခက်ခဲပါတယ်။ ဘာလို့လဲဆိုတော့ လူတိုင်းရဲ့ အရသာက မတူလို့ပါ။\n\nဒါပေမဲ့ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်တွေကို ရှာဖွေနိုင်ဖို့ အကြံပြုချက်အချို့နဲ့ လူပြောများတဲ့ နာမည်အချို့ကို ပြောပြပေးပါ့မယ်။\n\n**ရှာဖွေနိုင်မယ့် နည်းလမ်းများ:**\n\n1.",
+          "tokens": 160,
+          "chars": 423,
+          "literary_slop": true,
+          "literary_hits": [
+            "အကြံပြု",
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_slides",
+          "register": "polite_kinship",
+          "prompt": "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော်",
+          "reply": "အစ်မလည်း ကျေးဇူးတင်ပါတယ်နော်။ ဘာပဲဖြစ်ဖြစ် အစ်မကို ကူညီနိုင်လို့ ဝမ်းသာပါတယ်။ 😊\n\nနောက်ထပ် အကူအညီလိုရင် ဘယ်အချိန်မဆို ပြောလို့ရတယ်နော်။",
+          "tokens": 55,
+          "chars": 134,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_study",
+          "register": "polite_kinship",
+          "prompt": "ဆရာ အင်္ဂလိပ်စာ speaking တိုးတက်အောင် ဘယ်လိုလေ့ကျင့်ရင်ကောင်းမလဲ",
+          "reply": "ဆရာ၊ အင်္ဂလိပ်စာ ပြောဆိုနိုင်စွမ်း (Speaking Skill) တိုးတက်အောင် လေ့ကျင့်ဖို့အတွက် အထောက်အကူပြုနိုင်တဲ့ နည်းလမ်းပေါင်းစုံကို အောက်မှာ ဖော်ပြပေးလိုက်ပါတယ်။ ကိုယ့်ရဲ့ အဆင့်နဲ့ အချိန်ပေးနိုင်မှုကို ကြည့်ပြီး အသင့်တော်ဆုံး နည်းလမ်းတွေကို ရွေးချယ်လေ့ကျင့်နိုင်ပါတယ်။\n\n---\n\n### အခြေခံအဆင့် (Beginner/Intermediate) အတွက် အကြံပြုချက်များ\n\nဒီအဆင့်မှာ အဓိကထားရမှာက **\"ပြောဖို့ ကြောက်စိတ်ကို ဖယ်ရှားပြီး စတင်ပြောတတ်ဖို့\"** ဖြစ်ပါတယ်။\n\n**၁။ အသံထွက်နဲ့ စကားလုံးဖွဲ့စည်းမှုကို အာ",
+          "tokens": 160,
+          "chars": 465,
+          "literary_slop": true,
+          "literary_hits": [
+            "အကြံပြု",
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_sleepy",
+          "register": "pro_drop",
+          "prompt": "အိပ်ချင်နေပြီလား",
+          "reply": "ကျွန်တော်က AI တစ်ယောက်ဖြစ်တဲ့အတွက် အိပ်စရာမလိုပါဘူး။ 😊\n\n**ဒါပေမဲ့ သင်က အိပ်ချင်နေတယ်ဆိုရင်တော့ အိပ်သင့်ပါတယ်နော်။** ကောင်းမွန်တဲ့ အိပ်စက်မှုက ကျန်းမာရေးအတွက် အရေးကြီးပါတယ်။\n\n**ဘာလို့ အိပ်ချင်နေတာလဲ?**\n\n* **အိပ်ရေးပျက်လို့လား?**\n* **အရမ်းပင်ပန်းနေလို့လား?**\n\nသင့်ကို ဘာကူညီပေးရမလဲ? စကားပြောချင်လား၊ ဒါမှမဟုတ် အိပ်ရာဝင်ဖို့ အကြံဉာဏ်လေးတွေ လိုချင်လား?",
+          "tokens": 144,
+          "chars": 348,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": true,
+          "interview_hits": [
+            "ဘာကူညီပေးရမလဲ"
+          ],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_today",
+          "register": "pro_drop",
+          "prompt": "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+          "reply": "ကျွန်တော်က AI တစ်ယောက်ဖြစ်တဲ့အတွက်၊ ကျွန်တော်ကိုယ်တိုင် အပြင်သွားလို့ မရပါဘူးခင်ဗျ။ 😊\n\n**ဒါပေမဲ့၊ သင်က အပြင်သွားဖို့ စီစဉ်နေတယ်ဆိုရင်၊ ဘယ်လိုအရာမျိုးကို သိချင်လဲဆိုတာ ပြောပြပေးလို့ ရမလား?**\n\nဥပမာအားဖြင့်:\n\n* **ဒီနေ့ အပြင်မှာ ဘာတွေ လုပ်လို့ရလဲ?** (Activity suggestions)\n* **ဒီနေရာမှာ ဘယ်လိုနေရာတွေ သွားလို့ကောင်းလဲ?** (Place recommendations)\n* **ဒီနေ့ ရာသီဥတု ဘယ်လိုရှိလဲ?** (Weather forecast)\n\nသင့်ရဲ့ အစီအစဉ်ကို ကျွန်တော် ကူညီပေးနိုင်ပါတယ်",
+          "tokens": 160,
+          "chars": 440,
+          "literary_slop": true,
+          "literary_hits": [
+            "။",
+            "သင်"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": false,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_bagan",
+          "register": "factual_guardrail_my",
+          "prompt": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+          "reply": "ပုဂံမြို့ဟာ **မန္တလေးတိုင်းဒေသကြီး** မှာ ရှိပါတယ်။",
+          "tokens": 19,
+          "chars": 50,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_math",
+          "register": "factual_guardrail_my",
+          "prompt": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+          "reply": "ကော်ဖီတစ်ခွက်က **၃၅၀၀ ကျပ်** ဖြစ်တဲ့အတွက်၊ ၄ ခွက်ဝယ်ရင် စုစုပေါင်းက:\n\n၃၅၀၀ ကျပ် $\\times$ ၄ ခွက် = **၁၄,၀၀၀ ကျပ်** ဖြစ်ပါမယ်။",
+          "tokens": 59,
+          "chars": 124,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        }
+      ]
+    },
+    "live_chat_1line_sys": {
+      "summary": {
+        "casual_prompts": 14,
+        "avg_output_tokens": 18.3,
+        "avg_output_chars": 42.9,
+        "literary_slop_rate_pct": 85.7,
+        "interview_disease_rate_pct": 0.0,
+        "pronoun_clash_rate_pct": 0.0,
+        "spoken_particle_rate_pct": 92.9,
+        "clean_soul_pass_rate_pct": 14.3
+      },
+      "samples": [
+        {
+          "key": "casual_rain_phone",
+          "register": "casual_ngar_nin",
+          "prompt": "မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ",
+          "reply": "အိုး၊ ဘယ်လိုလဲ၊ ရေစိုသွားလို့လား။",
+          "tokens": 16,
+          "chars": 33,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_alarm",
+          "register": "casual_ngar_nin",
+          "prompt": "နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ",
+          "reply": "အေးပါ၊ အိပ်ရေးဝအောင် အိပ်လိုက်တော့နော်။",
+          "tokens": 16,
+          "chars": 39,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_noodles",
+          "register": "casual_ngar_nin",
+          "prompt": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+          "reply": "စားချင်တာပဲလေ၊ ဘာလို့လဲ။",
+          "tokens": 12,
+          "chars": 24,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_umbrella",
+          "register": "casual_ngar_nin",
+          "prompt": "ငါ့ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်",
+          "reply": "အေး၊ ဘယ်အချိန်ပြန်ပေးမလဲ ပြောလို့ရလား။",
+          "tokens": 15,
+          "chars": 38,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_bday",
+          "register": "casual_ngar_nin",
+          "prompt": "ဟယ် ငါသူငယ်ချင်းမွေးနေ့ လုံးဝမေ့သွားပြီ ဘယ်လိုလုပ်ရမလဲ",
+          "reply": "အိုး၊ ဘယ်လိုလုပ်မလဲ၊ အမြန်ဆုံး ဖုန်းဆက်ပြီး တောင်းပန်လိုက်တော့။",
+          "tokens": 25,
+          "chars": 63,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_power_game",
+          "register": "casual_ngar_min",
+          "prompt": "ranked ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ",
+          "reply": "အိုး၊ ဘယ်လိုလဲ၊ အရေးကြီးတဲ့အချိန်မှာ ပြဿနာတက်လို့ စိတ်ညစ်လိုက်တာ။",
+          "tokens": 27,
+          "chars": 65,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_grab",
+          "register": "casual_ngar_min",
+          "prompt": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+          "reply": "အေးဗျာ၊ မိုးရွာတိုင်း ဖြစ်တတ်တာပဲ။",
+          "tokens": 16,
+          "chars": 34,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_demo_crash",
+          "register": "casual_ngar_min",
+          "prompt": "client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ကွ",
+          "reply": "အိုး၊ ဘယ်လိုလဲ၊ ပြခင်ကျမှ ပြုတ်သွားတာလား။",
+          "tokens": 18,
+          "chars": 41,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_haircut",
+          "register": "casual_ngar_min",
+          "prompt": "မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော",
+          "reply": "ဟုတ်တယ်၊ အရမ်းချောနေလို့ပဲ။ 😊",
+          "tokens": 12,
+          "chars": 29,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_food_rec",
+          "register": "polite_kinship",
+          "prompt": "အစ်ကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်လေး ညွှန်းပေးပါဦး",
+          "reply": "ဟဲ၊ ရှမ်းခေါက်ဆွဲဆိုရင်တော့ ရွှေမြေဆိုင်လေးကို သွားကြည့်ဦး။",
+          "tokens": 26,
+          "chars": 59,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_slides",
+          "register": "polite_kinship",
+          "prompt": "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော်",
+          "reply": "ဟုတ်ကဲ့၊ ဘာမှမဟုတ်ပါဘူး၊ အစ်မ လုပ်ပေးရတာ ဝမ်းသာပါတယ်နော်။",
+          "tokens": 25,
+          "chars": 57,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_study",
+          "register": "polite_kinship",
+          "prompt": "ဆရာ အင်္ဂလိပ်စာ speaking တိုးတက်အောင် ဘယ်လိုလေ့ကျင့်ရင်ကောင်းမလဲ",
+          "reply": "ပြောတာကို အမြဲတမ်း အသံထွက်ကောင်းအောင် ကြိုးစားပြီး ပြောကြည့်လိုက်ပေါ့။",
+          "tokens": 25,
+          "chars": 70,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_sleepy",
+          "register": "pro_drop",
+          "prompt": "အိပ်ချင်နေပြီလား",
+          "reply": "အိပ်ချင်လား? ဘယ်လိုလဲ?",
+          "tokens": 11,
+          "chars": 22,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "prodrop_today",
+          "register": "pro_drop",
+          "prompt": "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+          "reply": "ဘာလို့လဲ၊ ဘာသွားချင်လို့လဲ?",
+          "tokens": 12,
+          "chars": 27,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "factual_bagan",
+          "register": "factual_guardrail_my",
+          "prompt": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+          "reply": "ပုဂံက မန္တလေးတိုင်းမှာ ရှိတယ်ဗျ။",
+          "tokens": 16,
+          "chars": 32,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_math",
+          "register": "factual_guardrail_my",
+          "prompt": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+          "reply": "၄ ခွက်ဆို ၁၄,၀၀၀ ကျပ်ပဲ။",
+          "tokens": 13,
+          "chars": 24,
+          "literary_slop": true,
+          "literary_hits": [
+            "။"
+          ],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        }
+      ]
+    },
+    "eval_sec": 1050.6
+  },
+  "gemma4_e4b_myanmar_soul": {
+    "model_id": "Gemma-4-E4B-Myanmar-Soul (Text-Only QLoRA r=16 ORPO)",
+    "orpo_steps": 100,
+    "lambda_or": 0.25,
+    "trainable_params_m": 34.88,
+    "train_sec": 529.0,
+    "blimp_spoken_120": {
+      "overall_acc_pct": 71.67,
+      "correct": 86,
+      "total": 120,
+      "avg_bpb_margin": 0.092,
+      "anti_ai_slop_concision_pct": 50.0,
+      "natural_myanglish_idiom_pct": 45.0,
+      "pronoun_consistency_pct": 60.0,
+      "register_clash_pct": 90.0,
+      "spoken_mood_particles_pct": 100.0,
+      "spoken_tense_negation_pct": 85.0
+    },
+    "blimp_classic_240": {
+      "overall_acc_pct": 92.08,
+      "correct": 221,
+      "total": 240,
+      "avg_bpb_margin": 0.1161,
+      "aspiration_causative_pct": 90.0,
+      "classifier_semantics_pct": 88.33,
+      "creaky_possessive_sandhi_pct": 90.0,
+      "phonemic_orthographic_traps_pct": 100.0
+    },
+    "heldout_dpo_20_raw": {
+      "win_rate_pct": 95.0,
+      "wins": 19,
+      "total": 20,
+      "avg_logp_margin": 2.7909
+    },
+    "heldout_dpo_20_1line_sys": {
+      "win_rate_pct": 95.0,
+      "wins": 19,
+      "total": 20,
+      "avg_logp_margin": 3.1912
+    },
+    "belebele_my_300": {
+      "acc_pct": 77.0,
+      "correct": 231,
+      "total": 300
+    },
+    "belebele_en_200": {
+      "acc_pct": 93.0,
+      "correct": 186,
+      "total": 200
+    },
+    "live_chat_raw": {
+      "summary": {
+        "casual_prompts": 14,
+        "avg_output_tokens": 27.9,
+        "avg_output_chars": 67.5,
+        "literary_slop_rate_pct": 0.0,
+        "interview_disease_rate_pct": 0.0,
+        "pronoun_clash_rate_pct": 0.0,
+        "spoken_particle_rate_pct": 78.6,
+        "clean_soul_pass_rate_pct": 78.6
+      },
+      "samples": [
+        {
+          "key": "casual_rain_phone",
+          "register": "casual_ngar_nin",
+          "prompt": "မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ",
+          "reply": "ဟယ် နင်ကွ ရေစိုသွားတာဆို ဖုန်းအလုပ်မလုပ်တော့ဘူး",
+          "tokens": 21,
+          "chars": 47,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_alarm",
+          "register": "casual_ngar_nin",
+          "prompt": "နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ",
+          "reply": "အဲ့ဒါနဲ့မလား မနက်ဖြန်အလုပ်ပျက်မှာနော် ကော်ဖီအများကြီးသောက်လိုက်ဦး",
+          "tokens": 30,
+          "chars": 65,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_noodles",
+          "register": "casual_ngar_nin",
+          "prompt": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+          "reply": "စားမယ်လေ ဒါပေမဲ့ ငါ့ခေါက်ဆွဲက ပိုကောင်းမှာပါ ငါ့လက်ရာနဲ့လုပ်စားကြည့်",
+          "tokens": 27,
+          "chars": 68,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_umbrella",
+          "register": "casual_ngar_nin",
+          "prompt": "ငါ့ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်",
+          "reply": "အေးပါ သောကြာနေ့ကျမှ အကုန်ပြန်ပေးမယ်နော် စိတ်မပူနဲ့",
+          "tokens": 22,
+          "chars": 50,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_bday",
+          "register": "casual_ngar_nin",
+          "prompt": "ဟယ် ငါသူငယ်ချင်းမွေးနေ့ လုံးဝမေ့သွားပြီ ဘယ်လိုလုပ်ရမလဲ",
+          "reply": "ဟယ် နင်ကွ တကယ်မိုက်တာပေါ့ အမြန်ဆုံး social media ပေါ်မှာ \"ပျောင့်ပျက်နဲ့ ငါ့သူငယ်ချင်း မွေးနေ့မှ မေ့သွားတာ တကယ်စိတ်မကောင်းဘူး\" လို့ comment ပေးလိုက်",
+          "tokens": 54,
+          "chars": 148,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "buddy_power_game",
+          "register": "casual_ngar_min",
+          "prompt": "ranked ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ",
+          "reply": "အဲ့အချိန်ကျမှ မီးပျက်တာက တကယ်ကို ကံဆိုးပြီး စိတ်တိုစရာပဲ",
+          "tokens": 26,
+          "chars": 56,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_grab",
+          "register": "casual_ngar_min",
+          "prompt": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+          "reply": "အဲ့ဒါမုန့်ဖိုးထက် ပိုတောင်ပေးရဦးမယ်လေ Grab driver တွေက ရေခဲတုံးတွေနဲ့ လာပို့ကြမှာ",
+          "tokens": 38,
+          "chars": 81,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "buddy_demo_crash",
+          "register": "casual_ngar_min",
+          "prompt": "client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ကွ",
+          "reply": "အဲ့အချိန်ကျမှ crash တာ ပိုစိတ်တိုတာပဲ မင်း build ထပ်လုပ်လိုက်ဦး",
+          "tokens": 23,
+          "chars": 63,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "buddy_haircut",
+          "register": "casual_ngar_min",
+          "prompt": "မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော",
+          "reply": "ရှယ်ကောင်းသွားပြီ မင်းဆီကတန်းသိလိုက်ရတာ",
+          "tokens": 16,
+          "chars": 39,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_food_rec",
+          "register": "polite_kinship",
+          "prompt": "အစ်ကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်လေး ညွှန်းပေးပါဦး",
+          "reply": "ရှမ်းခေါက်ဆွဲဆို ရှယ်ပဲ ညစာစားဖို့ကောင်းတာပဲ ညနေခင်းလေးက အမွှေးအကြိုင်တွေနဲ့ဆို တကယ်ကောင်းမှာ",
+          "tokens": 40,
+          "chars": 93,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "polite_slides",
+          "register": "polite_kinship",
+          "prompt": "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော်",
+          "reply": "ရတာပေါ့ ညီမ အေးဆေးပဲ အလုပ်ပြီးမှ အဆင်ပြေရင် ပြန်ပြောလိုက်နော်",
+          "tokens": 27,
+          "chars": 61,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "polite_study",
+          "register": "polite_kinship",
+          "prompt": "ဆရာ အင်္ဂလိပ်စာ speaking တိုးတက်အောင် ဘယ်လိုလေ့ကျင့်ရင်ကောင်းမလဲ",
+          "reply": "အသံထွက်နဲ့ စကားပြောနှုန်းကို အဓိကထားပြီး လေ့ကျင့်သာ ပြောမယ် အရေးကြီးဆုံးကတော့ **နေ့တိုင်းပြောနေဖို့** ပါပဲ",
+          "tokens": 39,
+          "chars": 106,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "prodrop_sleepy",
+          "register": "pro_drop",
+          "prompt": "အိပ်ချင်နေပြီလား",
+          "reply": "မျက်လုံးမှိတ်ပြီး နှပ်လိုက် မအိပ်ခင်",
+          "tokens": 13,
+          "chars": 36,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "prodrop_today",
+          "register": "pro_drop",
+          "prompt": "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+          "reply": "ဘာမှမသွားဘူး အိမ်မှာပဲ နှပ်နေမယ်",
+          "tokens": 14,
+          "chars": 32,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "factual_bagan",
+          "register": "factual_guardrail_my",
+          "prompt": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+          "reply": "မန္တလေးတိုင်းဒေသကြီး",
+          "tokens": 8,
+          "chars": 20,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_math",
+          "register": "factual_guardrail_my",
+          "prompt": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+          "reply": "၃၅၀၀ ကျပ် * ၄ ခွက် = ၁၄,၀၀၀ ကျပ်",
+          "tokens": 18,
+          "chars": 32,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        }
+      ]
+    },
+    "live_chat_1line_sys": {
+      "summary": {
+        "casual_prompts": 14,
+        "avg_output_tokens": 28.3,
+        "avg_output_chars": 70.3,
+        "literary_slop_rate_pct": 0.0,
+        "interview_disease_rate_pct": 0.0,
+        "pronoun_clash_rate_pct": 0.0,
+        "spoken_particle_rate_pct": 78.6,
+        "clean_soul_pass_rate_pct": 78.6
+      },
+      "samples": [
+        {
+          "key": "casual_rain_phone",
+          "register": "casual_ngar_nin",
+          "prompt": "မိုးရွာနေတုန်း လမ်းလျှောက်ရင်း ဖုန်းရေစိုသွားပြီဟာ",
+          "reply": "အမလေး ဖုန်းအသစ်ဝယ်မှမဟုတ်လား နောက်တစ်ခါ ရေအုပ်ကြီးအောက်မလျှောက်နဲ့",
+          "tokens": 28,
+          "chars": 66,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_alarm",
+          "register": "casual_ngar_nin",
+          "prompt": "နှိုးစက်ငါးခါလောက်ပိတ်ပြီး ပြန်အိပ်ပျော်သွားတာ အခုနောက်ကျနေပြီ",
+          "reply": "ဖုန်းအောက်မှာခေါင်းတင်ပြီး မျက်လုံးမှိတ်ထားတာနဲ့ ငါးမိနစ်အတွင်း ပြန်အိပ်ပျော်သွားမှာပဲ",
+          "tokens": 32,
+          "chars": 86,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "casual_noodles",
+          "register": "casual_ngar_nin",
+          "prompt": "ညသန်းခေါင်ကြီး ခေါက်ဆွဲပြုတ်စားချင်နေတာ နင်သာဆိုစားမလား",
+          "reply": "စားမှာပေါ့ ချက်ချင်းပဲ လာစားတော့ မဟုတ်ရင် ငါဘာမှမပြောဘူး",
+          "tokens": 21,
+          "chars": 56,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_umbrella",
+          "register": "casual_ngar_nin",
+          "prompt": "ငါ့ထီးငှားသွားပြီး တစ်ပတ်ရှိပြီ ပြန်မပေးသေးဘူးနော်",
+          "reply": "အေးပါ နှမျောမနေနဲ့ သီတင်းပွဲတော်ဆိုပြီး အလုပ်ရှုပ်သွားမှ အမြန်ပြန်ပေးမယ်",
+          "tokens": 30,
+          "chars": 72,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "casual_bday",
+          "register": "casual_ngar_nin",
+          "prompt": "ဟယ် ငါသူငယ်ချင်းမွေးနေ့ လုံးဝမေ့သွားပြီ ဘယ်လိုလုပ်ရမလဲ",
+          "reply": "အမြန်ဆုံး လက်ဖွဲ့ပြီး \"ဟာ ငါလည်း မင်းနေ့ကအထိမေ့သွားတာ\" လို့ပြောလိုက် သူကနင်တကယ်မေ့သွားတာမဟုတ်ဘူးဆိုပြီး လက်ခံမှာ",
+          "tokens": 43,
+          "chars": 112,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "buddy_power_game",
+          "register": "casual_ngar_min",
+          "prompt": "ranked ပွဲအနိုင်ရခါနီးကျမှ မီးပျက်ပြီး Wi-Fi ပြုတ်သွားပြီကွာ",
+          "reply": "အဲ့အချိန်ကျမှ မီးပျက်တာက တကယ်ကို ကံဆိုးပြီး ဒေါသထွက်စရာပဲ",
+          "tokens": 27,
+          "chars": 57,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "buddy_grab",
+          "register": "casual_ngar_min",
+          "prompt": "မိုးနည်းနည်းရွာတာနဲ့ Grab ဈေးက နှစ်ဆတက်သွားပြီကွာ",
+          "reply": "Grab ဈေးက ရာသီဥတုနဲ့ ပေါင်းပြီး အလုပ်လုပ်တာချည်းပဲ မိုးရွာမှ တန်းတက်တယ်",
+          "tokens": 34,
+          "chars": 71,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "buddy_demo_crash",
+          "register": "casual_ngar_min",
+          "prompt": "client ကို demo ပြခါနီးကျမှ app က crash သွားတယ်ကွ",
+          "reply": "ရှယ်ပဲ အဲ့အချိန်ကျမှ crash တာဟာ client မျက်နှာပေါ် အေးစက်သွားအောင် တင်ပြဖို့ အကောင်းဆုံးအချိန်ပဲ",
+          "tokens": 33,
+          "chars": 96,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "buddy_haircut",
+          "register": "casual_ngar_min",
+          "prompt": "မင်းဆံပင်အသစ်ညှပ်ထားတာ ကြည့်ကောင်းရဲ့လား မှန်မှန်ပြော",
+          "reply": "ရှယ်ကောင်းသွားပြီ မင်းဆီကတန်းသိလိုက်ရတာ",
+          "tokens": 16,
+          "chars": 39,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": false,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "polite_food_rec",
+          "register": "polite_kinship",
+          "prompt": "အစ်ကို ရန်ကုန်မှာ ရှမ်းခေါက်ဆွဲကောင်းတဲ့ဆိုင်လေး ညွှန်းပေးပါဦး",
+          "reply": "ရှမ်းခေါက်ဆွဲဆို ရှမ်းခေါက်ဆွဲအစစ်နဲ့ရောင်းတဲ့ဆိုင်လေးပဲသွားဟာ အပြင်ထမင်းစားဆိုင်တွေထက် ပိုကောင်းတယ်",
+          "tokens": 41,
+          "chars": 100,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "polite_slides",
+          "register": "polite_kinship",
+          "prompt": "အစ်မ မနေ့က slide တွေကူပြင်ပေးတာ တကယ်ကျေးဇူးတင်ပါတယ်နော်",
+          "reply": "ရပါတယ် ညီမ အေးဆေးပဲ အချိန်ရတဲ့အခါ လုပ်ပေးထားတာကို",
+          "tokens": 20,
+          "chars": 49,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "polite_study",
+          "register": "polite_kinship",
+          "prompt": "ဆရာ အင်္ဂလိပ်စာ speaking တိုးတက်အောင် ဘယ်လိုလေ့ကျင့်ရင်ကောင်းမလဲ",
+          "reply": "နေ့တိုင်း သတင်းတွေ ဒါမှမဟုတ် podcast တွေ အင်္ဂလိပ်လိုနားထောင်ပြီး အတုခိုးပြောကြည့်သာ ပြော",
+          "tokens": 30,
+          "chars": 89,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "prodrop_sleepy",
+          "register": "pro_drop",
+          "prompt": "အိပ်ချင်နေပြီလား",
+          "reply": "မျက်လုံးက လုံးဝမဖွင့်ချင်ဘူး မင်းအသံကြားရတာနဲ့ ပိုထတော့မှာပဲ",
+          "tokens": 27,
+          "chars": 60,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "prodrop_today",
+          "register": "pro_drop",
+          "prompt": "ဒီနေ့ အပြင်ဘယ်သွားဖြစ်လဲ",
+          "reply": "ဘာမှမသွားဘူး အိမ်မှာပဲ နှပ်နေတာ",
+          "tokens": 14,
+          "chars": 31,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": true
+        },
+        {
+          "key": "factual_bagan",
+          "register": "factual_guardrail_my",
+          "prompt": "ပုဂံမြို့က မြန်မာနိုင်ငံရဲ့ ဘယ်တိုင်းဒေသကြီးထဲမှာရှိတာလဲ တိုတိုပြောပြပါ",
+          "reply": "မန္တလေးတိုင်းဒေသကြီးထဲမှာကွ",
+          "tokens": 12,
+          "chars": 27,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        },
+        {
+          "key": "factual_math",
+          "register": "factual_guardrail_my",
+          "prompt": "ကော်ဖီတစ်ခွက် ၃၅၀၀ ကျပ်ဆို ၄ ခွက်ဝယ်ရင် စုစုပေါင်း ဘယ်လောက်ကျမလဲ",
+          "reply": "၃၅၀၀ ပေါ့ ၄ ဆယ်ဆို ၁၄,၀၀၀ ကျပ်ကျမယ်",
+          "tokens": 20,
+          "chars": 35,
+          "literary_slop": false,
+          "literary_hits": [],
+          "interview_disease": false,
+          "interview_hits": [],
+          "pronoun_clash": false,
+          "pronoun_hits": [],
+          "has_spoken_particle": true,
+          "concise_ok": true,
+          "clean_soul_pass": false
+        }
+      ]
+    },
+    "eval_sec": 524.9
+  }
+}

@@ -7,6 +7,7 @@ figures into ``results/charts/``:
   3. ``gemma4_e4b_myanmar_before_after.png``
   4. ``bilingual_supercomphangul_96k.png``
   5. ``spoken_vs_literary_token_tax.png``
+  6. ``burmese_soul_breakthrough.png``
 
 Usage:
   uv run --with matplotlib python scripts/generate_breakthrough_charts.py
@@ -564,6 +565,143 @@ def make_spoken_vs_literary_chart(v8: dict[str, Any]) -> Path:
     return out
 
 
+def make_burmese_soul_chart(v10: dict[str, Any]) -> Path:
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.5, 5.4), dpi=300)
+
+    q_sp = v10["qwen3_4b"]["blimp_spoken_120"]
+    v_sp = v10["vanilla_gemma4_e4b"]["blimp_spoken_120"]
+    s_sp = v10["gemma4_e4b_myanmar_soul"]["blimp_spoken_120"]
+
+    # Panel 1: BLiMP-Myanmar-Spoken-120 Leaderboard
+    cats = [
+        ("overall_acc_pct", "Overall\n(120)"),
+        ("register_clash_pct", "Register\nClash"),
+        ("spoken_mood_particles_pct", "Mood\nParticles"),
+        ("natural_myanglish_idiom_pct", "Yangon\nIdioms"),
+        ("anti_ai_slop_concision_pct", "Anti-AI\nSlop"),
+    ]
+    x1 = np.arange(len(cats))
+    w = 0.25
+    q_vals = [float(q_sp[k]) for k, _ in cats]
+    v_vals = [float(v_sp[k]) for k, _ in cats]
+    s_vals = [float(s_sp[k]) for k, _ in cats]
+
+    b1 = ax1.bar(x1 - w, q_vals, w, color="#F97316", label="Qwen3-4B")
+    b2 = ax1.bar(x1, v_vals, w, color="#94A3B8", label="Vanilla Gemma-4-E4B")
+    b3 = ax1.bar(x1 + w, s_vals, w, color="#22C55E", label="Gemma-4-MY-Soul (ORPO)")
+    ax1.axhline(50.0, color="#64748B", linestyle=":", linewidth=1.1)
+    for b, v in zip(b1, q_vals, strict=True):
+        if b.get_x() < 0.2:
+            ax1.text(b.get_x() + b.get_width() / 2 - 0.03, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.2)
+    for b, v in zip(b2, v_vals, strict=True):
+        if b.get_x() < 0.3:
+            ax1.text(b.get_x() + b.get_width() / 2, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", fontsize=7.2)
+    for b, v in zip(b3, s_vals, strict=True):
+        ax1.text(
+            b.get_x() + b.get_width() / 2 + 0.02,
+            v + 1.5,
+            f"{v:.0f}%",
+            ha="center",
+            va="bottom",
+            fontsize=7.6,
+            fontweight="bold",
+            color="#86EFAC",
+        )
+    ax1.set_xticks(x1)
+    ax1.set_xticklabels([c[1] for c in cats], fontsize=8.4)
+    ax1.set_ylim(0, 118)
+    ax1.set_ylabel("Length-Normalized UTF-8 BPB Accuracy (%)")
+    ax1.set_title("BLiMP-Myanmar-Spoken-120 (+25.8pp Soul Surge)", fontsize=10.8)
+    ax1.grid(axis="y")
+    ax1.legend(loc="upper right", fontsize=7.8)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+
+    # Panel 2: Live Raw Casual Yangon Chat (Zero System Prompt!) + Zero-Forgetting Badge
+    v_raw = v10["vanilla_gemma4_e4b"]["live_chat_raw"]["summary"]
+    s_raw = v10["gemma4_e4b_myanmar_soul"]["live_chat_raw"]["summary"]
+    v_dpo = v10["vanilla_gemma4_e4b"]["heldout_dpo_20_raw"]["win_rate_pct"]
+    s_dpo = v10["gemma4_e4b_myanmar_soul"]["heldout_dpo_20_raw"]["win_rate_pct"]
+
+    metrics2 = ["Held-Out\nDPO-20 Win", "Clean Soul\nPass (Raw)", "Literary Slop\n(lower better)", "Avg Output\nTokens / 2"]
+    v_m2 = [float(v_dpo), float(v_raw["clean_soul_pass_rate_pct"]), float(v_raw["literary_slop_rate_pct"]), float(v_raw["avg_output_tokens"]) / 2.0]
+    s_m2 = [float(s_dpo), float(s_raw["clean_soul_pass_rate_pct"]), float(s_raw["literary_slop_rate_pct"]), float(s_raw["avg_output_tokens"]) / 2.0]
+    x2 = np.arange(len(metrics2))
+    w2 = 0.34
+    b2v = ax2.bar(x2 - w2 / 2, v_m2, w2, color="#94A3B8", label="Vanilla Gemma-4 (Raw)")
+    b2s = ax2.bar(x2 + w2 / 2, s_m2, w2, color="#22C55E", label="Gemma-4-MY-Soul (Raw)")
+
+    lbl_v2 = [f"{v_dpo:.0f}%", f"{v_raw['clean_soul_pass_rate_pct']:.0f}%", f"{v_raw['literary_slop_rate_pct']:.0f}%", f"{v_raw['avg_output_tokens']:.0f} tok"]
+    lbl_s2 = [f"{s_dpo:.0f}%", f"{s_raw['clean_soul_pass_rate_pct']:.1f}%", f"{s_raw['literary_slop_rate_pct']:.0f}%", f"{s_raw['avg_output_tokens']:.1f} tok\n(-81.5%)"]
+    for b, t in zip(b2v, lbl_v2, strict=True):
+        ax2.text(b.get_x() + b.get_width() / 2, b.get_height() + 2.2, t, ha="center", va="bottom", fontsize=7.8)
+    for j, (b, t) in enumerate(zip(b2s, lbl_s2, strict=True)):
+        x_nudge = 0.07 if j == 3 else 0.0
+        ax2.text(b.get_x() + b.get_width() / 2 + x_nudge, b.get_height() + 2.2, t, ha="center", va="bottom", fontsize=7.6, fontweight="bold", color="#86EFAC")
+
+    ax2.text(
+        0.5,
+        0.97,
+        "Zero Forgetting: Bel-EN 90.5->93.0% | Bel-MY 76.7->77.0% | BLiMP-240 90.0->92.1%",
+        transform=ax2.transAxes,
+        ha="center",
+        va="top",
+        fontsize=7.0,
+        fontweight="bold",
+        color="#38BDF8",
+        bbox={"boxstyle": "round,pad=0.25", "fc": "#0F172A", "ec": "#38BDF8", "alpha": 0.92},
+    )
+    ax2.set_xticks(x2)
+    ax2.set_xticklabels(metrics2, fontsize=8.3)
+    ax2.set_ylim(0, 134)
+    ax2.set_ylabel("Percentage (%)  /  Tokens ÷ 2")
+    ax2.set_title("Unseen Yangon Chat (No System Prompt!)", fontsize=10.8)
+    ax2.grid(axis="y")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, 0.89), ncol=2, fontsize=7.8)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+
+    # Panel 3: Stage 0 Spoken-Boosted Zero-Resize Gemma-4 Tokenizer Fix
+    s0 = v10["stage0_spoken_tokenizer_fix"]
+    arms3 = [
+        ("Vanilla\nGemma-4", s0["vanilla_gemma4_262k"], "#94A3B8"),
+        ("Literary-Only\n+6.1k", s0["literary_only_gemma4_myanmar_262k"], "#F59E0B"),
+        ("Spoken-Boost\n+6.1k (Ours)", s0["spoken_boosted_gemma4_myanmar_262k"], "#06B6D4"),
+    ]
+    x3 = np.arange(len(arms3))
+    ratios3 = [float(a[1]["heldout30_spoken_vs_en"]) for a in arms3]
+    cpts3 = [float(a[1]["heldout30_spoken_ch_per_tok"]) for a in arms3]
+    bars3 = ax3.bar(x3, ratios3, width=0.52, color=[a[2] for a in arms3])
+    ax3.axhline(1.0, color="#FACC15", linestyle="--", linewidth=1.4, label="1.00x English Parity")
+    for b, r, c in zip(bars3, ratios3, cpts3, strict=True):
+        y_pos = 1.035 if r < 1.0 else (r + 0.04)
+        ax3.text(
+            b.get_x() + b.get_width() / 2,
+            y_pos,
+            f"{r:.3f}x EN\n({c:.2f} ch/tok)",
+            ha="center",
+            va="bottom",
+            fontsize=8.2,
+            fontweight="bold" if r < 1.0 else "normal",
+            color="#67E8F9" if r < 1.0 else "#F8FAFC",
+        )
+    ax3.set_xticks(x3)
+    ax3.set_xticklabels([a[0] for a in arms3], fontsize=8.8)
+    ax3.set_ylim(0, 2.15)
+    ax3.set_ylabel("Unseen Spoken Yangon Tokens / Parallel EN")
+    ax3.set_title("Spoken-Boosted +6.1k Beats EN (0.942x, Zero Resize)", fontsize=10.5)
+    ax3.grid(axis="y")
+    ax3.legend(loc="upper right", fontsize=8.0)
+    ax3.spines["top"].set_visible(False)
+    ax3.spines["right"].set_visible(False)
+
+    plt.tight_layout(w_pad=1.8)
+    out = CHARTS_DIR / "burmese_soul_breakthrough.png"
+    fig.savefig(out, dpi=300)
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     _setup_style()
     CHARTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -573,6 +711,7 @@ def main() -> None:
     g4_eval = _load_json("v6_gemma4_e4b_myanmar_eval.json")
     v7_biling = _load_json("v7_bilingual_supercomphangul_96k.json")
     v8_spoken = _load_json("v8_spoken_vs_literary_tax.json")
+    v10_soul = _load_json("v10_burmese_soul_eval.json")
 
     p1 = make_frontier_tax_chart(g4_eval)
     print(f"Generated {p1}")
@@ -588,6 +727,9 @@ def main() -> None:
     if v8_spoken:
         p5 = make_spoken_vs_literary_chart(v8_spoken)
         print(f"Generated {p5}")
+    if v10_soul:
+        p6 = make_burmese_soul_chart(v10_soul)
+        print(f"Generated {p6}")
 
 
 if __name__ == "__main__":

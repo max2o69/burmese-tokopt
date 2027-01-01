@@ -38,10 +38,10 @@
 > - FLORES EN BPB: **1.7775** (vs 1.7783 — **zero English loss!**)
 > - **>2.0x data/compute efficiency**: beats full-budget UTF-8 BPE using half the steps.
 
-**Tweet 5 (Zero-Resize Gemma 4 + Spoken Burmese Bonus + Chart 4: `results/charts/spoken_vs_literary_token_tax.png`):**
+**Tweet 5 (Zero-Resize Gemma 4 + Burmese Soul ORPO Bonus + Chart 4: `results/charts/burmese_soul_breakthrough.png`):**
 > Two extra gifts in the repo:
-> 1. **Zero-Resize Gemma-4-E4B-Myanmar**: packs +6,127 Burmese tokens into Gemma 4's unused `<unused100>..<unused6226>` slots (`V = 262,144` unchanged, 0 extra params, **-42% MY tokens**, 0 EN regressions).
-> 2. **Spoken Yangon Burmese Tax**: real spoken Burmese is **34.9% shorter** than literary news prose, cutting frontier tokens 32-39% — while exposing a **-20% literary-corpus packing bias** (`4.32 -> 3.47 ch/tok`).
+> 1. **Spoken-Boosted Zero-Resize Gemma-4 (`+6.1k`, 0 extra params):** fixes the -20% literary packing drop (`3.70 -> 4.50 ch/tok`) and **beats English (`0.942x` EN)** on real spoken Yangon chat!
+> 2. **`Gemma-4-E4B-Myanmar-Soul` (ORPO LoRA, 8.8 min on 1 T4):** flips **BLiMP-Spoken-120** `45.8% -> 71.7%` (Qwen3-4B = `39.2%`), cuts raw chat tokens **`151 -> 28` (-81.5%!)**, drops literary slop **`100% -> 0%`**, with **ZERO forgetting** (`Belebele-EN 90.5->93.0%`, `MY 76.7->77.0%`)!
 
 **Tweet 6 (3-Line Drop-In Code + Verified GPU Kernel Speedup):**
 > Zero dusty PDFs — 3-line PyTorch drop-in, verified **56.4x faster CompHangul training kernel** (`+10.4%` E2E on a 160M Transformer, `+6.6%` at Gemma-4 262k vocab, `max_grad_diff = 3.55e-06`, **0.00% inference overhead**), 1-page spec for Rust/`tiktoken`/`SentencePiece` devs, and open benchmarks (`BLiMP-Myanmar-240` + `BLiMP-Myanmar-Spoken-60`).

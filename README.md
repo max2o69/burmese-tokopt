@@ -10,11 +10,15 @@ Open-source Burmese LLM tokenization research & toolkit solving the **2.4×–11
 > - **Monolingual `135M CompHangul-65k` (`0.00e+00` overhead)**: **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat), **`1.2556` Rare-Tail BPB**, **`91.67%` `BLiMP-MY-240`** (`+11.67pp` vs UTF-8 BPE, `+26.7pp` on classifiers) — matching Google's `8B` `Gemma-4-E4B-it` with `60×` fewer params and `2.37×` fewer tokens!
 > - **Bilingual `160M SuperCompHangul-96k` (`EN + MY`, `0.954×` self-EN, `0.00e+00` overhead)**: **`0.6096` FLORES-200 MY BPB** (`-0.0407` vs UTF-8 BPE), **`1.7775` FLORES-200 EN BPB (`-0.0008` BETTER than UTF-8 BPE — zero English degradation!)**, **`86.25%` `BLiMP-MY-240`** (`+8.75pp`), **`64.58%` `BLiMP-EN-240`** (`+4.58pp`), **`-0.1259 BPB` matched rare-tail rescue**, and **`> 2.0×` data efficiency** (`E3 @ 130.6 MB` beats `E1 @ 250 MB`!).
 > - **Zero-Resize `Gemma-4-E4B-Myanmar` (`V = 262,144`, `0` Extra Params)**: `-41.98%` FLORES MY tokens (`1.402×` EN), `0/488` EN regressions, `-0.0824` better MY BPB, `±0.00pp` EN Belebele drop.
-> - **Natural Spoken Burmese & Myanglish (`v8`)**: Spoken Burmese is **`34.9%` shorter** (`-32%` to `-39%` tokens on GPT-4/4o/Gemma 4), while exposing a **`-20%` literary-corpus packing bias** (`4.32 → 3.47 ch/tok`) + open-source `BLiMP-Myanmar-Spoken-60`.
+> - **Natural Spoken Burmese ("Soul" Phase `v10`, ORPO + Spoken Tokenizer Fix)**:
+>   - **Spoken-Boosted Zero-Resize Gemma-4 (`+6.1k`)** cures the `-20%` literary packing drop (`3.70 → 4.50 ch/tok`) and **beats English (`0.942×` EN)** on unseen spoken Yangon chat with `0` extra params!
+>   - **`Gemma-4-E4B-Myanmar-Soul` (`r=16` ORPO, `8.8 min` T4)**: **`BLiMP-Myanmar-Spoken-120` `45.8% → 71.7%`** (`Qwen3-4B` = `39.2%`), **Held-out `DPO-20` `0% → 95%`**, **Raw Casual Chat tokens `151.2 → 27.9` (`-81.5%`!)**, **Literary Slop `100% → 0%`**, and **ZERO forgetting** (`Belebele-EN 90.5% → 93.0%`, `Belebele-MY 76.7% → 77.0%`, `BLiMP-240 90.0% → 92.1%`)!
 
 ![The 2026 Frontier Burmese Token Tax & Breaking 1.00x English Parity](results/charts/frontier_burmese_token_tax.png)
 
 ![160M Bilingual EN+MY SuperCompHangul-96k Breakthrough](results/charts/bilingual_supercomphangul_96k.png)
+
+![v10 Burmese Soul Phase: BLiMP-Spoken-120, Unseen Yangon Chat, and Spoken-Boosted Zero-Resize Gemma-4](results/charts/burmese_soul_breakthrough.png)
 
 ---
 
