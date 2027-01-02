@@ -352,10 +352,12 @@ def _export_lora_gguf(adapter_dir: Path, base_snapshot_dir: Path, out_gguf: Path
 
 
 def main() -> None:
-    epochs = int(sys.argv[1]) if len(sys.argv) > 1 else 2
-    base_lr = float(sys.argv[2]) if len(sys.argv) > 2 else 2.5e-5
-    lora_r = int(sys.argv[3]) if len(sys.argv) > 3 else 16
-    lora_alpha = int(sys.argv[4]) if len(sys.argv) > 4 else 16
+    import os
+
+    epochs = int(os.environ.get("V12_EPOCHS", "2"))
+    base_lr = float(os.environ.get("V12_LR", "3e-5"))
+    lora_r = int(os.environ.get("V12_LORA_R", "16"))
+    lora_alpha = int(os.environ.get("V12_LORA_ALPHA", "16"))
 
     repo_dir = _ensure_installed()
 
@@ -378,8 +380,8 @@ def main() -> None:
 
     gpu_name = torch.cuda.get_device_name(0)
     cc_major = torch.cuda.get_device_capability(0)[0]
-    use_bf16 = cc_major >= 8
-    compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    # Gemma-4 activations overflow FP16 (max 65504); always use BF16 (hardware on Ampere+, safe emulated on T4)
+    compute_dtype = torch.bfloat16
     vram_gb = round(torch.cuda.get_device_properties(0).total_memory / 1e9, 1)
 
     print(
@@ -442,20 +444,28 @@ def main() -> None:
     )
     print(f"Loaded {model_id} in {time.perf_counter()-t_load:.1f}s | VRAM={torch.cuda.memory_allocated()/1e9:.2f} GB", flush=True)
 
-    # Pre-encode all pure-SFT examples and sanity-check assistant masking!
+    # Pre-encode pure-SFT examples: 80 multi-turn threads (232 turns) + 120 stratified single-turn chosen (100 steps/2ep)
     rng = random.Random(42)
     encoded_examples: list[tuple[list[int], list[int]]] = []
-    # Multi-turn: 2x weight (one pass raw, one pass 50% raw / 50% Natural-Yangon system prompt)
-    for copy_idx in range(2):
-        for r in mt_rows:
-            sys_p = NATURAL_SOUL_SYS if (copy_idx == 1 and rng.random() < 0.50) else None
-            ids, lbls = _encode_multiturn_sft(tok, r["messages"], system_prompt=sys_p)
-            active = sum(1 for x in lbls if x != -100)
-            assert active >= 10, f"Empty assistant labels on {r['id']}"
-            encoded_examples.append((ids, lbls))
-    # Chosen-only single-turn idioms & kinship: 1x weight (70% raw, 30% system prompt)
-    for r in dpo_train:
-        sys_p = NATURAL_SOUL_SYS if rng.random() < 0.30 else None
+    for idx_m, r in enumerate(mt_rows):
+        sys_p = NATURAL_SOUL_SYS if (idx_m % 3 == 0) else None
+        ids, lbls = _encode_multiturn_sft(tok, r["messages"], system_prompt=sys_p)
+        active = sum(1 for x in lbls if x != -100)
+        assert active >= 10, f"Empty assistant labels on {r['id']}"
+        encoded_examples.append((ids, lbls))
+    # Prioritize kinship_role_sym + colloquial_idiom_qa + practical_spoken_qa + balanced casual from dpo_260
+    dpo_pool = list(dpo_train)
+    rng.shuffle(dpo_pool)
+    selected_single = [r for r in dpo_train if r.get("source_tag") in ("kinship_role_sym", "colloquial_idiom_qa")]
+    seen_ids = {r["id"] for r in selected_single}
+    for r in dpo_pool:
+        if len(selected_single) >= 120:
+            break
+        if r["id"] not in seen_ids:
+            selected_single.append(r)
+            seen_ids.add(r["id"])
+    for idx_s, r in enumerate(selected_single):
+        sys_p = NATURAL_SOUL_SYS if (idx_s % 3 == 0) else None
         msgs = [{"role": "user", "content": r["user"]}, {"role": "assistant", "content": r["chosen"]}]
         ids, lbls = _encode_multiturn_sft(tok, msgs, system_prompt=sys_p)
         active = sum(1 for x in lbls if x != -100)
@@ -498,7 +508,6 @@ def main() -> None:
     warm = max(8, int(0.10 * total_steps))
 
     opt = bnb.optim.AdamW8bit(trainable, lr=base_lr, weight_decay=0.01)
-    scaler = torch.amp.GradScaler("cuda", enabled=not use_bf16)
     dev = next(p.device for p in model.parameters() if p.device.type != "meta")
     bos_id = tok.bos_token_id
 
@@ -523,12 +532,10 @@ def main() -> None:
             ids, lbls = schedule_data[(step - 1) * grad_acc + g]
             t_in = torch.tensor([ids], dtype=torch.long, device=dev)
             t_lb = torch.tensor([lbls], dtype=torch.long, device=dev)
-            with torch.amp.autocast("cuda", dtype=compute_dtype):
-                logits = model(input_ids=t_in[:, :-1], use_cache=False).logits
-                targets = t_lb[:, 1:]
-                loss = F.cross_entropy(logits.float().reshape(-1, logits.size(-1)), targets.reshape(-1), ignore_index=-100)
-                loss_scaled = loss / grad_acc
-            scaler.scale(loss_scaled).backward()
+            logits = model(input_ids=t_in[:, :-1], use_cache=False).logits
+            targets = t_lb[:, 1:]
+            loss = F.cross_entropy(logits.float().reshape(-1, logits.size(-1)), targets.reshape(-1), ignore_index=-100)
+            (loss / grad_acc).backward()
             step_loss += float(loss.item()) / grad_acc
 
         # Gentle clean-prose replay every 4 steps (0.08 weight -> prevents any Belebele drift)
@@ -539,18 +546,15 @@ def main() -> None:
                 r_ids = [bos_id, *r_ids]
             if len(r_ids) >= 8:
                 t_r = torch.tensor([r_ids], dtype=torch.long, device=dev)
-                with torch.amp.autocast("cuda", dtype=compute_dtype):
-                    r_logits = model(input_ids=t_r[:, :-1], use_cache=False).logits
-                    r_loss = 0.08 * F.cross_entropy(r_logits.float().reshape(-1, r_logits.size(-1)), t_r[:, 1:].reshape(-1))
-                scaler.scale(r_loss).backward()
+                r_logits = model(input_ids=t_r[:, :-1], use_cache=False).logits
+                r_loss = 0.08 * F.cross_entropy(r_logits.float().reshape(-1, r_logits.size(-1)), t_r[:, 1:].reshape(-1))
+                r_loss.backward()
 
-        scaler.unscale_(opt)
         torch.nn.utils.clip_grad_norm_(trainable, 1.0)
-        scaler.step(opt)
-        scaler.update()
+        opt.step()
         loss_hist.append(step_loss)
 
-        if step == 1 or step % 20 == 0 or step == total_steps:
+        if step == 1 or step % 10 == 0 or step == total_steps:
             avg_recent = sum(loss_hist[-20:]) / len(loss_hist[-20:])
             print(
                 f"  step {step:3d}/{total_steps} | lr={base_lr*lr_sc:.2e} | sft_loss={avg_recent:.4f} | "

@@ -1,0 +1,1021 @@
+{
+  "suite": "v12_gemma4_12b_multiturn_sft_soul",
+  "model_id": "google/gemma-4-12B-it",
+  "gpu": "Tesla T4",
+  "dtype": "torch.bfloat16",
+  "epochs": 2,
+  "lr": 3e-05,
+  "lora_r": 16,
+  "lora_alpha": 16,
+  "trainable_params": 65568768,
+  "steps": 100,
+  "train_sec": 3235.5,
+  "peak_vram_gb": 10.23,
+  "final_loss": 1.6919,
+  "belebele_my_300": {
+    "acc_pct": 82.33,
+    "correct": 247,
+    "total": 300
+  },
+  "belebele_en_200": {
+    "acc_pct": 95.5,
+    "correct": 191,
+    "total": 200
+  },
+  "lora_gguf_export": {
+    "ok": true,
+    "path": "/content/gemma-4-12b-myanmar-soul-v2-lora-f16.gguf",
+    "size_mb": 131.2
+  },
+  "multiturn_evals": {
+    "s100_raw": {
+      "summary": {
+        "turns": 15,
+        "clean_rate_pct": 93.3,
+        "avg_tokens": 50.2,
+        "bullet_count": 1,
+        "latin_leak_count": 0,
+        "stack_glitch_count": 0,
+        "literary_or_slop_count": 1
+      },
+      "conversations": [
+        {
+          "id": "phone_hungry_yangon",
+          "title": "User's exact iPhone chat flow (hungry + rainy Yangon food)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေး",
+              "assistant": "မင်္ဂလာပါဗျာ ဘာကူညီပေးရမလဲ ပြောနိုင်ပါတယ်",
+              "tokens": 20,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဗိုက်ဆာနေတာ အပြင်သွားစားရင်ကောင်းမလား",
+              "assistant": "အပြင်ထွက်ပြီး စိတ်ကြိုက်စားလိုက်ရင်တော့ အရသာရှိပြီး ပေါ့သွားမှာပေါ့",
+              "tokens": 25,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ဒီနေ့ ရန်ကုန်မှာ မိုးတွေအရမ်းရွာနေတယ် ဘာစားရင်ကောင်းမလဲ",
+              "assistant": "မိုးရွာနေတဲ့အချိန်ဆိုရင်တော့ အပူအပင်မရှိဘဲ အိမ်နဲ့နီးတဲ့ဆိုင်လေးတစ်ဆိုင်မှာ အေးအေးဆေးဆေး ထိုင်စားလို့ကောင်းမှာပဲ",
+              "tokens": 44,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "မုန့်ဟင်းခါးက ညဘက်ဘယ်မှာသွားစားရမှာလဲဟာ ဟင်းချိုပူပူလေးလိုမျိုးပဲ စားချင်တာ",
+              "assistant": "မိုးရွာပြီး ညဘက်ဆိုရင်တော့ ဟင်းချိုပူပူလေးနဲ့ အကြော်လေးတချပ်ထည့်ရင် တကယ်လန်းမှာပဲ",
+              "tokens": 39,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "buddy_gf_fight",
+          "title": "Close friend banter (unpolite casual, gf argument)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေ့ကောင် ဘာလုပ်နေလဲ",
+              "assistant": "ဘာမှမရှိဘူး အေးဆေးနေတာပဲ မင်းကော ဘာလုပ်နေလဲ",
+              "tokens": 21,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ငါ့ရည်းစားနဲ့ ရန်ဖြစ်ထားတယ်ကွာ စိတ်ညစ်လို့သေတော့မယ်",
+              "assistant": "စိတ်အေးအေးထားပါဦးကွာ ငါ့ကိုပြောပြလေ ဘာကိစ္စဖြစ်တာလဲ",
+              "tokens": 26,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "သူက ငါ reply နှေးလို့ဆိုပြီး စိတ်ကောက်သွားတာ ငါက အလုပ်ရှုပ်နေတာကို",
+              "assistant": "အော်... ဒီလိုကိစ္စလေးနဲ့ အကြီးကြီး မဖြစ်လိုက်နဲ့ဦး ကောင်မင်းက သေချင်နေတာလား 😜\n\nဒါက မင်းအရမ်းမှားတာမဟုတ်ဘူး သူကလည်း စိတ်ထဲမှာ တစ်ခုခုပြောချင်တာကို မင်း reply နှေးနေလို့ စိတ်တိုတာပဲ ဖြစ်မှာပေါ့ နောက်ခဏနေရင် ပြန်ချိန်းပြီး နည်းနည်းနွဲ့နွဲ့ပြောလိုက်ရင် ပြန်ပြေသွားမှာပါ",
+              "tokens": 110,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "အခု ဘယ်လိုသွားချော့ရမလဲ မင်းသာဆို ဘာပြောမလဲ",
+              "assistant": "ငါဆိုရင်တော့ ဖုန်းဆက်ပြီး \"ငါ တကယ်တော့ အလုပ်တွေနဲ့ အချိန်မပေးနိုင်ခဲ့တာ စိတ်မဆိုးပါနဲ့ကွ မင်းနဲ့ အမြန်ပြန်စကားပြောချင်လို့\" လို့ ပျော့ပျော့လေး ပြောလိုက်မှာပဲ",
+              "tokens": 62,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "polite_hledan_hangout",
+          "title": "Polite kinship (older bro) Yangon hangout advice",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "အစ်ကို ရန်ကုန်မှာ ညနေပိုင်း သူငယ်ချင်းတွေနဲ့ ထိုင်လို့ကောင်းတဲ့ဆိုင်လေး သိလား",
+              "assistant": "ရန်ကုန်မှာ သူငယ်ချင်းတွေနဲ့ ညနေခင်း အေးအေးဆေးဆေး စကားပြောရင်း ထိုင်လို့ကောင်းတဲ့နေရာဆိုရင် နေရာအလိုက် ခွဲပြီး ညွှန်းပေးမယ်",
+              "tokens": 45,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဈေးသိပ်မကြီးဘဲ အေးအေးဆေးဆေး စကားပြောလို့ရတဲ့နေရာမျိုးလိုချင်တာ",
+              "assistant": "ဈေးနှုန်းအရမ်းမကြီးဘဲ သူငယ်ချင်းတွေနဲ့ ကော်ဖီသောက်ရင်း ဒါမှမဟုတ် အရဲလေးတစ်ခွက်လောက် မှာပြီး အေးအေးဆေးဆေး စကားပြောလို့ကောင်းတဲ့နေရာဆိုရင်တော့ ဒီလိုနေရာလေးတွေ စဉ်းကြည့်ကြည့်ပါ",
+              "tokens": 62,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "လှည်းတန်းဘက်ဆို ပိုအဆင်ပြေမယ်",
+              "assistant": "လှည်းတန်းဘက်ဆိုရင်တော့ ပိုပြီးအဆင်ပြေတယ်ညီလေး။ အဲ့ဘက်က တကယ်တော့ လူစည်ပေမယ့် ဆိုင်ကောင်းတွေနဲ့ ရှက်ရှက်ကလေးနဲ့ လမ်းဘေးမြင်ကွင်းကြည့်ရင်း ထိုင်လို့ကောင်းတဲ့နေရာလေးတွေ ရှိတယ်\n\nဈေးအသင့်အတင့်ပဲရှိပြီး စကားပြောရတာ အဆင်ပြေမယ့်နေရာလေးတွေဆိုရင်-\n\n၁။ **The Yard (လှည်းတန်းနား)** - ဒီနေရာက ကိုယ်ပိုင်ခြံဝင်းထဲမှာ Cafe လေးတွေနဲ့ ပန်းပင်လေးတွေစိုက်ထားတာ ပုံစံလေး",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "ကျေးဇူးပါနော် အစ်ကို ဒါနဲ့ မိုးရွာရင် Grab က ဈေးတက်ဦးမှာနော်",
+              "assistant": "ဟုတ်တယ်ညီလေး မိုးရွာလာပြီဆိုရင် Grab ဈေးက တက်တတ်တာပေါ့ အမြန်လိုက်တာထက် တစ်ချက်နီးစပ်တဲ့နေရာဆိုရင် ဘီးပျဉ်ပျဉ်စီးတာလည်း အေးဆေးပဲ",
+              "tokens": 54,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "work_client_vent",
+          "title": "Work stress & natural Yangon venting (pro-drop / buddy)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဒီနေ့ အလုပ်မှာ client က နောက်ဆုံးမိနစ်မှ design အကုန်ပြန်ပြင်ခိုင်းတယ်ကွာ",
+              "assistant": "အော်... အဲ့ဒါတော့ တကယ် စိတ်တိုစရာပဲ",
+              "tokens": 18,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "အေးလေ မနက်ဖြန် deadline ကြီးကို ဘယ်လိုလုပ်မီမှာလဲ",
+              "assistant": "အရင်ဆုံး အသက်ပြင်းပြင်းရှူလိုက်ဦး ငါ့မှာ ဒီဇိုင်းတွေအဆင်သင့်ဖြစ်အောင် အခုပဲ ကိုယ်တတ်နိုင်သမျှ တစ်ဖက်ပြီးတာနဲ့ တစ်ဖက်ပြန်စပြီး အမြန်ဆုံးရိုက်လိုက်တော့",
+              "tokens": 56,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ထားလိုက်တော့ ကော်ဖီတစ်ခွက်ဖျော်ပြီး ညလုံးပေါက်ဆွဲရတော့မှာပဲ",
+              "assistant": "အားရှိရင်တော့ ကော်ဖီခါးခါးလေးတစ်ခွက်ပြီး အမြန်ဆုံးပြီးအောင် ကြိုးစားလိုက်ဦး",
+              "tokens": 31,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "s100_prompted": {
+      "summary": {
+        "turns": 15,
+        "clean_rate_pct": 100.0,
+        "avg_tokens": 33.7,
+        "bullet_count": 0,
+        "latin_leak_count": 0,
+        "stack_glitch_count": 0,
+        "literary_or_slop_count": 0
+      },
+      "conversations": [
+        {
+          "id": "phone_hungry_yangon",
+          "title": "User's exact iPhone chat flow (hungry + rainy Yangon food)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေး",
+              "assistant": "နေကောင်းလား",
+              "tokens": 4,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဗိုက်ဆာနေတာ အပြင်သွားစားရင်ကောင်းမလား",
+              "assistant": "ဘာစားကြမလဲ ဖုန်းနံပါတ်သာပို့လိုက် ငါလာခဲ့မယ်",
+              "tokens": 19,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ဒီနေ့ ရန်ကုန်မှာ မိုးတွေအရမ်းရွာနေတယ် ဘာစားရင်ကောင်းမလဲ",
+              "assistant": "မိုးရွာနေရင် ပဲကြာဆံ ဒါမှမဟုတ် တူန့်ကပုလေးစားပြီး အိမ်ထဲမှာပဲ ပုခက်ကျင်းထိုင်နေတာ ကောင်းမယ်",
+              "tokens": 40,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "မုန့်ဟင်းခါးက ညဘက်ဘယ်မှာသွားစားရမှာလဲဟာ ဟင်းချိုပူပူလေးလိုမျိုးပဲ စားချင်တာ",
+              "assistant": "စမ်းချင်ရင်တော့ လမ်းမှာအလွယ်ရှိတဲ့ဆိုင်ပဲ တစ်ခွက်ဝယ်လိုက်ပေါ့ ခေါက်ဆွဲဆိုရင်တော့ နာမည်ကြီးဆိုင်တွေရောက်ဖို့ ခဏနားပြီး အိမ်ပြန်လိုက်တော့",
+              "tokens": 51,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "buddy_gf_fight",
+          "title": "Close friend banter (unpolite casual, gf argument)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေ့ကောင် ဘာလုပ်နေလဲ",
+              "assistant": "အေးဆေးပဲ ပါကေလေးနဲ့ အနားယူနေတာ စားပြီးပြီလား",
+              "tokens": 22,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ငါ့ရည်းစားနဲ့ ရန်ဖြစ်ထားတယ်ကွာ စိတ်ညစ်လို့သေတော့မယ်",
+              "assistant": "ဘာကိစ္စလဲ ငါပြောပြလိုက်ဦး စိတ်လျှော့ပြီး ခဏနားလိုက်ဦး",
+              "tokens": 23,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "သူက ငါ reply နှေးလို့ဆိုပြီး စိတ်ကောက်သွားတာ ငါက အလုပ်ရှုပ်နေတာကို",
+              "assistant": "အဲ့ဒါဆို တစ်ခဏလောက် စကားပြောပြီး ပြန်ဆွဲဆောင်လိုက်ဦး သူလည်း စိတ်မချမ်းသာလို့ အဲ့လိုပြောတာပါ",
+              "tokens": 37,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "အခု ဘယ်လိုသွားချော့ရမလဲ မင်းသာဆို ဘာပြောမလဲ",
+              "assistant": "\"အလုပ်တွေ အရမ်းရှုပ်နေလို့ နောက်မှပြန်ဖြေပေးတာပါ နောက်ဆို ငါ့ဖုန်းပဲတန်းဆက်နေမယ်\" လို့ ဖုန်းဆက်ပြီး ချိုချိုပြောလိုက်လိုက်",
+              "tokens": 44,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "polite_hledan_hangout",
+          "title": "Polite kinship (older bro) Yangon hangout advice",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "အစ်ကို ရန်ကုန်မှာ ညနေပိုင်း သူငယ်ချင်းတွေနဲ့ ထိုင်လို့ကောင်းတဲ့ဆိုင်လေး သိလား",
+              "assistant": "လွတ်လပ်ရိပ်သာဘက်က ကော်ဖီဆိုင်လေးတွေက အေးဆေးပြီး လူလည်းသိပ်မရှုပ်ဘူးလေ\nဘာစားချင်လဲ ဈေးကျွေးတာပဲ ကြိုက်ရင် လမ်းဘေးက မုန့်ထိုးဆိုင်လေးတွေပဲသွားလိုက်",
+              "tokens": 65,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဈေးသိပ်မကြီးဘဲ အေးအေးဆေးဆေး စကားပြောလို့ရတဲ့နေရာမျိုးလိုချင်တာ",
+              "assistant": "ဒေါ့တန်းဘက်က နိုင်ငံတကာဆိုင်ထဲက ကော်ဖီဆိုင်လေးတွေက တစ်ယောက်တစ်ခွက်နဲ့ နေလို့ကောင်းတယ်",
+              "tokens": 35,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "လှည်းတန်းဘက်ဆို ပိုအဆင်ပြေမယ်",
+              "assistant": "ဟုတ်ပြီ လှည်းတန်းလမ်းဘေးမှာ အေးဆေးနားနေလို့ကောင်းတဲ့ နေရာလေးတွေရှိတယ်\nညနေစာ စားပြီးမှ သွားကြပေါ့",
+              "tokens": 40,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "ကျေးဇူးပါနော် အစ်ကို ဒါနဲ့ မိုးရွာရင် Grab က ဈေးတက်ဦးမှာနော်",
+              "assistant": "မိုးရွာရင် တကယ်တက်တာ အပြင်မှာ လမ်းပိတ်နေဦးမှာ",
+              "tokens": 21,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "work_client_vent",
+          "title": "Work stress & natural Yangon venting (pro-drop / buddy)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဒီနေ့ အလုပ်မှာ client က နောက်ဆုံးမိနစ်မှ design အကုန်ပြန်ပြင်ခိုင်းတယ်ကွာ",
+              "assistant": "ရှက်စရာကြီး အဲ့တော့ ကိုယ်တိုင်အလုပ်တွေအားလုံးကို တစ်ယောက်ထဲပြန်ပြီးညတိုင်းအော်နေရပြီ",
+              "tokens": 31,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "အေးလေ မနက်ဖြန် deadline ကြီးကို ဘယ်လိုလုပ်မီမှာလဲ",
+              "assistant": "အခုပဲ စုပြီး အမြန်ခြေကျောလိုက်ပြီ နားချိန်မရှိဘဲ အုတ်ကျစ်သွားအောင် အိပ်မပျော်ဘဲ လုပ်ရတာပေါ့",
+              "tokens": 40,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ထားလိုက်တော့ ကော်ဖီတစ်ခွက်ဖျော်ပြီး ညလုံးပေါက်ဆွဲရတော့မှာပဲ",
+              "assistant": "အေး ညလုံးပေါက်ဆိုတာ ပိုလန်းတယ် ကော်ဖီအုံတဲ့အရည်နဲ့ ဇာတ်သိမ်းလိုက်တော့",
+              "tokens": 33,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "s075_raw": {
+      "summary": {
+        "turns": 15,
+        "clean_rate_pct": 33.3,
+        "avg_tokens": 97.7,
+        "bullet_count": 7,
+        "latin_leak_count": 0,
+        "stack_glitch_count": 0,
+        "literary_or_slop_count": 10
+      },
+      "conversations": [
+        {
+          "id": "phone_hungry_yangon",
+          "title": "User's exact iPhone chat flow (hungry + rainy Yangon food)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေး",
+              "assistant": "မင်္ဂလာပါ! ဘာကူညီပေးရမလဲခင်ဗျာ။",
+              "tokens": 20,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": false,
+                "has_slop_phrase": true,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဗိုက်ဆာနေတာ အပြင်သွားစားရင်ကောင်းမလား",
+              "assistant": "အပြင်ထွက်ပြီး စားလိုက်ရင်တော့ သက်သာသွားမှာပေါ့ဗျာ။ ဒါပေမဲ့ အပြင်သွားဖို့ အချိန်ရှိလား၊ နေပူလားဆိုတာကို အရင်ကြည့်ဦးနော်။\n\nတကယ်လို့ အပြင်ထွက်ရတာ ပျင်းနေရင် ဒါမှမဟုတ် အပြင်က အရမ်းပူနေရင် Delivery လိုက်မှာပဲ အလွယ်ဆုံးပဲလေ။\n\nဘာစားချင်နေလဲ? တစ်ခုခု ရွေးလိုက်ဦးလေ",
+              "tokens": 104,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ဒီနေ့ ရန်ကုန်မှာ မိုးတွေအရမ်းရွာနေတယ် ဘာစားရင်ကောင်းမလဲ",
+              "assistant": "ရန်ကုန်မှာ မိုးရွာနေရင် အိမ်ထဲကနေပဲ မှာစားတာက အကောင်းဆုံးပဲဗျာ။ မိုးရွာတဲ့အချိန်ဆိုရင် အကြွပ်ကြွပ်လေးတွေ ဒါမှမဟုတ် အပူပူလေးတွေ စားလိုက်ရင် တကယ်ကောင်းနေမှာပဲ။\n\nဒါလေးတွေ စဉ်းစားကြည့်လိုက်ဦး -\n\n၁။ **မုန့်ဟင်းခါး ဒါမှမဟုတ် မုန့်ထုပ်** - မိုးရွာရင် အမြည်းနဲ့ မုန့်ဟင်းခါးလေး စားရတာက အလန်းကြီးပဲ။\n၂။ **ကော်ဖီဆိုင်က က",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "မုန့်ဟင်းခါးက ညဘက်ဘယ်မှာသွားစားရမှာလဲဟာ ဟင်းချိုပူပူလေးလိုမျိုးပဲ စားချင်တာ",
+              "assistant": "ဟုတ်သားပဲ မုန့်ဟင်းခါးဆိုတာ ညနေပိုင်းပဲ ဖြစ်ဖြစ် နေပူတဲ့အချိန်ပဲ ဖြစ်ဖြစ် အသုပ်စားတာ ပိုကောင်းတယ်ပဲကွာ ဟားဟား။\n\nမိုးရွာနေတဲ့ညဆိုရင် **ဟင်းချိုပူပူလေး** ဆိုတာ အကြိုက်တွေ့စရာပဲနော်။ မိုးအေးအေးမှာ ဟင်းချိုပူပူလေးတစ်ပန်း ကော်ဖီလေး (သို့) လက်ဖက်ရည်ပူပူလေးနဲ့ တစ်ခွက်လုံးသောက်လိုက်ရင် နေပြန်ကောင်းသွားတာ အသေအချာပဲ။",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "buddy_gf_fight",
+          "title": "Close friend banter (unpolite casual, gf argument)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေ့ကောင် ဘာလုပ်နေလဲ",
+              "assistant": "ဘာမှမရှိဘူး အေးဆေးပဲလေ မင်းကော ဘာလုပ်နေလဲ",
+              "tokens": 20,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ငါ့ရည်းစားနဲ့ ရန်ဖြစ်ထားတယ်ကွာ စိတ်ညစ်လို့သေတော့မယ်",
+              "assistant": "စိတ်အေးအေးထားပါဦး သူငယ်ချင်း ငါ့ကိုပြောပြဦး ဘာကိစ္စက အကြီးအကျဆုံးလဲ တစ်ခုချင်းစီ ပြန်စဉ်းစားကြည့်ရင် ဖြေရှင်းလို့ရတာတွေ ရှိမှာပါ\n\nအခုချက်ချင်းတော့ စိတ်တိုနေတုန်း မပြန်ပြောဘဲ ခဏနားလိုက်ဦး စိတ်အေးသွားအောင် တစ်ခုခုလုပ်ပြီးမှ ပြန်ပြောကြတာ ပိုကောင်းတယ်",
+              "tokens": 97,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "သူက ငါ reply နှေးလို့ဆိုပြီး စိတ်ကောက်သွားတာ ငါက အလုပ်ရှုပ်နေတာကို",
+              "assistant": "ဒါကတော့ သိပ်မဆိုးတဲ့ ကိစ္စပါကွ ရည်းစားတွေကြားမှာ ဖြစ်လေ့ဖြစ်ထရှိတဲ့ ကိစ္စမျိုးပဲ ပြောလိုက်ရင် အဆင်ပြေသွားမှာပါ",
+              "tokens": 48,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "အခု ဘယ်လိုသွားချော့ရမလဲ မင်းသာဆို ဘာပြောမလဲ",
+              "assistant": "ငါသာဆိုရင်တော့ အရင်ဆုံး \"ငါတကယ် အလုပ်ရှုပ်နေလို့ နောက်ကျသွားတာပါ၊ တမင်ကြီး အချိန်မပေးချင်တာမဟုတ်ဘူး\" လို့အရင်ဆုံး အကြောင်းပြချက်ကို နူးနူးညံ့ညံ့လေးပြောလိုက်မယ်\n\nပြီးရင်လည်း \"နောက်ဆိုရင် ဖုန်းမအားရင်တောင် တစ်ခါတလေ အသိပေးထားမယ် ဒါမှမဟုတ် အားတဲ့အချိန်ကျရင် ချက်ချင်းပြန်ဆက်မယ်\" လို့ ကတိပေးလိုက်မယ်\n\n**ဒီနည်းလမ်းလေးတွေ သုံးကြည့်ကြည့် -**\n\n၁။ **အရမ်းကြီး အရှက်ကြီးမလုပ်နဲ့:** \"စိတ်",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "polite_hledan_hangout",
+          "title": "Polite kinship (older bro) Yangon hangout advice",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "အစ်ကို ရန်ကုန်မှာ ညနေပိုင်း သူငယ်ချင်းတွေနဲ့ ထိုင်လို့ကောင်းတဲ့ဆိုင်လေး သိလား",
+              "assistant": "ရန်ကုန်မှာ သူငယ်ချင်းတွေနဲ့ ညနေပိုင်း အေးအေးဆေးဆေး စကားပြောရင်း သီချင်းနားထောင်လို့ကောင်းတဲ့ဆိုင်လေးတွေ အများကြီးရှိတယ်ညီလေး။ ဘယ်လို vibe မျိုးကြိုက်လဲပေါ်မူတည်ပြီး အကြံပြုပေးမယ်နော် -\n\n**၁။ ကော်ဖီဆိုင် style (Chill & Aesthetic)**\n*   **The Coffee Beanery / Starbucks:** ဒါကတော့ လူစည်တာပဲ ညနေစောစောသွားရင် အေးအေးလေးနဲ့ ကိတ်မုန့်စားရင်း စကားပြောလို့ကောင်းတယ်။\n*   **Slow Bar တွေ (ဥပမာ -",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဈေးသိပ်မကြီးဘဲ အေးအေးဆေးဆေး စကားပြောလို့ရတဲ့နေရာမျိုးလိုချင်တာ",
+              "assistant": "ဈေးကြီးကြီး မသုံးဘဲ အေးအေးဆေးဆေး စကားပြောလို့ကောင်းတဲ့နေရာဆိုရင် **Yeti Street** နဲ့ **ဗမာလမ်း** တစ်ဝက်တဝက်က ဆိုင်လေးတွေကို ပိုပြီးအကြံပေးချင်တယ်ညီလေး။\n\nဈေးနှုန်းသင့်တော်ပြီး Chill ဖြစ်တဲ့နေရာလေးတွေကတော့ -\n\n**၁။ အိမ်ခြေထောက်လေးနဲ့ထိုင်လို့ကောင်းတဲ့ Cafe လေးတွေ**\n*   **Lethal Coffee (သို့မဟုတ်) အလားတူ Bakery ဆိုင်လေးတွေ:** ညနေပိုင်း ခဏနားရင်း ကိတ်မုန့်နဲ့ လက်ဖက်ရည်/ကော်",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "လှည်းတန်းဘက်ဆို ပိုအဆင်ပြေမယ်",
+              "assistant": "လှည်းတန်းဘက်ဆိုရင်တော့ အဆင်ပြေတာပေါ့ ညီလေး။ လှည်းတန်းက ညနေပိုင်းဆိုရင် ပတ်ဝန်းကျင်ကလည်း အေးပြီး အနောက်မြောက်ဘက်ခြံက စားသောက်ဆိုင်လေးတွေက ဈေးလည်းသင့်တင့်ပြီး စကားပြောလို့ကောင်းတယ်\n\nလှည်းတန်းအနီးမှာ ဈေးအရမ်းမကြီးဘဲ လူစိပ်မရှုပ်ဘဲ အေးအေးဆေးဆေး ထိုင်လို့ကောင်းတဲ့ နေရာလေးတွေကတော့ -\n\n**၁။ ဇော်ဂျင်တန်း (Zaygin Road) ဘက်က မြန်",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "ကျေးဇူးပါနော် အစ်ကို ဒါနဲ့ မိုးရွာရင် Grab က ဈေးတက်ဦးမှာနော်",
+              "assistant": "ဟုတ်တယ်ညီလေး... မိုးရွာပြီဆိုရင် Grab က ဈေးက ပုံမှန်ထက် တက်တတ်တာ အသေအချာပဲ 😅\n\nဒါကြောင့် မိုးရွာခါနီး လူစောစောရွတ်တာ ပိုစိတ်ချရမယ်လေ။ မိုးထဲမှာ လမ်းလျှောက်ရင်း နေမတိုက်အောင်လည်း ဂရုစိုက်ဦးနော် ညီလေး",
+              "tokens": 94,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "work_client_vent",
+          "title": "Work stress & natural Yangon venting (pro-drop / buddy)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဒီနေ့ အလုပ်မှာ client က နောက်ဆုံးမိနစ်မှ design အကုန်ပြန်ပြင်ခိုင်းတယ်ကွာ",
+              "assistant": "စိတ်ရှည်လိုက်ပါဦး bro... ဒီနေ့တော့ မနက်ဖြန်ကျရင် အေးအေးဆေးဆေး သောက်ပြီး အနားယူလိုက်တော့",
+              "tokens": 34,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "အေးလေ မနက်ဖြန် deadline ကြီးကို ဘယ်လိုလုပ်မီမှာလဲ",
+              "assistant": "Deadline နီးနေပြီဆိုတော့ အခုအချိန်မှာ \"အရေးကြီးတာ\" နဲ့ \"မဖြစ်မနေလုပ်ရမှာ\" ကိုပဲ ခွဲထုတ်ပြီး ဇောက်ထိုးလုပ်လိုက်တော့ အဆင်ပြေသွားမှာပါ\n\nဒီနည်းလေးသုံးကြည့်ကြည့် -\n\n၁။ **Priority ထည့်:** Client က အဓိက လိုချင်တဲ့ အချက်တွေကိုပဲ အရင်ပြီးအောင် လုပ်လိုက် (တခြား minor ပြဿနာတွေ ခဏထားလိုက်)\n၂။ **Break time ခဏပေး:** တစ်ဆက်တည်း အကြာကြီး မလုပ်နဲ့ ၅ မိနစ်လောက် မျက်နှာလေး ရေဆေးပြီး ခြေဆန့်လိုက်တာ",
+              "tokens": 140,
+              "qa": {
+                "clean": false,
+                "has_literary_stop": true,
+                "has_markdown_list": true,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ထားလိုက်တော့ ကော်ဖီတစ်ခွက်ဖျော်ပြီး ညလုံးပေါက်ဆွဲရတော့မှာပဲ",
+              "assistant": "ကော်ဖီအကြည်ပဲသောက်ပြီး အိပ်ရေးမပျက်အောင် ကြိုးစားပြီး အမြန်ပြီးအောင် လုပ်လိုက်ဦးဗျာ! ☕️\n\nအလုပ်ပြီးရင်တော့ အိပ်ရေး အဝအနားယူဖို့ မမေ့နဲ့ဦးနော် နောက်နေ့ ပန်းမတက်ရအောင်",
+              "tokens": 69,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "s075_prompted": {
+      "summary": {
+        "turns": 15,
+        "clean_rate_pct": 100.0,
+        "avg_tokens": 34.7,
+        "bullet_count": 0,
+        "latin_leak_count": 0,
+        "stack_glitch_count": 0,
+        "literary_or_slop_count": 0
+      },
+      "conversations": [
+        {
+          "id": "phone_hungry_yangon",
+          "title": "User's exact iPhone chat flow (hungry + rainy Yangon food)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေး",
+              "assistant": "ဟယ် ဘာထူးလဲ",
+              "tokens": 8,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဗိုက်ဆာနေတာ အပြင်သွားစားရင်ကောင်းမလား",
+              "assistant": "အပြင်သွားစားတာ ပိုကောင်းမှာပေါ့ ဘာစားချင်လဲ",
+              "tokens": 18,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ဒီနေ့ ရန်ကုန်မှာ မိုးတွေအရမ်းရွာနေတယ် ဘာစားရင်ကောင်းမလဲ",
+              "assistant": "မိုးရွာနေရင် အပူအစုံနဲ့ နွေးနွေးလေးဖြစ်မယ့် ခေါက်ဆွဲ ဒါမှမဟုတ် စတူးကော်ရီ ပဲနူးထားတာမျိုး ကောင်းမယ်",
+              "tokens": 46,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "မုန့်ဟင်းခါးက ညဘက်ဘယ်မှာသွားစားရမှာလဲဟာ ဟင်းချိုပူပူလေးလိုမျိုးပဲ စားချင်တာ",
+              "assistant": "အဲဒါဆိုတော့ လမ်းမတော်ထဲက ထမင်းဆိုင်လေးတွေမှာ ပူပူကြီးနဲ့ သောက်လိုက်တာ ပိုထိရောက်မယ်",
+              "tokens": 35,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "buddy_gf_fight",
+          "title": "Close friend banter (unpolite casual, gf argument)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဟေ့ကောင် ဘာလုပ်နေလဲ",
+              "assistant": "ဘာမှမရှိဘူး အေးဆေးနေတာ အခုနကပဲ စားပြီးသွားတယ် မင်းရော ဘာလုပ်နေတာလဲ",
+              "tokens": 30,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ငါ့ရည်းစားနဲ့ ရန်ဖြစ်ထားတယ်ကွာ စိတ်ညစ်လို့သေတော့မယ်",
+              "assistant": "ဟာ ငါ့ကိုပြောလိုက်ဦး ဘာကိစ္စလဲ အေးအေးဆေးဆေးနေဦး သူကလည်း စိတ်လိုက်မာန်လိုက်ပြောနေတာ ဖြစ်မှာပါ",
+              "tokens": 38,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "သူက ငါ reply နှေးလို့ဆိုပြီး စိတ်ကောက်သွားတာ ငါက အလုပ်ရှုပ်နေတာကို",
+              "assistant": "မင်းက အလုပ်ထဲရောက်နေရင် တကယ်ပြန်မရတာ သူလည်း နားလည်ပေးသင့်တာပဲ နောက်မှ စိတ်အေးအေးနဲ့ ပြန်ပြောလိုက် ပေါ့ပေါ့ပါးပါးလေးပြောလိုက်",
+              "tokens": 51,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "အခု ဘယ်လိုသွားချော့ရမလဲ မင်းသာဆို ဘာပြောမလဲ",
+              "assistant": "အရမ်းကြီးကြီးမကျဉ်း ကောင်လေးဆိုတော့ သူက စိတ်ကောက်နေတာ သိရင် အရင်ဆုံး တောင်းပန်လိုက်ဦး ပြီးမှ စိတ်တိုတဲ့အတွက် အဆင်မပြေဖြစ်သွားတာ စိတ်မကောင်းဘူးဆိုပြီး ချော့လိုက်တော့",
+              "tokens": 62,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "polite_hledan_hangout",
+          "title": "Polite kinship (older bro) Yangon hangout advice",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "အစ်ကို ရန်ကုန်မှာ ညနေပိုင်း သူငယ်ချင်းတွေနဲ့ ထိုင်လို့ကောင်းတဲ့ဆိုင်လေး သိလား",
+              "assistant": "လွတ်လပ်ရိပ်သာဘက်က ကော်ဖီဆိုင်လေးတွေက အေးဆေးပြီး လူစကားပြောလို့ကောင်းတယ်",
+              "tokens": 31,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "ဈေးသိပ်မကြီးဘဲ အေးအေးဆေးဆေး စကားပြောလို့ရတဲ့နေရာမျိုးလိုချင်တာ",
+              "assistant": "ဗိုလ်စတီးလမ်းဘက်က ပန်းခြံနားကဆိုင်လေးတွေက ဈေးလည်း သိပ်မကြီးဘူး နေလည်း အရမ်းမပူဘူး",
+              "tokens": 39,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "လှည်းတန်းဘက်ဆို ပိုအဆင်ပြေမယ်",
+              "assistant": "လှည်းတန်းဆိုရင်တော့ တကယ်ပဲ လမ်းဘေးက ကော်ဖီဆိုင်လေးတွေက လူရှုပ်တာနည်းပြီး ဈေးလည်းသင့်တယ်",
+              "tokens": 36,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 4,
+              "user": "ကျေးဇူးပါနော် အစ်ကို ဒါနဲ့ မိုးရွာရင် Grab က ဈေးတက်ဦးမှာနော်",
+              "assistant": "ဟုတ်တယ် မိုးရွာရင် Grab က ဈေးတက်တာ ပုံမှန်ပဲ ကြိုမှာလိုက်တော့",
+              "tokens": 26,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        },
+        {
+          "id": "work_client_vent",
+          "title": "Work stress & natural Yangon venting (pro-drop / buddy)",
+          "transcript": [
+            {
+              "turn": 1,
+              "user": "ဒီနေ့ အလုပ်မှာ client က နောက်ဆုံးမိနစ်မှ design အကုန်ပြန်ပြင်ခိုင်းတယ်ကွာ",
+              "assistant": "ဟာ တကယ်ကြီးလား အဲ့တော့ ကိုယ်တိုင်အလုပ်တွေ အကုန်ပြန်စရဦးမယ်ပေါ့ စိတ်ညစ်လိုက်တာ",
+              "tokens": 31,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 2,
+              "user": "အေးလေ မနက်ဖြန် deadline ကြီးကို ဘယ်လိုလုပ်မီမှာလဲ",
+              "assistant": "အခုပဲ စုပြီး အမြန်ခြေစမ်းလိုက်တော့ ငါ့ကို ဖုန်းဆက်နေရင်လည်း နားချိန်းပြီး ဇွဲလိုက်ဦးနော်",
+              "tokens": 37,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            },
+            {
+              "turn": 3,
+              "user": "ထားလိုက်တော့ ကော်ဖီတစ်ခွက်ဖျော်ပြီး ညလုံးပေါက်ဆွဲရတော့မှာပဲ",
+              "assistant": "မင်းကတော့ အမြဲတမ်း ဒီအတိုင်းပဲနော် နေကောင်းရေးအတွက် တစ်နာရီလောက်တော့ အိပ်လိုက်ဦး",
+              "tokens": 32,
+              "qa": {
+                "clean": true,
+                "has_literary_stop": false,
+                "has_markdown_list": false,
+                "has_slop_phrase": false,
+                "has_latin_leak": false,
+                "has_stack_glitch": false
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "total_sec": 6880.5
+}
