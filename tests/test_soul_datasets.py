@@ -114,3 +114,26 @@ def test_myanmar_soul_dpo_260_integrity_and_zero_live_leak() -> None:
             assert unicodedata.normalize("NFC", txt) == txt
             assert detect_zawgyi_probability(txt) < 0.90, f"Zawgyi detected in {r['id']}.{field}"
             assert not any(0x1060 <= ord(c) <= 0x1097 for c in txt)
+
+
+def test_myanmar_soul_multiturn_v12_integrity() -> None:
+    path = REPO_ROOT / "data" / "myanmar_soul_multiturn_v12.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(rows) >= 75
+    assert len({r["id"] for r in rows}) == len(rows)
+    total_asst = 0
+    for r in rows:
+        msgs = r["messages"]
+        assert len(msgs) >= 4 and len(msgs) % 2 == 0
+        for idx, m in enumerate(msgs):
+            expected_role = "user" if idx % 2 == 0 else "assistant"
+            assert m["role"] == expected_role
+            txt = m["content"]
+            assert txt.strip()
+            assert unicodedata.normalize("NFC", txt) == txt
+            assert not any(0x1060 <= ord(c) <= 0x1097 for c in txt)
+            if expected_role == "assistant":
+                total_asst += 1
+                assert "။" not in txt, f"Stiff full stop in {r['id']} turn {idx}"
+                assert "**" not in txt and "ညီ/မ" not in txt and "လူကြီးမင်း" not in txt
+    assert total_asst >= 210

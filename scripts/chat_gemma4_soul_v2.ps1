@@ -23,6 +23,7 @@ if (-not (Test-Path $gguf)) {
     exit 1
 }
 
+$env:LLAMA_ARG_CHAT_TEMPLATE_KWARGS = '{"enable_thinking": false}'
 $argsList = @(
     "-m", $gguf,
     "-ngl", "$GpuLayers",
@@ -31,8 +32,7 @@ $argsList = @(
     "--top-p", "0.9",
     "--top-k", "40",
     "--repeat-penalty", "1.05",
-    "--jinja",
-    "--chat-template-kwargs", '{"enable_thinking": false}'
+    "--jinja"
 )
 if ($SystemPrompt) {
     $sys = "Reply in natural everyday spoken Yangon Burmese matching the user's tone and pronouns. Keep casual replies concise with zero formal literary prose."
