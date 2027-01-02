@@ -1,29 +1,4 @@
-"""Zero-Resize Compositional Burmese Hangul + Per-Layer Embedding (PLE) Transplant for Gemma 4.
-
-Adapts Apache-2.0 ``google/gemma-4-E4B-it`` / ``E2B-it`` (``V = 262,144``, ``tie_word_embeddings=True``,
-``PLE = [262144, L * 256]``) to our Zero-Resize ``+6,127`` Burmese SuperBPE vocabulary
-(``1.39x`` EN, ``-42.6%`` tokens, ``0`` EN regressions, ``0`` extra parameters!) using:
-
-1. **Zero-Copy Shared-Backbone Teacher (`0.00 MB` extra Teacher VRAM):**
-   Keeps ``orig_embed.weight`` and ``orig_ple.weight`` 100% frozen & pristine during training so
-   ``gemma4_teacher_context`` runs the bit-exact Vanilla Gemma-4 Teacher on the same GPU.
-2. **Sparse 2-Level Compositional Burmese Hangul Input/Output Wrapper (`SparseCompHangulEmbed`):**
-   Shares atomic Burmese Hangul syllable embeddings ``[N_syl, d]`` + 7-slot phonemic Jamo tables
-   + order-aware gates across all ``6,127`` new Burmese words (eliminating rare-word starvation!)
-   plus a small residual on Gemma 4's ``507`` existing pure-Myanmar base tokens — leaving all
-   ``255,510`` English/code/math/chat/vision/audio rows **100.000% untouched**.
-3. **Sparse Low-Rank Per-Layer Embedding Adapter (`SparseLowRankPLE`):**
-   Initializes all ``6,127`` new rows of ``embed_tokens_per_layer [262144, 10752]`` to their exact
-   norm-restored Teacher Subword PLE Mean and learns a compact rank-64 delta ``U @ V`` across all
-   42 layers simultaneously (``~4 MB`` trainable params!).
-4. **Exact 128-Token Chunked Factorized Orthogonal Span-Boundary Distillation:**
-   Exact ``.offsets`` span alignment, exact ``final_logit_softcapping`` matching, Factorized Coarse
-   Partition KL + Within-Family Conditional CE (zero sponge tokens!) + Assistant-Masked CE +
-   Layer-Weighted Mid/Late Hidden Alignment in ``< 280 MB`` peak logit VRAM.
-5. **Exact Compile-Away (`0.00%` Runtime Overhead):**
-   Compiles ``CompHangul`` + ``PLE U @ V`` directly back into standard ``embed_tokens.weight``
-   and ``embed_tokens_per_layer.weight`` (``V = 262,144`` unchanged, ``tie_word_embeddings=True``).
-"""
+"""Zero-Resize CompSyl (Compositional Myanmar Syllable) + Per-Layer Embedding (PLE) Transplant for Gemma 4."""
 
 from __future__ import annotations
 
@@ -36,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from burmese_tokopt.gemma4_surgery import Gemma4SurgeryResult, is_clean_my_piece
-from burmese_tokopt.mymr_jamo import SLOT_SIZES, extract_token_jamo_features, jamo_encode
+from burmese_tokopt.myansyl import SLOT_SIZES, extract_token_jamo_features, jamo_encode
 
 
 @dataclass(frozen=True, slots=True)

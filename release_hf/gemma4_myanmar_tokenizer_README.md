@@ -40,7 +40,7 @@ ids = tok.encode("မြန်မာနိုင်ငံတော်ဗဟိ�
 print(len(ids))  # ~42% fewer tokens than vanilla Gemma 4!
 ```
 
-> **Note:** This tokenizer modifies `<unused100>..<unused6226>`. To generate with an existing Gemma 4 checkpoint, initialize those 6,127 rows using compositional subword averaging (`src/burmese_tokopt/gemma4_comphangul.py`) and run continued pretraining / LoRA adaptation.
+> **Note:** This tokenizer modifies `<unused100>..<unused6226>`. To generate with an existing Gemma 4 checkpoint, initialize those 6,127 rows using compositional subword averaging (`src/burmese_tokopt/gemma4_compsyl.py`) and run continued pretraining / LoRA adaptation.
 
 ## Source & Full Benchmarks
 - GitHub: https://github.com/max2o69/burmese-tokopt

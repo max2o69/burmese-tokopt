@@ -1,4 +1,4 @@
-# `Mymr-Jamo` ("Burmese Hangul") & Compile-Away `CompHangul` — 1-Page Engineering Spec
+# `MyanSyl` & Compile-Away `CompSyl` — 1-Page Engineering Spec
 
 > **Audience:** Tokenizer & pretraining engineers (HuggingFace `tokenizers`, `tiktoken`, `SentencePiece`, PyTorch, TorchTitan, Megatron-LM, vLLM, llama.cpp).
 > **License:** MIT (`https://github.com/max2o69/burmese-tokopt`).
@@ -13,9 +13,9 @@
 
 ---
 
-## 2. `Mymr-Jamo` Bijection (`100.0000%` Lossless NFC Round-Trip)
+## 2. `MyanSyl` Bijection (`100.0000%` Lossless NFC Round-Trip)
 
-`Mymr-Jamo` transforms NFC Myanmar Unicode (`U+1000..U+109F`) into a **self-delimiting, single-codepoint-per-feature** Private Use Area stream (`U+E001..U+E0A9`, 169 symbols + escape `U+E000`) analogous to Korean Hangul Jamo — then runs standard Rust/SentencePiece BPE cleanly over it.
+`MyanSyl` transforms NFC Myanmar Unicode (`U+1000..U+109F`) into a **self-delimiting, single-codepoint-per-feature** Private Use Area stream (`U+E001..U+E0A9`, 169 phonemic symbols + escape `U+E000`, inspired by featural sub-syllabic script decompositions) — then runs standard Rust/SentencePiece BPE cleanly over it.
 
 ### Canonical 7-Slot Burmese Syllable Decomposition
 Each Burmese syllable parses into up to 7 phonemic slots emitted in **strictly disjoint codepoint bands** (making every syllable boundary 100% self-delimiting without separator tokens!):
@@ -31,7 +31,7 @@ Each Burmese syllable parses into up to 7 phonemic slots emitted in **strictly d
 | 7 | **Stack / Virama** | `U+E080..U+E0A9` | 42 | Pali/Sanskrit stacked subjoined consonants (`္` + C2) & kinzi |
 | Esc | **Escape** | `U+E000` + char | 1 | Escapes any rare irregular Myanmar cluster or literal PUA input (`100%` lossless) |
 
-- **Exact Reference Implementation:** [`src/burmese_tokopt/mymr_jamo.py`](../src/burmese_tokopt/mymr_jamo.py) (~260 LOC, zero external deps).
+- **Exact Reference Implementation:** [`src/burmese_tokopt/myansyl.py`](../src/burmese_tokopt/myansyl.py) (~260 LOC, zero external deps).
 - **Verified Losslessness:** `0 / 17,813` docs (`42.67M` pure-Unicode Myanmar chars) round-trip errors.
 
 ### Recommended Pre-Tokenizer Regex (Bilingual Shared Vocab)
@@ -43,11 +43,11 @@ Each Burmese syllable parses into up to 7 phonemic slots emitted in **strictly d
 
 ---
 
-## 3. Compile-Away `CompHangul` Embedding (`0.00%` Inference Overhead)
+## 3. Compile-Away `CompSyl` Embedding (`0.00%` Inference Overhead)
 
 During pretraining, every Burmese vocabulary token $w$ (containing $k_w \le 12$ parsed Burmese syllables $s_{w,1}, \dots, s_{w,k_w}$ and 4 binary phrase/punctuation flags $f_w \in \{0,1\}^4$) composes its row in the embedding matrix $E \in \mathbb{R}^{V \times d}$ as:
 
-$$E_{\text{syl\_full}}[s] = E_{\text{syl}}[s] + \sum_{r=1}^{7} E_{\text{jamo}, r}[\text{slot}_r(s)]$$
+$$E_{\text{syl\_full}}[s] = E_{\text{syl}}[s] + \sum_{r=1}^{7} E_{\text{slot}, r}[\text{slot}_r(s)]$$
 
 $$E[w] = \frac{1}{\sqrt{k_w}} \sum_{i=1}^{k_w} \Big( E_{\text{syl\_full}}[s_{w,i}] \odot (1 + g_i) + b_i \Big) + f_w W_f + E_{\text{lex}}[w]$$
 
@@ -61,7 +61,7 @@ Non-Burmese rows (English, code, CJK, specials) stay pure $E[w] = E_{\text{lex}}
 
 ### Verified Tesla T4 GPU Kernel Benchmark (`results/v9_comphangul_kernel_bench.json`, `d = 768`, `grad_acc = 16`)
 
-| Benchmark | Flat `nn.Embedding` | Legacy Dense `CompHangul` | **Fast Sparse + `step_cache()`** | Speedup / VRAM |
+| Benchmark | Flat `nn.Embedding` | Legacy Dense `CompSyl` | **Fast Sparse + `step_cache()`** | Speedup / VRAM |
 |---|---:|---:|---:|---|
 | Isolated `V = 98,304` (50% MY) | `640.8 ms` (`1.92 GB`) | `6,136.8 ms` (`9.58×`, `6.47 GB`) | **`738.2 ms` (`1.152×`, `3.21 GB`)** | **`56.4×` faster overhead**, `max_grad_diff = 3.55e-06` |
 | Isolated `V = 262,144` (Gemma-4 scale) | `1,873.8 ms` (`4.96 GB`) | **`OOM` (`> 14.56 GB`)** | **`1,997.6 ms` (`1.066×`, `5.77 GB`)** | **Only `+6.6%` at 262k** (untied: `258.4 ms`) |
@@ -74,8 +74,8 @@ Non-Burmese rows (English, code, CJK, specials) stay pure $E[w] = E_{\text{lex}}
 ```python
 import burmese_tokopt as btok
 
-tok = btok.train_mymr_jamo_tokenizer(docs, vocab_size=98304, mode="bilingual_freespace")
-emb = btok.CompHangulEmbedding.from_tokenizer(tok, d_model=768, max_syllables=12)
+tok = btok.train_myansyl_tokenizer(docs, vocab_size=98304, mode="bilingual_freespace")
+emb = btok.CompSylEmbedding.from_tokenizer(tok, d_model=768, max_syllables=12)
 
 with emb.step_cache():  # Exact chain-rule VJP across grad_accum micro-batches
     for x, y in micro_batches:

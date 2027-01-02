@@ -68,7 +68,7 @@ def test_gemma4_zero_resize_surgery_preserves_english_and_roundtrips() -> None:
         assert not any(0x1040 <= ord(c) <= 0x1049 for c in t_str)
 
     # 4. Exact partition spec, span alignment, and 2-level CompHangul tables!
-    from burmese_tokopt.gemma4_comphangul import (
+    from burmese_tokopt.gemma4_compsyl import (
         align_gemma4_spans,
         build_gemma4_comphangul_tables,
         build_gemma4_partition_spec,

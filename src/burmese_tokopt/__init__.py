@@ -2,14 +2,14 @@
 
 from burmese_tokopt.alias import AliasResult, compress_aliases, decode_aliases
 from burmese_tokopt.dropin import (
-    CompHangulEmbedding,
+    CompSylEmbedding,
     ControlledArmTokenizer,
-    MymrJamoMode,
+    MyanSylMode,
     apply_gemma4_zero_resize_surgery,
-    jamo_decode,
-    jamo_encode,
-    load_mymr_jamo_tokenizer,
-    train_mymr_jamo_tokenizer,
+    load_myansyl_tokenizer,
+    myansyl_decode,
+    myansyl_encode,
+    train_myansyl_tokenizer,
 )
 from burmese_tokopt.eval_accuracy import ScoredPrediction, qa_eligible_items, score_prediction
 from burmese_tokopt.normalize import (
@@ -51,12 +51,12 @@ __version__ = "0.3.0"
 __all__ = [
     "AliasResult",
     "CandidateReport",
-    "CompHangulEmbedding",
+    "CompSylEmbedding",
     "ControlledArmTokenizer",
     "IndexedSpan",
     "LosslessMode",
     "M2M100Translator",
-    "MymrJamoMode",
+    "MyanSylMode",
     "NLLBTranslator",
     "NormalizeConfig",
     "NormalizeResult",
@@ -83,10 +83,10 @@ __all__ = [
     "get_tokenizer",
     "get_translator",
     "inspect_text",
-    "jamo_decode",
-    "jamo_encode",
-    "load_mymr_jamo_tokenizer",
+    "load_myansyl_tokenizer",
     "measure_output_savings",
+    "myansyl_decode",
+    "myansyl_encode",
     "normalize_text",
     "qa_eligible_items",
     "reconstruct_structured_output",
@@ -95,5 +95,5 @@ __all__ = [
     "score_prediction",
     "segment_syllables",
     "selective_translate",
-    "train_mymr_jamo_tokenizer",
+    "train_myansyl_tokenizer",
 ]

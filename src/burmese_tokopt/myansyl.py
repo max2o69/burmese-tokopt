@@ -1,7 +1,7 @@
-"""Mymr-Jamo ("Burmese Hangul"): 100% Lossless Phonemic Featural Transducer for Myanmar Unicode.
+"""MyanSyl: 100% Lossless 7-Slot Phonemic Syllable Transducer for Myanmar Unicode.
 
-Converts standard UTF-8 Myanmar Unicode into a compact, reversible phonemic featural
-representation analogous to Korean Hangul Jamo — WITHOUT mutating UTF-8 into PUA codepoints:
+Converts standard UTF-8 Myanmar Unicode into a compact, self-delimiting reversible 7-slot
+phonemic syllable representation (inspired by featural sub-syllabic scripts):
 
 1. **Resolves Myanmar Unicode's visual-glyph illusions:**
    - ``-ော်`` / ``-ေါ်`` (``U+1031 U+102C/B U+103A``) is parsed as an atomic phonemic vowel
@@ -599,3 +599,8 @@ def extract_token_jamo_features(token_jamo_str: str, *, max_syllables: int = 4) 
             )
         )
     return syllable_slots
+
+
+# Clean public MyanSyl aliases
+myansyl_encode = jamo_encode
+myansyl_decode = jamo_decode

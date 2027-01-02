@@ -35,8 +35,8 @@ Open-source linguistic minimal-pair & diglossia benchmarks for evaluating whethe
 | Model | Params | FLORES MY / EN | `BLiMP-MY-240` | `asp` | `crk` | `clf` | `trp` |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Google `Gemma-4-E4B-it` (8B total) | `8,000M` | `2.416×` | `91.67%` | `90.0%` | `83.3%` | `95.0%` | `98.3%` |
-| **Ours: `CompHangul-65k` (Monolingual)** | **`135M`** | **`1.019×`** | **`91.67%`** | `86.7%` | `93.3%` | `88.3%` | `98.3%` |
-| **Ours: `SuperCompHangul-96k` (Bilingual EN+MY)** | **`158M`** | **`0.954×`** | **`86.25%`** | `91.7%` | `83.3%` | `71.7%` | `98.3%` |
+| **Ours: `CompSyl-65k` (Monolingual)** | **`135M`** | **`1.019×`** | **`91.67%`** | `86.7%` | `93.3%` | `88.3%` | `98.3%` |
+| **Ours: `SuperCompSyl-96k` (Bilingual EN+MY)** | **`158M`** | **`0.954×`** | **`86.25%`** | `91.7%` | `83.3%` | `71.7%` | `98.3%` |
 | Bilingual UTF-8 BPE Control (`V = 98k`) | `158M` | `1.045×` | `77.50%` | `76.7%` | `80.0%` | `58.3%` | `95.0%` |
 
 ## Source & License

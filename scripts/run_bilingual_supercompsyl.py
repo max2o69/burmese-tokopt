@@ -485,7 +485,7 @@ def main() -> None:
     import torch
     import torch.nn.functional as F
 
-    from burmese_tokopt.featural_hangul import (
+    from burmese_tokopt.compsyl import (
         create_compositional_hangul_embedding,
         train_arm_tokenizer,
     )

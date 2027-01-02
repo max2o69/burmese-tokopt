@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from burmese_tokopt.featural_hangul import build_word_syllable_table, train_arm_tokenizer
+from burmese_tokopt.compsyl import build_word_syllable_table, train_arm_tokenizer
 
 
 def test_bilingual_freespace_jamo_roundtrip_and_4flag_table() -> None:

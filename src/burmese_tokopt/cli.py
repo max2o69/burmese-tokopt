@@ -746,30 +746,30 @@ def train_tokenizer(
     )
 
 
-@app.command("hangul-demo")
-def hangul_demo_cmd(
+@app.command("myansyl-demo")
+def myansyl_demo_cmd(
     text: Annotated[
         str | None,
-        typer.Argument(help="Burmese text to decompose into lossless 7-slot Mymr-Jamo ('Burmese Hangul')."),
+        typer.Argument(help="Burmese text to decompose into lossless 7-slot MyanSyl phonemic syllables."),
     ] = None,
 ) -> None:
-    """Inspect Mymr-Jamo ('Burmese Hangul') 7-slot phonemic decomposition & exact round-trip."""
+    """Inspect MyanSyl 7-slot phonemic syllable decomposition & exact round-trip."""
     import unicodedata
 
-    from burmese_tokopt.mymr_jamo import (
+    from burmese_tokopt.myansyl import (
         encode_syllable_to_jamo_str,
-        jamo_decode,
-        jamo_encode,
+        myansyl_decode,
+        myansyl_encode,
         parse_myanmar_syllables_in_chunk,
     )
 
     sample = text or "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။"
     nfc = unicodedata.normalize("NFC", sample)
-    encoded = jamo_encode(nfc)
-    decoded = jamo_decode(encoded)
+    encoded = myansyl_encode(nfc)
+    decoded = myansyl_decode(encoded)
     exact_ok = decoded == nfc
 
-    table = Table(title="Mymr-Jamo ('Burmese Hangul') 7-Slot Decomposition")
+    table = Table(title="MyanSyl 7-Slot Myanmar Phonemic Syllable Decomposition")
     table.add_column("Syllable", style="bold cyan")
     table.add_column("Onset", justify="right")
     table.add_column("Asp", justify="right")
@@ -778,7 +778,7 @@ def hangul_demo_cmd(
     table.add_column("Coda", justify="right")
     table.add_column("Tone", justify="right")
     table.add_column("Stack", justify="right")
-    table.add_column("Jamo Len", justify="right", style="green")
+    table.add_column("MyanSyl Len", justify="right", style="green")
 
     for sp in burmese_syllables(nfc):
         parsed = parse_myanmar_syllables_in_chunk(sp)
@@ -786,7 +786,7 @@ def hangul_demo_cmd(
             table.add_row(sp, "-", "-", "-", "-", "-", "-", "-", "esc")
             continue
         for f in parsed:
-            js = encode_syllable_to_jamo_str(f)
+            ms = encode_syllable_to_jamo_str(f)
             table.add_row(
                 sp,
                 str(f.onset),
@@ -796,23 +796,23 @@ def hangul_demo_cmd(
                 str(f.coda),
                 str(f.tone),
                 str(f.stack),
-                str(len(js)),
+                str(len(ms)),
             )
 
     console.print(table)
     console.print(
         Panel(
             f"[bold]Input NFC chars:[/bold] {len(nfc)} ({len(nfc.encode('utf-8'))} UTF-8 bytes)\n"
-            f"[bold]Mymr-Jamo symbols:[/bold] {len(encoded)}\n"
+            f"[bold]MyanSyl symbols:[/bold] {len(encoded)}\n"
             f"[bold]Lossless round-trip:[/bold] {'[bold green]EXACT PASS[/bold green]' if exact_ok else '[bold red]MISMATCH[/bold red]'}",
-            title="Burmese Hangul Bijection Check",
+            title="MyanSyl Bijection Check",
             border_style="green" if exact_ok else "red",
         )
     )
 
 
-@app.command("train-jamo-tok")
-def train_jamo_tok_cmd(
+@app.command("train-myansyl-tok")
+def train_myansyl_tok_cmd(
     corpus: Annotated[Path, typer.Argument(help="UTF-8 text file (one document per line).")],
     out_dir: Annotated[Path, typer.Option("--out", "-o", help="Output directory for tokenizer.")],
     vocab_size: Annotated[int, typer.Option("--vocab-size", "-v", help="Target vocab size.")] = 65536,
@@ -826,15 +826,15 @@ def train_jamo_tok_cmd(
     ] = "bilingual_freespace",
     min_freq: Annotated[int, typer.Option("--min-freq", help="Minimum BPE frequency.")] = 2,
 ) -> None:
-    """Train and save a 100% lossless Mymr-Jamo ('Burmese Hangul') tokenizer."""
-    from burmese_tokopt.dropin import train_mymr_jamo_tokenizer
+    """Train and save a 100% lossless MyanSyl 7-slot syllable tokenizer."""
+    from burmese_tokopt.dropin import train_myansyl_tokenizer
 
     lines = [ln for ln in corpus.read_text(encoding="utf-8").splitlines() if ln.strip()]
     if not lines:
         console.print("[bold red]Corpus file is empty.[/bold red]")
         raise typer.Exit(code=2)
 
-    tok = train_mymr_jamo_tokenizer(
+    tok = train_myansyl_tokenizer(
         lines,
         vocab_size=vocab_size,
         mode=mode,  # type: ignore[arg-type]
@@ -843,9 +843,9 @@ def train_jamo_tok_cmd(
     tok.save(out_dir)
     console.print(
         Panel(
-            f"[bold green]Saved Mymr-Jamo tokenizer to:[/bold green] {out_dir}\n"
+            f"[bold green]Saved MyanSyl tokenizer to:[/bold green] {out_dir}\n"
             f"Mode: {mode} | Vocab size: {tok.vocab_size:,} | Lossless: 100%",
-            title="Mymr-Jamo Tokenizer Ready",
+            title="MyanSyl Tokenizer Ready",
             border_style="green",
         )
     )

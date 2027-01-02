@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from burmese_tokopt.mymr_jamo import (
+from burmese_tokopt.myansyl import (
     JAMO_ALPHABET_SIZE,
     SLOT_SIZES,
     extract_token_jamo_features,
@@ -82,7 +82,7 @@ def test_pali_stacks_kinzi_and_100pct_lossless_roundtrip() -> None:
         assert dec == s, f"Round-trip mismatch:\n  orig={s!r}\n  dec ={dec!r}"
 
     # Verify Pali stacked syllable & 2-syllable Pali words parse directly into stack slot!
-    from burmese_tokopt.mymr_jamo import parse_myanmar_syllables_in_chunk
+    from burmese_tokopt.myansyl import parse_myanmar_syllables_in_chunk
 
     f_kinzi = parse_myanmar_syllable("င်္ဂ")
     assert f_kinzi is not None and f_kinzi.stack == "kinzi" and f_kinzi.onset == "ဂ"

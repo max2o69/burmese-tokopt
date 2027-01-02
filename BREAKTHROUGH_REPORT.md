@@ -1,11 +1,11 @@
-# Solving the Burmese LLM Tokenization Tax: `Mymr-Jamo` ("Burmese Hangul") & Compile-Away `CompHangul`
+# Solving the Burmese LLM Tokenization Tax: `MyanSyl` & Compile-Away `CompSyl`
 
 > **Executive Summary:** Burmese speakers currently pay a **2.4× to 11.7× token tax** on every 2026 frontier LLM (Llama 3.3, Qwen3, GPT-4o, Llama 4 / Muse-Glimmer, Gemma 4). In this open-source research breakthrough (**\$0 cash**, **100% pure Myanmar Unicode**, **0% inference overhead**), we introduce:
 >
-> 1. **`Mymr-Jamo` ("Burmese Hangul")**: A 100.0000% lossless (`0 / 17,813` docs, `42.67M` chars) self-delimiting phonemic script decomposition for Burmese that reaches **`1.012×` English parity at `V = 65,536`** (monolingual), **`0.957×` English at `V = 98,304`** (monolingual), and **`0.954×` self-English / `0.989×` Gemma-4 English inside a single shared `EN + MY` bilingual `V = 98,304` vocabulary** (< half of GPT-4o's `200k` vocab) — beating English without adding a single extra English token!
-> 2. **Compile-Away `CompHangul` (`135M` Monolingual + `160M` Bilingual `EN + MY` Proofs):** A hierarchical 2-level compositional Burmese Hangul embedding architecture (`E_syl + 7-slot Jamo + order-aware gates + space/punct flags + E_lex`) that **solves rare-word starvation** and compiles into a plain `nn.Embedding(V, d)` with **`0.00e+00` error and `0.00%` inference overhead**:
->    - **Monolingual `135M CompHangul-65k` (`250 MB` pure-Unicode MY):** **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat `Mymr-Jamo`), **`1.2556` Rare/Pali Tail BPB** (`-0.1656` vs flat), **`91.67%` `BLiMP-Myanmar-240`** (`+11.67pp` vs UTF-8 BPE, **`+26.7pp` on numeral classifiers**), **`> 2.3×` data efficiency**, and **`472.7 MY chars/s`** — **matching Google's `8B`-total `Gemma-4-E4B-it` (`91.67%` BLiMP) with `60×` fewer parameters and `2.37×` fewer tokens!**
->    - **Bilingual `160M SuperCompHangul-96k` (`195 MB MY + 55 MB EN`, Shared `V = 98,304`, `0.954×` self-EN):** **`0.6096` FLORES-200 MY BPB** (`-0.0407` vs Bilingual UTF-8 BPE, `-0.0349` vs flat Free-Space Jamo), **`1.7775` FLORES-200 EN BPB (`-0.0008` BETTER than UTF-8 BPE — zero English degradation!)**, **`86.25%` `BLiMP-MY-240`** (`+8.75pp` vs UTF-8 BPE), **`64.58%` `BLiMP-EN-240`** (`+4.58pp` vs UTF-8 BPE), **`-0.1259 BPB` matched-tokenizer Rare/Pali Tail rescue**, **`> 2.0×` data/compute efficiency** (`E3 @ 130.6 MB` already beats `E1 @ 250.1 MB`!), and **`0.00e+00` compile-away error** (`417.1 MY ch/s`, `320.3 EN ch/s`).
+> 1. **`MyanSyl` (Lossless 7-Slot Myanmar Phonemic Syllable Encoding)**: A 100.0000% lossless (`0 / 17,813` docs, `42.67M` chars) self-delimiting phonemic script decomposition for Burmese that reaches **`1.012×` English parity at `V = 65,536`** (monolingual), **`0.957×` English at `V = 98,304`** (monolingual), and **`0.954×` self-English / `0.989×` Gemma-4 English inside a single shared `EN + MY` bilingual `V = 98,304` vocabulary** (< half of GPT-4o's `200k` vocab) — beating English without adding a single extra English token!
+> 2. **Compile-Away `CompSyl` (`135M` Monolingual + `160M` Bilingual `EN + MY` Proofs):** A hierarchical 2-level compositional Myanmar syllable embedding architecture (`E_syl + 7-slot phonemic features + order-aware gates + space/punct flags + E_lex`) that **solves rare-word starvation** and compiles into a plain `nn.Embedding(V, d)` with **`0.00e+00` error and `0.00%` inference overhead**:
+>    - **Monolingual `135M CompSyl-65k` (`250 MB` pure-Unicode MY):** **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat `MyanSyl`), **`1.2556` Rare/Pali Tail BPB** (`-0.1656` vs flat), **`91.67%` `BLiMP-Myanmar-240`** (`+11.67pp` vs UTF-8 BPE, **`+26.7pp` on numeral classifiers**), **`> 2.3×` data efficiency**, and **`472.7 MY chars/s`** — **matching Google's `8B`-total `Gemma-4-E4B-it` (`91.67%` BLiMP) with `60×` fewer parameters and `2.37×` fewer tokens!**
+>    - **Bilingual `160M SuperCompSyl-96k` (`195 MB MY + 55 MB EN`, Shared `V = 98,304`, `0.954×` self-EN):** **`0.6096` FLORES-200 MY BPB** (`-0.0407` vs Bilingual UTF-8 BPE, `-0.0349` vs flat `MyanSyl`), **`1.7775` FLORES-200 EN BPB (`-0.0008` BETTER than UTF-8 BPE — zero English degradation!)**, **`86.25%` `BLiMP-MY-240`** (`+8.75pp` vs UTF-8 BPE), **`64.58%` `BLiMP-EN-240`** (`+4.58pp` vs UTF-8 BPE), **`-0.1259 BPB` matched-tokenizer Rare/Pali Tail rescue**, **`> 2.0×` data/compute efficiency** (`E3 @ 130.6 MB` already beats `E1 @ 250.1 MB`!), and **`0.00e+00` compile-away error** (`417.1 MY ch/s`, `320.3 EN ch/s`).
 > 3. **Zero-Resize `Gemma-4-E4B-Myanmar` Surgery (`V = 262,144` Unchanged, `0` Extra Parameters):** Packs `+6,127` Burmese tokens into pre-allocated `<unused100>..<unused6226>` slots for **`-41.98%` FLORES-200 MY tokens (`1.402×` EN)**, **`0/488` EN regressions**, **`0/488` round-trip errors**, **`-0.0824` better FLORES-200 MY BPB (`0.6980 → 0.6156`)**, and **`±0.00pp` English `Belebele-EN` drop (`90.33% → 90.33%`)**.
 > 4. **Natural Spoken Burmese & Literary-Corpus Bias (`v8`):** On 60 parallel EN / Literary MY / Spoken Yangon MY+Myanglish chat triplets, natural spoken Burmese is **`34.9%` shorter in characters** (`-32%` to `-39%` tokens on GPT-4 / GPT-4o / Gemma 4), while exposing a **`-20%` literary-corpus packing bias** (`4.32 → 3.47 ch/tok` on web-trained tokenizers), accompanied by the open-source **`BLiMP-Myanmar-Spoken-60`** register/soul benchmark.
 
@@ -24,10 +24,10 @@
 | Google Gemma 3 & Apache-2.0 Gemma 4 | `262,144` | `114,678` | `2.416×` | EN ref = `47,471`; only `507` MY tokens (`0.19%`) |
 | **Zero-Resize `Gemma-4-E4B-Myanmar` (`+6,127`)** | **`262,144`** | **`66,531`** | **`1.402×`** | **`0` extra params, `0/488` EN reg, `0/488` RT err** |
 | *Reference: Gemma-4 Korean / Chinese* | `262,144` | — | `1.369× / 1.103×` | Native CJK / Hangul baseline |
-| **Ours: `Mymr-Jamo` SOV `32k`** | `32,768` | `52,458` | **`1.105×`** | Matches Chinese at `32k`! |
-| **Ours: `Mymr-Jamo` SOV `65k` (Monolingual)** | `65,536` | `48,060` | **`1.012×`** | **English parity (`0/488` RT err)** |
-| **Ours: Bilingual `EN + MY` Free-Space `96k`** | `98,304` | **`46,940`** | **`0.989×` G4 / `0.954×` self-EN** | **Shared EN+MY vocab! Beats EN with `-32` fewer EN tok (`0/488` RT err)** |
-| **Ours: `Mymr-Jamo` SOV `96k` (Monolingual)** | `98,304` | **`45,409`** | **`0.957×`** | **Beats Gemma-4 EN (`0.957×`) & GPT-4o EN (`0.968×`)!** |
+| **Ours: `MyanSyl` SOV `32k`** | `32,768` | `52,458` | **`1.105×`** | Matches Chinese at `32k`! |
+| **Ours: `MyanSyl` SOV `65k` (Monolingual)** | `65,536` | `48,060` | **`1.012×`** | **English parity (`0/488` RT err)** |
+| **Ours: Bilingual `EN + MY` `MyanSyl` `96k`** | `98,304` | **`46,940`** | **`0.989×` G4 / `0.954×` self-EN** | **Shared EN+MY vocab! Beats EN with `-32` fewer EN tok (`0/488` RT err)** |
+| **Ours: `MyanSyl` SOV `96k` (Monolingual)** | `98,304` | **`45,409`** | **`0.957×`** | **Beats Gemma-4 EN (`0.957×`) & GPT-4o EN (`0.968×`)!** |
 
 **Why did existing tokenizers fail Burmese?** Through our `v4` / `v4.1` controlled scaling laws ([results/v41_mymr_hangul_pareto_36m.json](results/v41_mymr_hangul_pareto_36m.json)), we identified the **3 Unspaced-Abugida Tokenization Laws**:
 1. **`0xE1 0x80` ByteLevel UTF-8 Tearing:** Every Myanmar codepoint (`U+1000..U+109F`) is 3 UTF-8 bytes sharing prefix `0xE1 0x80/0x81`. ByteLevel BPE wastes merges reconstructing invalid partial byte prefixes across syllable boundaries.
@@ -36,38 +36,38 @@
 
 ---
 
-## 2. Scale-Verified Breakthrough: Compile-Away `CompHangul-65k` (`65M` → `135M`)
+## 2. Scale-Verified Breakthrough: Compile-Away `CompSyl-65k` (`65M` → `135M`)
 
-Naive large-vocabulary tokenizers (`V = 65,536` at `1.01×` EN) suffer **catastrophic rare-word starvation** on moderate-resource languages: `D1_utf8_65k` and flat `D2_jamo_flat_65k` collapse to `71–75%` BLiMP at `65M` and `80%` BLiMP at `135M`.
+Naive large-vocabulary tokenizers (`V = 65,536` at `1.01×` EN) suffer **catastrophic rare-word starvation** on moderate-resource languages: `D1_utf8_65k` and flat `MyanSyl-65k` (`D2`) collapse to `71–75%` BLiMP at `65M` and `80%` BLiMP at `135M`.
 
-**Our Architectural Solution (`src/burmese_tokopt/featural_hangul.py`):**
-Every Burmese token $w$ is parsed deterministically into its canonical sequence of `Mymr-Jamo` syllables $(s_{w,1}, \dots, s_{w,k_w})$ where each syllable decomposes into 7 phonemic Hangul-like Jamo slots `(onset, aspirate, medial, vowel, coda, tone, stack)`:
+**Our Architectural Solution (`src/burmese_tokopt/compsyl.py`):**
+Every Burmese token $w$ is parsed deterministically into its canonical sequence of `MyanSyl` syllables $(s_{w,1}, \dots, s_{w,k_w})$ where each syllable decomposes into 7 phonemic slots `(onset, aspirate, medial, vowel, coda, tone, stack)`:
 
-$$E_{\text{syl\_full}}[s] = E_{\text{syl}}[s] + \sum_{r=1}^{7} E_{\text{jamo}, r}[\text{slot}_r(s)]$$
+$$E_{\text{syl\_full}}[s] = E_{\text{syl}}[s] + \sum_{r=1}^{7} E_{\text{slot}, r}[\text{slot}_r(s)]$$
 
 $$E[w] = \frac{1}{\sqrt{k_w}} \sum_{i=1}^{k_w} \Big( E_{\text{syl\_full}}[s_{w,i}] \odot (1 + g_i) + b_i \Big) + f_w W_f + E_{\text{lex}}[w]$$
 
-- **Shared Syllable & Phonemic Gradients:** Every atomic Burmese Hangul syllable receives `50×–1,000×` more gradient updates than a rare 4-syllable word, while sharing exact onset/aspiration/vowel/coda/tone geometry across rare Pali & proper-noun tails.
+- **Shared Syllable & Phonemic Gradients:** Every atomic Myanmar syllable receives `50×–1,000×` more gradient updates than a rare 4-syllable word, while sharing exact onset/aspiration/vowel/coda/tone geometry across rare Pali & proper-noun tails.
 - **Exact Compile-Away (`0.00%` Runtime Overhead):** After training, `compile_to_flat_embedding()` materializes `E[w]` into a standard `nn.Embedding(65536, d)` with **`max_err = 0.00e+00`** — zero custom ops at inference!
 
-![CompHangul-65k Scaling Breakthrough (65M & 135M)](results/charts/comphangul_scaling_breakthrough.png)
+![CompSyl-65k Scaling Breakthrough (65M & 135M)](results/charts/compsyl_scaling_breakthrough.png)
 
 ### Verified Multi-Scale Results (`V = 65,536`, Pure-Unicode Decontaminated Burmese)
 
 | Scale & Data | Arm | Ratio vs EN | FLORES MY BPB | Head BPB | Mid BPB | Rare Tail BPB | `BLiMP-MY-240` | `asp` | `crk` | `clf` | `trp` | Compiled `MY ch/s` | Compile Err |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **65M / 150 MB** | `D1_utf8_65k` | `1.092×` | `0.6571` | `0.5555` | `0.7591` | `1.3629` | `71.25%` | `66.7%` | `71.7%` | `51.7%` | `95.0%` | `466.8` | `0.00e+00` |
-| **65M / 150 MB** | `D2_jamo_flat_65k` | `1.019×` | `0.6582` | `0.5251` | `0.6872` | `1.5778` | `74.58%` | `73.3%` | `76.7%` | `53.3%` | `95.0%` | `460.8` | `0.00e+00` |
-| **65M / 150 MB** | **`D3_comp_hangul_65k`** | **`1.019×`** | **`0.6136`** | **`0.4752`** | **`0.6654`** | `1.5011` | **`82.50%`** | **`81.7%`** | **`90.0%`** | **`61.7%`** | **`96.7%`** | **`465.7`** | **`0.00e+00`** |
-| **135M / 250 MB** | `D1_utf8_65k` | `1.092×` | `0.6141` | `0.4866` | `0.7352` | `1.2857` | `80.00%` | `85.0%` | `75.0%` | `61.7%` | `98.3%` | `399.1` | `0.00e+00` |
-| **135M / 250 MB** | `D2_jamo_flat_65k` | `1.019×` | `0.6143` | `0.4799` | `0.6477` | `1.4212` | `80.42%` | `78.3%` | `83.3%` | `63.3%` | `96.7%` | `465.3` | `0.00e+00` |
-| **135M / 250 MB** | **`D3_comp_hangul_65k`** | **`1.019×`** | **`0.5697`** | **`0.4382`** | **`0.6199`** | **`1.2556`** | **`91.67%`** | **`86.7%`** | **`93.3%`** | **`88.3%`** | **`98.3%`** | **`472.7`** | **`0.00e+00`** |
+| **65M / 150 MB** | `D1: UTF-8 BPE 65k` | `1.092×` | `0.6571` | `0.5555` | `0.7591` | `1.3629` | `71.25%` | `66.7%` | `71.7%` | `51.7%` | `95.0%` | `466.8` | `0.00e+00` |
+| **65M / 150 MB** | `D2: MyanSyl-65k Flat` | `1.019×` | `0.6582` | `0.5251` | `0.6872` | `1.5778` | `74.58%` | `73.3%` | `76.7%` | `53.3%` | `95.0%` | `460.8` | `0.00e+00` |
+| **65M / 150 MB** | **`D3: CompSyl-65k`** | **`1.019×`** | **`0.6136`** | **`0.4752`** | **`0.6654`** | `1.5011` | **`82.50%`** | **`81.7%`** | **`90.0%`** | **`61.7%`** | **`96.7%`** | **`465.7`** | **`0.00e+00`** |
+| **135M / 250 MB** | `D1: UTF-8 BPE 65k` | `1.092×` | `0.6141` | `0.4866` | `0.7352` | `1.2857` | `80.00%` | `85.0%` | `75.0%` | `61.7%` | `98.3%` | `399.1` | `0.00e+00` |
+| **135M / 250 MB** | `D2: MyanSyl-65k Flat` | `1.019×` | `0.6143` | `0.4799` | `0.6477` | `1.4212` | `80.42%` | `78.3%` | `83.3%` | `63.3%` | `96.7%` | `465.3` | `0.00e+00` |
+| **135M / 250 MB** | **`D3: CompSyl-65k`** | **`1.019×`** | **`0.5697`** | **`0.4382`** | **`0.6199`** | **`1.2556`** | **`91.67%`** | **`86.7%`** | **`93.3%`** | **`88.3%`** | **`98.3%`** | **`472.7`** | **`0.00e+00`** |
 | *8B Frontier Ref* | *Google `Gemma-4-E4B-it`* | *`2.416×`* | *`0.6980`* | — | — | — | *`91.67%`* | *`90.0%`* | *`83.3%`* | *`95.0%`* | *`98.3%`* | *`20.0`* | — |
 
 **Key Verified Scaling Findings (`results/v5_comp_hangul_65k.json` & `results/v5_scaleup_135m_65k.json`):**
 - **The Advantage GROWS with Scale:** Doubling parameters (`65M → 135M`) and increasing data (`150 → 250 MB`) kept the exact **`-0.0446` FLORES BPB** lead while widening the **`BLiMP-MY-240` lead to `+11.67pp`** (`91.67%` vs `80.00%`) and **`+26.66pp` on numeral classifiers (`88.33%` vs `61.67%`)**!
-- **Rare-Tail Starvation Fully Eliminated:** At `135M`, `D3_comp_hangul_65k` achieves **`1.2556` Rare/Pali Tail BPB** — beating flat `D2_jamo_flat_65k` by **`-0.1656` BPB** AND even beating standard `D1_utf8_65k` (`1.2857`)!
-- **`> 2.3×` Data Efficiency:** `D3_comp_hangul_65k @ 125 MB` (`0.6039` BPB, `84.17%` BLiMP) already beats BOTH `D1` and `D2` trained on `250 MB` (`0.6141` / `0.6143` BPB, `80.0%` / `80.4%` BLiMP).
+- **Rare-Tail Starvation Fully Eliminated:** At `135M`, `D3: CompSyl-65k` achieves **`1.2556` Rare/Pali Tail BPB** — beating flat `D2: MyanSyl-65k` by **`-0.1656` BPB** AND even beating standard `D1: UTF-8 BPE` (`1.2857`)!
+- **`> 2.3×` Data Efficiency:** `D3: CompSyl-65k @ 125 MB` (`0.6039` BPB, `84.17%` BLiMP) already beats BOTH `D1` and `D2` trained on `250 MB` (`0.6141` / `0.6143` BPB, `80.0%` / `80.4%` BLiMP).
 
 ---
 
@@ -75,27 +75,27 @@ $$E[w] = \frac{1}{\sqrt{k_w}} \sum_{i=1}^{k_w} \Big( E_{\text{syl\_full}}[s_{w,i
 
 A common objection to monolingual tokenization breakthroughs is: *"Sure, you beat English in a Burmese-only vocab, but what happens inside a real **shared multilingual vocabulary** alongside English — does Burmese steal English capacity or hurt English modeling?"*
 
-We tested this head-to-head in `scripts/run_bilingual_supercomphangul.py` ([results/v7_bilingual_supercomphangul_96k.json](results/v7_bilingual_supercomphangul_96k.json)) on a **`160M` Qwen3-style LM** (`V = 98,304` shared EN+MY vocabulary — **half of GPT-4o's `200k`**) trained on a balanced **50/50 equal-information bilingual stream** (`195 MB` pure-Unicode MY + `55 MB` pure EN = `250 MB`, matching the `3.53:1` MY:EN UTF-8 byte ratio):
-- **Single-Stage Free-Space `Mymr-Jamo` BPE (`(?:[\uE001-\uE0A9]+ ?)+[။၊]? ?`):** Local ablations proved forced 2-stage cross-space SuperBPE (`1.048×`) and Unigram (`1.097×` + `<unk>`) both underperform single-stage Free-Space `Mymr-Jamo` BPE, which lets Burmese phrases merge naturally across spaces while English keeps standard GPT-4 regex boundaries. Eliminating Burmese `0xE1 0x80` byte-tearing actually **freed BPE capacity for English too** (`49,221` vs `49,253` FLORES EN tokens, `-32` fewer EN tokens) while cutting Burmese tokens by `-8.81%` (`51,474 → 46,940` = **`0.954×` self-EN, `0.989×` Gemma-4 EN, `1.000×` GPT-4o EN**, `0/488` round-trip errors)!
-- **Bilingual 4-Flag 12-Syllable `SuperCompHangul-96k`:** Applies hierarchical syllable + 7-slot Jamo composition (`max_syllables=12`, including a 4th `has_internal_space` flag for multi-word Burmese phrases) exclusively to Myanmar tokens while leaving every English token as pure `E_lex[w]`, then compiles to an identical flat `nn.Embedding(98304, 768)` (`max_err = 0.00e+00`).
+We tested this head-to-head in `scripts/run_bilingual_supercompsyl.py` ([results/v7_bilingual_supercomphangul_96k.json](results/v7_bilingual_supercomphangul_96k.json)) on a **`160M` Qwen3-style LM** (`V = 98,304` shared EN+MY vocabulary — **half of GPT-4o's `200k`**) trained on a balanced **50/50 equal-information bilingual stream** (`195 MB` pure-Unicode MY + `55 MB` pure EN = `250 MB`, matching the `3.53:1` MY:EN UTF-8 byte ratio):
+- **Single-Stage Free-Space `MyanSyl` BPE (`(?:[\uE001-\uE0A9]+ ?)+[။၊]? ?`):** Local ablations proved forced 2-stage cross-space SuperBPE (`1.048×`) and Unigram (`1.097×` + `<unk>`) both underperform single-stage Free-Space `MyanSyl` BPE, which lets Burmese phrases merge naturally across spaces while English keeps standard GPT-4 regex boundaries. Eliminating Burmese `0xE1 0x80` byte-tearing actually **freed BPE capacity for English too** (`49,221` vs `49,253` FLORES EN tokens, `-32` fewer EN tokens) while cutting Burmese tokens by `-8.81%` (`51,474 → 46,940` = **`0.954×` self-EN, `0.989×` Gemma-4 EN, `1.000×` GPT-4o EN**, `0/488` round-trip errors)!
+- **Bilingual 4-Flag 12-Syllable `SuperCompSyl-96k`:** Applies hierarchical syllable + 7-slot phonemic composition (`max_syllables=12`, including a 4th `has_internal_space` flag for multi-word Burmese phrases) exclusively to Myanmar tokens while leaving every English token as pure `E_lex[w]`, then compiles to an identical flat `nn.Embedding(98304, 768)` (`max_err = 0.00e+00`).
 
-![160M Bilingual EN+MY SuperCompHangul-96k Breakthrough](results/charts/bilingual_supercomphangul_96k.png)
+![160M Bilingual EN+MY SuperCompSyl-96k Breakthrough](results/charts/bilingual_supercompsyl_96k.png)
 
 ### Verified 3-Arm Bilingual Results (`V = 98,304`, `195 MB MY + 55 MB EN = 250 MB`)
 
 | Arm & Checkpoint | Params (Compiled) | Steps | MY / self-EN | `FLORES MY BPB` | `FLORES EN BPB` | `BLiMP-MY-240` (`asp / clf / crk / trp`) | `BLiMP-EN-240` | Compiled `MY / EN ch/s` | Compile Err |
 |---|---:|---:|---:|---:|---:|---|---:|---:|---:|
-| `E1_biling_utf8_96k` `@ 125 MB` | `158.09M` | `404` | `1.045×` | `0.6982` | `1.8511` | `72.50%` (`73.3 / 51.7 / 71.7 / 93.3`) | `59.58%` | — | — |
-| `E1_biling_utf8_96k` `@ 250 MB` | `158.09M` | `808` | `1.045×` | `0.6503` | `1.7783` | `77.50%` (`76.7 / 58.3 / 80.0 / 95.0`) | `60.00%` | `343.9 / 289.5` | `0.00e+00` |
-| `E2_biling_freejamo_flat_96k` `@ 250 MB` | `158.09M` | `773` | **`0.954×`** | `0.6445` | `1.7864` | `78.75%` (`71.7 / 61.7 / 83.3 / 98.3`) | **`71.67%`** | `383.5 / 294.5` | `0.00e+00` |
-| **`E3_biling_supercomphangul_96k` `@ 130.6 MB`** | `158.09M` | **`404`** | **`0.954×`** | **`0.6501`** | `1.8506` | **`80.83%`** (`81.7 / 60.0 / 83.3 / 98.3`) | `63.33%` | — | — |
-| **`E3_biling_supercomphangul_96k` `@ 250 MB`** | **`158.09M`** | **`773`** (`-4.3%`) | **`0.954×`** | **`0.6096`** (`-0.0407`) | **`1.7775`** (`-0.0008`!) | **`86.25%`** (`91.7 / 71.7 / 83.3 / 98.3`) | `64.58%` (`+4.58pp`) | **`417.1 / 320.3`** | **`0.00e+00`** |
+| `E1: Bilingual UTF-8 96k` `@ 125 MB` | `158.09M` | `404` | `1.045×` | `0.6982` | `1.8511` | `72.50%` (`73.3 / 51.7 / 71.7 / 93.3`) | `59.58%` | — | — |
+| `E1: Bilingual UTF-8 96k` `@ 250 MB` | `158.09M` | `808` | `1.045×` | `0.6503` | `1.7783` | `77.50%` (`76.7 / 58.3 / 80.0 / 95.0`) | `60.00%` | `343.9 / 289.5` | `0.00e+00` |
+| `E2: Bilingual MyanSyl-96k Flat` `@ 250 MB` | `158.09M` | `773` | **`0.954×`** | `0.6445` | `1.7864` | `78.75%` (`71.7 / 61.7 / 83.3 / 98.3`) | **`71.67%`** | `383.5 / 294.5` | `0.00e+00` |
+| **`E3: SuperCompSyl-96k` `@ 130.6 MB`** | `158.09M` | **`404`** | **`0.954×`** | **`0.6501`** | `1.8506` | **`80.83%`** (`81.7 / 60.0 / 83.3 / 98.3`) | `63.33%` | — | — |
+| **`E3: SuperCompSyl-96k` `@ 250 MB`** | **`158.09M`** | **`773`** (`-4.3%`) | **`0.954×`** | **`0.6096`** (`-0.0407`) | **`1.7775`** (`-0.0008`!) | **`86.25%`** (`91.7 / 71.7 / 83.3 / 98.3`) | `64.58%` (`+4.58pp`) | **`417.1 / 320.3`** | **`0.00e+00`** |
 
 **Key Verified Bilingual Findings & Honest Engineering Nuances:**
 - **Zero English Degradation:** `E3` achieves **`1.7775` FLORES-200 EN BPB** (`-0.0008` better than UTF-8 BPE `1.7783` and `-0.0089` better than flat `E2`'s `1.7864`) and **`64.58%` `BLiMP-EN-240`** (`+4.58pp` over `E1`, while small-data `55 MB` EN discrete MCQ variance saw `E2` peak at `71.67%`).
 - **`> 2.0×` Bilingual Data & Compute Efficiency:** At **half the steps** (`step 404`, `130.6 MB`), `E3` (`MY_BPB = 0.6501`, `BLiMP-MY = 80.83%`, `BLiMP-EN = 63.33%`) already beats full-budget `E1 @ 250 MB` (`step 808`: `MY_BPB = 0.6503`, `BLiMP-MY = 77.50%`, `BLiMP-EN = 60.00%`)!
 - **Matched-Tokenizer Rare-Tail Rescue (`E2` vs `E3`):** On exact identical held-out syllable buckets (`748.7 KB` Head / `212.4 KB` Mid / `15.0 KB` Rare-Pali Tail), `E3` beats flat `E2` across every frequency tier: Head `0.6015 → 0.5559` (`-0.0456`), Mid `0.7055 → 0.6485` (`-0.0570`), and Rare/Pali Tail **`1.1446 → 1.0187` (`-0.1259 BPB`)**. *(Methodological note: we do not compare `E1`'s stratified tail directly because UTF-8 BPE's torn byte pieces fell into `tail` (`389 KB` vs `15 KB`); total `FLORES-200 MY UTF-8 BPB` is the exact tokenizer-invariant comparison across all 3 arms.)*
-- **Training vs Inference Cost (SOLVED in `v0.3.0` Fast Kernel — [`results/v9_comphangul_kernel_bench.json`](results/v9_comphangul_kernel_bench.json)):** Our original `v7` prototype recomputed all ~98k rows on every micro-batch (`8.49s/step`, `9.38 GB` VRAM). Replacing it with **Sparse Burmese-Only Indexing + Exact Chain-Rule `step_cache()` VJP** cut `CompHangul` overhead by **`56.4×`** (`max_grad_diff = 3.55e-06`), slashing end-to-end `160M` T4 step time from `8.493s → 3.049s` (**`1.104×` vs flat**, **`+5.6%` net wall time vs UTF-8 BPE** after `-4.3%` fewer steps, and **`-3.63 GB` less VRAM: `5.75 GB` vs `9.38 GB`**) — and scaling cleanly to Gemma-4's **`V = 262,144` vocab at just `+6.6%` overhead** (where legacy dense composition OOMs a 15 GB GPU). Compiled inference remains **`0.00%` model overhead** (`0.00e+00` error) with **`+9.6%` more Burmese chars/token**.
+- **Training vs Inference Cost (SOLVED in `v0.3.0` Fast Kernel — [`results/v9_comphangul_kernel_bench.json`](results/v9_comphangul_kernel_bench.json)):** Our original `v7` prototype recomputed all ~98k rows on every micro-batch (`8.49s/step`, `9.38 GB` VRAM). Replacing it with **Sparse Burmese-Only Indexing + Exact Chain-Rule `step_cache()` VJP** cut `CompSyl` overhead by **`56.4×`** (`max_grad_diff = 3.55e-06`), slashing end-to-end `160M` T4 step time from `8.493s → 3.049s` (**`1.104×` vs flat**, **`+5.6%` net wall time vs UTF-8 BPE** after `-4.3%` fewer steps, and **`-3.63 GB` less VRAM: `5.75 GB` vs `9.38 GB`**) — and scaling cleanly to Gemma-4's **`V = 262,144` vocab at just `+6.6%` overhead** (where legacy dense composition OOMs a 15 GB GPU). Compiled inference remains **`0.00%` model overhead** (`0.00e+00` error) with **`+9.6%` more Burmese chars/token**.
 
 ---
 
@@ -105,7 +105,7 @@ We audited Google's Apache-2.0 `google/gemma-4-E4B-it` (`V = 262,144`, `embed_to
 1. **Genuinely Fluent Native Burmese:** With proper chat templating, Vanilla `Gemma-4-E4B-it` scores **`74.67%` on full `Belebele-MY` (900/900)** (`+22.78pp` above `Qwen3-4B`'s `51.89%`!), **`91.67%` on `BLiMP-MY-240`**, and produces accurate Burmese math, classifiers, and translations.
 2. **`6,127` Unused Pre-Allocated Slots (`<unused100>..<unused6226>`):** Zero references in `tokenizer_config.json` or `chat_template.jinja`. Our 2-stage SuperBPE surgery (`src/burmese_tokopt/gemma4_surgery.py`, keeping Myanmar digits `၀..၉` atomic) packs `4,927` Burmese words + `1,200` cross-space collocations into those exact slots with **`V = 262,144` UNCHANGED (`0` extra parameters)** — cutting FLORES-200 MY tokens by **`-41.98%` (`114,678 → 66,531`, `1.402×` EN)** with **`0/488` English regressions** and **`0/488` Burmese round-trip errors**! (Extending beyond `262k` by `+32,752` reaches **`1.036×` EN — beating Chinese** with `0/488` EN regressions!)
 
-We then ran a 460-step (`140` P1 + `320` P2, 1× Tesla T4) Zero-Copy `SparseCompHangulEmbed` + `SparseLowRankPLE (rank=64)` + Text-Only QLoRA (`r=24`) Factorized Orthogonal Span-Boundary Distillation (`scripts/train_gemma4_myanmar.py`, full JSON in [results/v6_gemma4_e4b_myanmar_eval.json](results/v6_gemma4_e4b_myanmar_eval.json)):
+We then ran a 460-step (`140` P1 + `320` P2, 1× Tesla T4) Zero-Copy `SparseCompSyl` + `SparseLowRankPLE (rank=64)` + Text-Only QLoRA (`r=24`) Factorized Orthogonal Span-Boundary Distillation (`scripts/train_gemma4_myanmar.py`, full JSON in [results/v6_gemma4_e4b_myanmar_eval.json](results/v6_gemma4_e4b_myanmar_eval.json)):
 
 ![Zero-Resize Gemma-4-E4B-Myanmar Before/After](results/charts/gemma4_e4b_myanmar_before_after.png)
 
@@ -125,7 +125,7 @@ We then ran a 460-step (`140` P1 + `320` P2, 1× Tesla T4) Zero-Copy `SparseComp
 We audited every single generated Burmese chat output verbatim (never cherry-picking!):
 1. **Tied-`lm_head` Base-Token Inertia during Post-Hoc Transplant:** Because `Gemma-4-E4B-it` ties `embed_tokens == lm_head` and keeps its `493` trillion-token-trained Myanmar base tokens competing inside `lm_head`, `460` T4 steps (`~3,680` docs) yielded **`-41.98%` exact prefill/input token reduction** and **`-0.0824` better FLORES-200 MY BPB**, **but** during autoregressive free decoding the model emitted newly added tokens only **`12.39%` of the time** (`2.88` vs `2.47` chars/tok, `+16.6%` instead of the `1.72×` encoding ceiling), and unmerged 4-bit LoRA adapters added `30%` Python per-token latency (`5.41` vs `7.74 tok/s`).
 2. **Greedy Drift on 2/8 Free-Chat Prompts:** While `math_my` (`၂၅၀၀ ကျပ်`, `152` tok vs `198`), `causative_my`, `spoken_my`, and `health_my` stayed coherent, `seasons_my` and `classifier_my` hit greedy token loops (`အင်းအင်း...`, `ဏ­ဏ­...`) where an undertrained tied row entered an out-of-distribution loop.
-3. **Why This Proves the Core Thesis:** Post-hoc 1-T4 LoRA transplantation on a tied `262k` model is great for **input/prefill compression and perplexity (`-42%` tokens, `-0.082` BPB, `0.0pp` EN drop)**, **whereas solving Burmese generation end-to-end requires adopting `Mymr-Jamo + CompHangul` natively at pretraining (or multi-GPU untied CPT)** — exactly what our `135M` monolingual and `160M` bilingual `CompHangul` breakthroughs proved!
+3. **Why This Proves the Core Thesis:** Post-hoc 1-T4 LoRA transplantation on a tied `262k` model is great for **input/prefill compression and perplexity (`-42%` tokens, `-0.082` BPB, `0.0pp` EN drop)**, **whereas solving Burmese generation end-to-end requires adopting `MyanSyl + CompSyl` natively at pretraining (or multi-GPU untied CPT)** — exactly what our `135M` monolingual and `160M` bilingual `CompSyl` breakthroughs proved!
 
 ---
 
@@ -183,14 +183,14 @@ We authored 60 parallel EN / Literary MY / Spoken Yangon MY+Myanglish chat tripl
 
 | Component | Path | Status |
 |---|---|---|
-| Self-Delimiting `Mymr-Jamo` ("Burmese Hangul") | [`src/burmese_tokopt/mymr_jamo.py`](src/burmese_tokopt/mymr_jamo.py) | `0/17,813` doc round-trip errors |
-| Compile-Away `CompHangul-65k` Embedding | [`src/burmese_tokopt/featural_hangul.py`](src/burmese_tokopt/featural_hangul.py) | `0.00e+00` compile-away error |
+| Self-Delimiting `MyanSyl` 7-Slot Syllable Encoding | [`src/burmese_tokopt/myansyl.py`](src/burmese_tokopt/myansyl.py) | `0/17,813` doc round-trip errors |
+| Compile-Away `CompSyl` Embedding (`65k` / `96k`) | [`src/burmese_tokopt/compsyl.py`](src/burmese_tokopt/compsyl.py) | `0.00e+00` compile-away error |
 | Zero-Resize Gemma-4 2-Stage SuperBPE Surgery | [`src/burmese_tokopt/gemma4_surgery.py`](src/burmese_tokopt/gemma4_surgery.py) | `0/488` EN reg, `0/488` RT err |
-| Zero-Copy Gemma-4 `CompHangul + LowRankPLE` | [`src/burmese_tokopt/gemma4_comphangul.py`](src/burmese_tokopt/gemma4_comphangul.py) | Exact softcap + 96-tok chunked backward |
+| Zero-Copy Gemma-4 `CompSyl + LowRankPLE` | [`src/burmese_tokopt/gemma4_compsyl.py`](src/burmese_tokopt/gemma4_compsyl.py) | Exact softcap + 96-tok chunked backward |
 | `BLiMP-Myanmar-240` Native-Audited Benchmark | [`data/blimp_myanmar_draft.jsonl`](data/blimp_myanmar_draft.jsonl) | 240 minimal pairs across 4 categories |
 | `BLiMP-Myanmar-Spoken-60` & Spoken Tax Triplets | [`data/blimp_myanmar_spoken_60.jsonl`](data/blimp_myanmar_spoken_60.jsonl) | 60 spoken-soul minimal pairs + 60 triplets |
-| 65M & 135M Monolingual Scaling Runner | [`scripts/run_mymr_hangul_scaling.py`](scripts/run_mymr_hangul_scaling.py) | Reproduced on T4 (`results/v5_*.json`) |
-| 160M Bilingual `EN + MY` 96k Proof Runner | [`scripts/run_bilingual_supercomphangul.py`](scripts/run_bilingual_supercomphangul.py) | Reproduced on T4 (`results/v7_*.json`) |
+| 65M & 135M Monolingual Scaling Runner | [`scripts/run_myansyl_scaling.py`](scripts/run_myansyl_scaling.py) | Reproduced on T4 (`results/v5_*.json`) |
+| 160M Bilingual `EN + MY` 96k Proof Runner | [`scripts/run_bilingual_supercompsyl.py`](scripts/run_bilingual_supercompsyl.py) | Reproduced on T4 (`results/v7_*.json`) |
 | `Gemma-4-E4B-Myanmar` Transplant Runner | [`scripts/train_gemma4_myanmar.py`](scripts/train_gemma4_myanmar.py) | Reproduced on T4 (`results/v6_*.json`) |
 | Spoken vs Literary Token Tax Benchmark | [`scripts/bench_spoken_burmese_tax.py`](scripts/bench_spoken_burmese_tax.py) | Local reproducible (`results/v8_*.json`) |
 | Zero-Resize Extended Gemma-4 Tokenizer | [`dist/gemma4_e4b_myanmar/tokenizer.json`](dist/gemma4_e4b_myanmar/tokenizer.json) | Drop-in `V = 262,144` (`-41.98%` MY tok) |
@@ -205,11 +205,11 @@ uv run pytest -q
 # Regenerate all 5 publication charts from verified results/ JSONs
 uv run --with matplotlib python scripts/generate_breakthrough_charts.py
 
-# Reproduce 135M CompHangul-65k scaling breakthrough (Colab T4, ~2h)
-python scripts/run_mymr_hangul_scaling.py 250 768 12 --suite v5_65k
+# Reproduce 135M CompSyl-65k scaling breakthrough (Colab T4, ~2h)
+python scripts/run_myansyl_scaling.py 250 768 12 --suite v5_65k
 
-# Reproduce 160M Bilingual EN+MY SuperCompHangul-96k proof (Colab T4, ~4.5h)
-python scripts/run_bilingual_supercomphangul.py 195 55 98304 768 12
+# Reproduce 160M Bilingual EN+MY SuperCompSyl-96k proof (Colab T4, ~4.5h)
+python scripts/run_bilingual_supercompsyl.py 195 55 98304 768 12
 
 # Reproduce Zero-Resize Gemma-4-E4B-Myanmar surgery & transplant (Colab T4, ~2.5h)
 python scripts/train_gemma4_myanmar.py 140 320 6127 1200

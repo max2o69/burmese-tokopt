@@ -4,11 +4,11 @@ Example usage::
 
     import burmese_tokopt as btok
 
-    # 1) Train a lossless Mymr-Jamo ("Burmese Hangul") tokenizer (<1.00x English parity!)
-    tok = btok.train_mymr_jamo_tokenizer(texts, vocab_size=98304, mode="bilingual_freespace")
+    # 1) Train a 100% lossless MyanSyl 7-slot syllable tokenizer (<1.00x English parity!)
+    tok = btok.train_myansyl_tokenizer(texts, vocab_size=98304, mode="bilingual_freespace")
 
-    # 2) Drop-in Compile-Away CompHangul embedding (exact step_cache VJP + 0.00% inference overhead!)
-    embed = btok.CompHangulEmbedding.from_tokenizer(tok, d_model=768)
+    # 2) Drop-in Compile-Away CompSyl embedding (exact step_cache VJP + 0.00% inference overhead!)
+    embed = btok.CompSylEmbedding.from_tokenizer(tok, d_model=768)
     with embed.step_cache():
         for micro_x, micro_y in grad_accum_batches:
             w = embed.compute_weight_matrix()  # Cached across micro-batches!
@@ -24,24 +24,24 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from burmese_tokopt.featural_hangul import (
+from burmese_tokopt.compsyl import (
     ControlledArmTokenizer,
-    create_compositional_hangul_embedding,
+    create_compsyl_embedding,
     train_arm_tokenizer,
 )
-from burmese_tokopt.mymr_jamo import jamo_decode, jamo_encode
+from burmese_tokopt.myansyl import myansyl_decode, myansyl_encode
 
 if TYPE_CHECKING:
     from burmese_tokopt.gemma4_surgery import Gemma4SurgeryResult
 
-MymrJamoMode = Literal[
+MyanSylMode = Literal[
     "bilingual_freespace",
     "monolingual_sov",
     "morpheme_safe",
     "syllable_precomposed",
 ]
 
-_MODE_TO_ARM: dict[MymrJamoMode, str] = {
+_MODE_TO_ARM: dict[MyanSylMode, str] = {
     "bilingual_freespace": "E3_biling_supercomphangul_96k",
     "monolingual_sov": "D3_comp_hangul_65k",
     "morpheme_safe": "C4_morpheme_jamo",
@@ -49,24 +49,24 @@ _MODE_TO_ARM: dict[MymrJamoMode, str] = {
 }
 
 
-def train_mymr_jamo_tokenizer(
+def train_myansyl_tokenizer(
     corpus: Iterable[str],
     *,
     vocab_size: int = 98_304,
-    mode: MymrJamoMode = "bilingual_freespace",
+    mode: MyanSylMode = "bilingual_freespace",
     min_frequency: int = 2,
 ) -> ControlledArmTokenizer:
-    """Train a 100.000% lossless ``Mymr-Jamo`` ("Burmese Hangul") tokenizer.
+    """Train a 100.000% lossless ``MyanSyl`` 7-slot Myanmar phonemic syllable tokenizer.
 
     Modes:
-      - ``"bilingual_freespace"`` (recommended default): Single-stage Free-Space ``Mymr-Jamo``
+      - ``"bilingual_freespace"`` (recommended default): Single-stage Free-Space ``MyanSyl``
         BPE for shared multilingual ``EN + MY`` vocabularies — reaches ``0.954x`` self-EN
         (``0.989x`` Gemma-4 EN) at ``V = 98,304`` with zero English regression.
-      - ``"monolingual_sov"``: Burmese SOV postpositional trailing-space ``Mymr-Jamo`` BPE —
+      - ``"monolingual_sov"``: Burmese SOV postpositional trailing-space ``MyanSyl`` BPE —
         reaches ``1.012x`` EN at ``V = 65,536`` and ``0.957x`` EN at ``V = 98,304``.
       - ``"morpheme_safe"``: Blocks BPE merges across ~60 closed-class Burmese classifiers
         and grammatical particles.
-      - ``"syllable_precomposed"``: 1-syllable atomic precomposed Burmese Hangul blocks.
+      - ``"syllable_precomposed"``: 1-syllable atomic precomposed Myanmar syllable blocks.
     """
     if mode not in _MODE_TO_ARM:
         raise ValueError(f"Unknown mode={mode!r}. Choose one of {tuple(_MODE_TO_ARM)}.")
@@ -78,17 +78,17 @@ def train_mymr_jamo_tokenizer(
     )
 
 
-def load_mymr_jamo_tokenizer(in_dir: str | Path) -> ControlledArmTokenizer:
-    """Load a saved ``Mymr-Jamo`` tokenizer directory (``tokenizer.json`` + ``arm_meta.json``)."""
+def load_myansyl_tokenizer(in_dir: str | Path) -> ControlledArmTokenizer:
+    """Load a saved ``MyanSyl`` tokenizer directory (``tokenizer.json`` + ``arm_meta.json``)."""
     return ControlledArmTokenizer.load(Path(in_dir))
 
 
-class CompHangulEmbedding:
-    """Namespace factory for PyTorch Compile-Away ``CompHangul`` embeddings (0.00% runtime overhead).
+class CompSylEmbedding:
+    """Namespace factory for PyTorch Compile-Away ``CompSyl`` embeddings (0.00% runtime overhead).
 
     Usage::
 
-        embed = CompHangulEmbedding.from_tokenizer(tok, d_model=768, max_syllables=12)
+        embed = CompSylEmbedding.from_tokenizer(tok, d_model=768, max_syllables=12)
         with embed.step_cache():
             ...  # Exact chain-rule VJP across grad_accum micro-batches!
         flat_nn_emb = embed.compile_to_flat_embedding()  # max_err = 0.00e+00
@@ -102,8 +102,8 @@ class CompHangulEmbedding:
         max_syllables: int = 12,
         init_std: float = 0.02,
     ) -> Any:
-        """Build a PyTorch ``CompositionalHangulWordEmbedding`` from a ``Mymr-Jamo`` tokenizer."""
-        return create_compositional_hangul_embedding(
+        """Build a PyTorch ``CompSyl`` compositional syllable embedding from a ``MyanSyl`` tokenizer."""
+        return create_compsyl_embedding(
             tokenizer,
             embed_dim=d_model,
             max_syllables=max_syllables,
@@ -144,12 +144,12 @@ def apply_gemma4_zero_resize_surgery(
 
 
 __all__ = [
-    "CompHangulEmbedding",
+    "CompSylEmbedding",
     "ControlledArmTokenizer",
-    "MymrJamoMode",
+    "MyanSylMode",
     "apply_gemma4_zero_resize_surgery",
-    "jamo_decode",
-    "jamo_encode",
-    "load_mymr_jamo_tokenizer",
-    "train_mymr_jamo_tokenizer",
+    "load_myansyl_tokenizer",
+    "myansyl_decode",
+    "myansyl_encode",
+    "train_myansyl_tokenizer",
 ]

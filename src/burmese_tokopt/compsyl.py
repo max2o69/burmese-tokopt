@@ -1,27 +1,9 @@
-"""Controlled Scaling-Law Tokenizers & Compile-Away Featural Hangul Embeddings (Mymr-Jamo).
+"""CompSyl: Controlled Scaling-Law Tokenizers & Compile-Away Compositional Syllable Embeddings.
 
-Supports BOTH the original ``v4`` 4-arm suite (``B1..B4``) AND the ``v4.1`` Pareto suite
-(``C1..C4``, identical ``V = 4,096``, standalone ``" "`` phrase-space token, zero UTF-8
-byte corruption, 100.000% bit-exact lossless round-trip):
-
-- ``B1_utf8_bpe`` / ``C1_utf8_bpe``: Standard ByteLevel BPE on raw NFC UTF-8 (Qwen3.5 regex).
-- ``B2_syl_flat``: Orthographic syllable-bounded ByteLevel BPE (raw UTF-8 fallback).
-- ``B3_jamo_flat`` / ``B4_mymr_hangul``: Unbounded ``Mymr-Jamo`` phonemic BPE.
-- ``C2_syl_jamo_flat`` (**True Precomposed Burmese Hangul**):
-  1-syllable atomic ``Mymr-Jamo`` blocks (~3,400 complete syllables covering >99.9% of
-  Burmese text with zero intermediate UTF-8 tree waste!) + phonemic ``Mymr-Jamo`` OOV tail
-  + standalone ``" "`` space token (eliminating the ~1,200-slot leading-space duplication tax).
-- ``C3_syl_jamo_feat``: ``C2`` + **Bug-Fixed 1-Syllable Compile-Away Featural Hangul Embedding**::
-
-      E(u) = MLP_Jamo(onset, asp, medial, vowel, coda, tone, stack) + E_lex[u]
-
-  Removes the ``F.rms_norm * feat_scale`` hypersphere lock and ``5x`` weight-decay penalty,
-  initializing ``RMS(MLP_Jamo) = RMS(E_lex) = init_std / sqrt(2)`` (exact combined RMS ``0.02``)
-  with unconstrained per-token norms and ``compile_to_flat_embedding()`` (``0.00e+00`` overhead!).
-- ``C4_morpheme_jamo`` (**High-Speed Morpheme-Safe Burmese Hangul**):
-  Whole-syllable ``Mymr-Jamo`` merges strictly blocked from crossing ``" "`` OR ~60 closed-class
-  Burmese grammatical particles & numeral classifiers — zero mid-syllable tearing, zero
-  corrupt UTF-8 bytes, and clean atomic classifiers at high ``B/tok`` throughput!
+Implements ``MyanSyl`` lossless 7-slot Myanmar syllable tokenization and hierarchical 2-level
+``CompSyl`` embeddings (``E_syl + 7-slot phonemic features + order-aware gates + phrase flags + E_lex``)
+with sparse Burmese-only indexing, exact chain-rule ``step_cache()`` VJP, and ``0.00%``-overhead
+compile-away deployment to a plain ``nn.Embedding(V, d)``.
 """
 
 from __future__ import annotations
@@ -37,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from burmese_tokopt.mymr_jamo import (
+from burmese_tokopt.myansyl import (
     _ESC_CHAR,
     _JAMO_DEC,
     SLOT_SIZES,
@@ -875,3 +857,7 @@ def create_compositional_hangul_embedding(
             return flat
 
     return CompositionalHangulWordEmbedding()
+
+
+# Clean public CompSyl alias
+create_compsyl_embedding = create_compositional_hangul_embedding

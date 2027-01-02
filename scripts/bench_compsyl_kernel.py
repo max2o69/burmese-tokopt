@@ -29,7 +29,7 @@ from torch import nn
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from burmese_tokopt.featural_hangul import (
+from burmese_tokopt.compsyl import (
     create_compositional_hangul_embedding,
     train_arm_tokenizer,
 )
@@ -93,7 +93,7 @@ def _make_synthetic_bilingual_emb(
     word_flags[:n_my] = (torch.rand((n_my, 4), generator=g) < 0.25).float()
 
     syl_jamo_slots = torch.zeros((n_syls, 7), dtype=torch.long)
-    from burmese_tokopt.mymr_jamo import SLOT_SIZES
+    from burmese_tokopt.myansyl import SLOT_SIZES
 
     for col, key in enumerate(("onset", "aspirate", "medial", "vowel", "coda", "tone", "stack")):
         syl_jamo_slots[1:, col] = torch.randint(1, SLOT_SIZES[key], (n_syls - 1,), generator=g)

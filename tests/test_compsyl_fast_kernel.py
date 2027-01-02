@@ -1,11 +1,11 @@
-"""Exact forward, backward, step_cache VJP, and active-subset equivalence tests for CompHangul."""
+"""Exact forward, backward, step_cache VJP, and active-subset equivalence tests for CompSyl."""
 
 from __future__ import annotations
 
 import pytest
 
-from burmese_tokopt.featural_hangul import (
-    create_compositional_hangul_embedding,
+from burmese_tokopt.compsyl import (
+    create_compsyl_embedding,
     train_arm_tokenizer,
 )
 
@@ -54,7 +54,7 @@ def test_sparse_compose_and_active_forward_exact_parity() -> None:
 
     tok = _make_bilingual_tok()
     torch.manual_seed(7)
-    emb = create_compositional_hangul_embedding(tok, embed_dim=64, max_syllables=8)
+    emb = create_compsyl_embedding(tok, embed_dim=64, max_syllables=8)
     assert emb.n_my > 0
     assert emb.n_my < emb.vocab_size
 
@@ -90,7 +90,7 @@ def test_step_cache_vjp_matches_uncached_grad_accum_bit_exactly() -> None:
 
     tok = _make_bilingual_tok()
     torch.manual_seed(123)
-    emb = create_compositional_hangul_embedding(tok, embed_dim=64, max_syllables=8)
+    emb = create_compsyl_embedding(tok, embed_dim=64, max_syllables=8)
     v_size = emb.vocab_size
 
     # Simulate grad_acc = 4 micro-batches with tied input embed + lm_head + GradScaler scale=1024!
@@ -145,7 +145,7 @@ def test_step_cache_cleans_up_on_exception() -> None:
     pytest.importorskip("torch")
 
     tok = _make_bilingual_tok()
-    emb = create_compositional_hangul_embedding(tok, embed_dim=32, max_syllables=8)
+    emb = create_compsyl_embedding(tok, embed_dim=32, max_syllables=8)
     with pytest.raises(RuntimeError, match="boom"), emb.step_cache():
         assert emb._step_cached_w is not None
         raise RuntimeError("boom")

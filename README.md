@@ -6,9 +6,9 @@
 Open-source Burmese LLM tokenization research & toolkit solving the **2.4×–11.7× Burmese token tax** down to **`0.96×` English parity** with **`0.00%` inference overhead**.
 
 > **NEW — Read the Full Scale-Verified Breakthrough Report: [`BREAKTHROUGH_REPORT.md`](BREAKTHROUGH_REPORT.md)**
-> - **`Mymr-Jamo` ("Burmese Hangul")**: `100.0000%` lossless (`0/17,813` docs), **`1.012×` EN at `65k`**, **`0.957×` EN at `96k`**, and **`0.954×` self-EN (`0.989×` Gemma-4 EN) inside ONE shared bilingual `EN + MY` `96k` vocab**!
-> - **Monolingual `135M CompHangul-65k` (`0.00e+00` overhead)**: **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat), **`1.2556` Rare-Tail BPB**, **`91.67%` `BLiMP-MY-240`** (`+11.67pp` vs UTF-8 BPE, `+26.7pp` on classifiers) — matching Google's `8B` `Gemma-4-E4B-it` with `60×` fewer params and `2.37×` fewer tokens!
-> - **Bilingual `160M SuperCompHangul-96k` (`EN + MY`, `0.954×` self-EN, `0.00e+00` overhead)**: **`0.6096` FLORES-200 MY BPB** (`-0.0407` vs UTF-8 BPE), **`1.7775` FLORES-200 EN BPB (`-0.0008` BETTER than UTF-8 BPE — zero English degradation!)**, **`86.25%` `BLiMP-MY-240`** (`+8.75pp`), **`64.58%` `BLiMP-EN-240`** (`+4.58pp`), **`-0.1259 BPB` matched rare-tail rescue**, and **`> 2.0×` data efficiency** (`E3 @ 130.6 MB` beats `E1 @ 250 MB`!).
+> - **`MyanSyl` (Lossless 7-Slot Myanmar Phonemic Syllable Encoding)**: `100.0000%` lossless (`0/17,813` docs), **`1.012×` EN at `65k`**, **`0.957×` EN at `96k`**, and **`0.954×` self-EN (`0.989×` Gemma-4 EN) inside ONE shared bilingual `EN + MY` `96k` vocab**!
+> - **Monolingual `135M CompSyl-65k` (`0.00e+00` overhead)**: **`0.5697` FLORES-200 MY BPB** (`-0.0446` vs flat), **`1.2556` Rare-Tail BPB**, **`91.67%` `BLiMP-MY-240`** (`+11.67pp` vs UTF-8 BPE, `+26.7pp` on classifiers) — matching Google's `8B` `Gemma-4-E4B-it` with `60×` fewer params and `2.37×` fewer tokens!
+> - **Bilingual `160M SuperCompSyl-96k` (`EN + MY`, `0.954×` self-EN, `0.00e+00` overhead)**: **`0.6096` FLORES-200 MY BPB** (`-0.0407` vs UTF-8 BPE), **`1.7775` FLORES-200 EN BPB (`-0.0008` BETTER than UTF-8 BPE — zero English degradation!)**, **`86.25%` `BLiMP-MY-240`** (`+8.75pp`), **`64.58%` `BLiMP-EN-240`** (`+4.58pp`), **`-0.1259 BPB` matched rare-tail rescue**, and **`> 2.0×` data efficiency** (`E3 @ 130.6 MB` beats `E1 @ 250 MB`!).
 > - **Zero-Resize `Gemma-4-E4B-Myanmar` (`V = 262,144`, `0` Extra Params)**: `-41.98%` FLORES MY tokens (`1.402×` EN), `0/488` EN regressions, `-0.0824` better MY BPB, `±0.00pp` EN Belebele drop.
 > - **Natural Spoken Burmese ("Soul" Phase `v10 → v11` Reference-KL DPO):**
 >   - **Spoken-Boosted Zero-Resize Gemma-4 (`+6.1k`)** cures the `-20%` literary packing drop (`3.70 → 4.50 ch/tok`) and **beats English (`0.942×` EN)** on unseen spoken Yangon chat with `0` extra params!
@@ -17,7 +17,7 @@ Open-source Burmese LLM tokenization research & toolkit solving the **2.4×–11
 
 ![The 2026 Frontier Burmese Token Tax & Breaking 1.00x English Parity](results/charts/frontier_burmese_token_tax.png)
 
-![160M Bilingual EN+MY SuperCompHangul-96k Breakthrough](results/charts/bilingual_supercomphangul_96k.png)
+![160M Bilingual EN+MY SuperCompSyl-96k Breakthrough](results/charts/bilingual_supercompsyl_96k.png)
 
 ![v10 Burmese Soul Phase: BLiMP-Spoken-120, Unseen Yangon Chat, and Spoken-Boosted Zero-Resize Gemma-4](results/charts/burmese_soul_breakthrough.png)
 
@@ -25,18 +25,18 @@ Open-source Burmese LLM tokenization research & toolkit solving the **2.4×–11
 
 ## 3-Line Drop-In for Frontier Labs & Myanmar Devs (`v0.3.0`)
 
-- **1-Page Tokenizer/Pretraining Spec (Rust / `tiktoken` / `SentencePiece` / PyTorch):** [`docs/MYMR_JAMO_SPEC.md`](docs/MYMR_JAMO_SPEC.md)
+- **1-Page Tokenizer/Pretraining Spec (Rust / `tiktoken` / `SentencePiece` / PyTorch):** [`docs/MYANSYL_SPEC.md`](docs/MYANSYL_SPEC.md)
 - **Launch Post & Share Kit (X Thread / Show HN):** [`LAUNCH_POST.md`](LAUNCH_POST.md)
-- **HuggingFace Release Packager (`BLiMP-MY-240` + `BLiMP-MY-Spoken-60` + Zero-Resize Gemma-4 Tokenizer):** `uv run python scripts/publish_hf_bundle.py`
+- **HuggingFace Release Packager (`BLiMP-MY-240` + `BLiMP-MY-Spoken-120` + `Myanmar-Soul-DPO-260` + Zero-Resize Gemma-4 Tokenizer):** `uv run python scripts/publish_hf_bundle.py`
 
 ```python
 import burmese_tokopt as btok
 
-# 1. Train 100% lossless Mymr-Jamo ("Burmese Hangul") tokenizer (0.954x self-EN in shared 96k vocab!)
-tok = btok.train_mymr_jamo_tokenizer(docs, vocab_size=98304, mode="bilingual_freespace")
+# 1. Train 100% lossless MyanSyl 7-slot syllable tokenizer (0.954x self-EN in shared 96k vocab!)
+tok = btok.train_myansyl_tokenizer(docs, vocab_size=98304, mode="bilingual_freespace")
 
-# 2. Drop-in CompHangul embedding: exact chain-rule step_cache() VJP (+10.4% E2E, +6.6% at 262k!)
-emb = btok.CompHangulEmbedding.from_tokenizer(tok, d_model=768, max_syllables=12)
+# 2. Drop-in CompSyl embedding: exact chain-rule step_cache() VJP (+10.4% E2E, +6.6% at 262k!)
+emb = btok.CompSylEmbedding.from_tokenizer(tok, d_model=768, max_syllables=12)
 with emb.step_cache():
     for x, y in grad_accum_batches:
         w = emb.compute_weight_matrix()  # Cached across all micro-batches -> 56.4x faster overhead!
@@ -55,8 +55,8 @@ flat_embedding = emb.compile_to_flat_embedding()
 | **Full E2E `160M` 12L LM (`fp16`)** | `2.761 s/st` (`5.40 GB`) | `8.493 s/st` (`3.08×`, `9.38 GB`) | **`3.049 s/st` (`1.104×`, `5.75 GB`)** | **`2.79×` faster E2E**, **`-3.63 GB` VRAM**, **`0.00%` inference cost** |
 
 ```bash
-# Try Burmese Hangul 7-slot decomposition in your terminal right now:
-uv run btok hangul-demo "ငါ့ဖုန်း ဘယ်နားမှာ ထားမိမှန်း မသိတော့ဘူး"
+# Try MyanSyl 7-slot Myanmar syllable decomposition in your terminal right now:
+uv run btok myansyl-demo "ငါ့ဖုန်း ဘယ်နားမှာ ထားမိမှန်း မသိတော့ဘူး"
 ```
 
 ---

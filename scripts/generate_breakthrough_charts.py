@@ -3,9 +3,9 @@
 Reads verified JSON benchmark outputs from ``results/`` and writes crisp 300-DPI PNG
 figures into ``results/charts/``:
   1. ``frontier_burmese_token_tax.png``
-  2. ``comphangul_scaling_breakthrough.png``
+  2. ``compsyl_scaling_breakthrough.png``
   3. ``gemma4_e4b_myanmar_before_after.png``
-  4. ``bilingual_supercomphangul_96k.png``
+  4. ``bilingual_supercompsyl_96k.png``
   5. ``spoken_vs_literary_token_tax.png``
   6. ``burmese_soul_breakthrough.png``
 
@@ -76,9 +76,9 @@ def make_frontier_tax_chart(g4_eval: dict[str, Any] | None) -> Path:
         ("Google Gemma 3 & Gemma 4 (262k)", 2.416, 114678, "#94A3B8"),
         ("Gemma-4-E4B-Myanmar (Zero-Resize +6.1k)", g4_my_ratio, g4_my_toks, "#38BDF8"),
         ("Google Gemma-4 Chinese (ref)", 1.103, 52360, "#64748B"),
-        ("Ours: Mymr-Jamo SOV 65k (Monolingual)", 1.012, 48060, "#10B981"),
-        ("Ours: Bilingual EN+MY Free-Space 96k (0.954x self-EN!)", 0.989, 46940, "#06B6D4"),
-        ("Ours: Mymr-Jamo SOV 96k (Monolingual)", 0.957, 45409, "#22C55E"),
+        ("Ours: MyanSyl SOV 65k (Monolingual)", 1.012, 48060, "#10B981"),
+        ("Ours: Bilingual EN+MY MyanSyl 96k (0.954x self-EN!)", 0.989, 46940, "#06B6D4"),
+        ("Ours: MyanSyl SOV 96k (Monolingual)", 0.957, 45409, "#22C55E"),
     ]
 
     labels = [e[0] for e in entries][::-1]
@@ -118,7 +118,7 @@ def make_frontier_tax_chart(g4_eval: dict[str, Any] | None) -> Path:
     fig.text(
         0.01,
         0.01,
-        "Exact FLORES-200 parallel passages (488 MY vs 488 EN). 0/488 round-trip errors on Mymr-Jamo & Gemma-4-E4B-Myanmar.",
+        "Exact FLORES-200 parallel passages (488 MY vs 488 EN). 0/488 round-trip errors on MyanSyl & Gemma-4-E4B-Myanmar.",
         fontsize=8.2,
         color="#94A3B8",
     )
@@ -129,13 +129,13 @@ def make_frontier_tax_chart(g4_eval: dict[str, Any] | None) -> Path:
     return out
 
 
-def make_comphangul_scaling_chart(v5_65m: dict[str, Any] | None, v5_135m: dict[str, Any] | None) -> Path:
+def make_compsyl_scaling_chart(v5_65m: dict[str, Any] | None, v5_135m: dict[str, Any] | None) -> Path:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.6), dpi=300)
 
     arm_meta = [
         ("D1_utf8_65k", "D1: UTF-8 BPE 65k (1.09x EN)", "#EF4444", "o"),
-        ("D2_jamo_flat_65k", "D2: Mymr-Jamo 65k Flat (1.02x EN)", "#F59E0B", "s"),
-        ("D3_comp_hangul_65k", "D3: CompHangul-65k (1.02x EN, 0% overhead)", "#22C55E", "^"),
+        ("D2_jamo_flat_65k", "D2: MyanSyl 65k Flat (1.02x EN)", "#F59E0B", "s"),
+        ("D3_comp_hangul_65k", "D3: CompSyl-65k (1.02x EN, 0% overhead)", "#22C55E", "^"),
     ]
 
     # Left panel: FLORES-200 BPB vs MB UTF-8 (both 65M dashed + 135M solid!)
@@ -221,7 +221,7 @@ def make_comphangul_scaling_chart(v5_65m: dict[str, Any] | None, v5_135m: dict[s
     ax2.spines["right"].set_visible(False)
 
     plt.tight_layout()
-    out = CHARTS_DIR / "comphangul_scaling_breakthrough.png"
+    out = CHARTS_DIR / "compsyl_scaling_breakthrough.png"
     fig.savefig(out, dpi=300)
     plt.close(fig)
     return out
@@ -348,8 +348,8 @@ def make_bilingual_96k_chart(v7: dict[str, Any]) -> Path:
 
     arm_meta = [
         ("E1_biling_utf8_96k", "E1: Bilingual UTF-8 96k (1.045x self-EN)", "#EF4444", "o"),
-        ("E2_biling_freejamo_flat_96k", "E2: Free-Space Jamo Flat 96k (0.954x)", "#F59E0B", "s"),
-        ("E3_biling_supercomphangul_96k", "E3: SuperCompHangul-96k (0.954x, 0% overhead)", "#22C55E", "^"),
+        ("E2_biling_freejamo_flat_96k", "E2: MyanSyl Flat 96k (0.954x)", "#F59E0B", "s"),
+        ("E3_biling_supercomphangul_96k", "E3: SuperCompSyl-96k (0.954x, 0% overhead)", "#22C55E", "^"),
     ]
 
     # Panel 1: FLORES-200 MY BPB vs Bilingual Data Budget
@@ -452,8 +452,8 @@ def make_bilingual_96k_chart(v7: dict[str, Any]) -> Path:
     v_e3 = [float(e3_s["head_bpb"]), float(e3_s["mid_bpb"]), float(e3_s["tail_bpb"])]
     x3 = np.arange(len(buckets))
     w3 = 0.34
-    b_e2 = ax3.bar(x3 - w3 / 2, v_e2, width=w3, color="#F59E0B", label="E2: Free-Space Flat (0.954x)")
-    b_e3 = ax3.bar(x3 + w3 / 2, v_e3, width=w3, color="#22C55E", label="E3: SuperCompHangul (0.954x)")
+    b_e2 = ax3.bar(x3 - w3 / 2, v_e2, width=w3, color="#F59E0B", label="E2: MyanSyl Flat (0.954x)")
+    b_e3 = ax3.bar(x3 + w3 / 2, v_e3, width=w3, color="#22C55E", label="E3: SuperCompSyl (0.954x)")
     for b, v in zip(b_e2, v_e2, strict=True):
         ax3.text(b.get_x() + b.get_width() / 2, v + 0.02, f"{v:.3f}", ha="center", va="bottom", fontsize=8.3)
     for b, v2, v3 in zip(b_e3, v_e2, v_e3, strict=True):
@@ -478,7 +478,7 @@ def make_bilingual_96k_chart(v7: dict[str, Any]) -> Path:
     ax3.spines["right"].set_visible(False)
 
     plt.tight_layout(w_pad=2.0)
-    out = CHARTS_DIR / "bilingual_supercomphangul_96k.png"
+    out = CHARTS_DIR / "bilingual_supercompsyl_96k.png"
     fig.savefig(out, dpi=300)
     plt.close(fig)
     return out
@@ -731,7 +731,7 @@ def main() -> None:
     p1 = make_frontier_tax_chart(g4_eval)
     print(f"Generated {p1}")
     if v5_65m or v5_135m:
-        p2 = make_comphangul_scaling_chart(v5_65m, v5_135m)
+        p2 = make_compsyl_scaling_chart(v5_65m, v5_135m)
         print(f"Generated {p2}")
     if g4_eval:
         p3 = make_gemma4_before_after_chart(g4_eval)

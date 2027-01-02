@@ -460,7 +460,7 @@ def main() -> None:
     from transformers import AutoModelForImageTextToText, AutoTokenizer, BitsAndBytesConfig
 
     from burmese_tokopt.corpus_cleaner import clean_burmese_corpus
-    from burmese_tokopt.gemma4_comphangul import (
+    from burmese_tokopt.gemma4_compsyl import (
         Gemma4PartitionIndexCache,
         align_gemma4_spans,
         apply_logit_softcap,

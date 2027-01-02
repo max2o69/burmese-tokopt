@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from burmese_tokopt.featural_hangul import (
+from burmese_tokopt.compsyl import (
     ControlledArmTokenizer,
     build_vocab_featural_table,
     train_arm_tokenizer,
@@ -67,7 +67,7 @@ def test_all_four_arms_100pct_lossless_and_matched_vocab(tmp_path: Path) -> None
 def test_featural_hangul_embedding_compile_away_exact_with_torch() -> None:
     torch = pytest.importorskip("torch")
     pytest.importorskip("tokenizers")
-    from burmese_tokopt.featural_hangul import create_featural_hangul_embedding
+    from burmese_tokopt.compsyl import create_featural_hangul_embedding
 
     corpus = [
         "မြန်မာနိုင်ငံ ကျ ချ လွတ် လွှတ် နိုး နှိုး မြန်မာ့ လူ့ ကျောင်း ကမ္ဘာ ဗုဒ္ဓ။",
