@@ -67,6 +67,18 @@ def _ensure_installed() -> Path:
         ],
         check=True,
     )
+    # If targeting brand-new gemma4_unified (e.g. google/gemma-4-12B-it), ensure transformers supports it
+    chk = subprocess.run(
+        [sys.executable, "-c", "import transformers; assert hasattr(transformers, 'Gemma4UnifiedForConditionalGeneration')"],
+        check=False,
+        capture_output=True,
+    )
+    if chk.returncode != 0 and "12B" in " ".join(sys.argv):
+        print("Installing latest transformers from git for Gemma4UnifiedForConditionalGeneration...", flush=True)
+        subprocess.run(
+            [sys.executable, "-m", "pip", "install", "-q", "-U", "git+https://github.com/huggingface/transformers.git"],
+            check=True,
+        )
     for p in (str(repo_dir / "src"), str(repo_dir / "scripts")):
         if p not in sys.path:
             sys.path.insert(0, p)
@@ -213,7 +225,10 @@ def main() -> None:
         bnb_4bit_compute_dtype=compute_dtype,
     )
     g_tok = AutoTokenizer.from_pretrained(model_id)
-    g_model = AutoModelForImageTextToText.from_pretrained(
+    loader_cls: Any = AutoModelForImageTextToText
+    if "12B" in model_id and hasattr(transformers, "Gemma4UnifiedForConditionalGeneration"):
+        loader_cls = transformers.Gemma4UnifiedForConditionalGeneration
+    g_model = loader_cls.from_pretrained(
         model_id,
         quantization_config=bnb_cfg,
         device_map="cuda:0",
