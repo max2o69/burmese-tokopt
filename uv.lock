@@ -59,7 +59,7 @@ wheels = [
 
 [[package]]
 name = "burmese-tokopt"
-version = "0.1.0"
+version = "0.3.0"
 source = { editable = "." }
 dependencies = [
     { name = "myanmartools" },
@@ -74,12 +74,18 @@ dependencies = [
 dev = [
     { name = "pytest" },
     { name = "ruff" },
+    { name = "tokenizers" },
 ]
 hf = [
     { name = "huggingface-hub" },
     { name = "tokenizers" },
     { name = "transformers", version = "5.20.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "transformers", version = "5.27.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+]
+train = [
+    { name = "tokenizers" },
+    { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+    { name = "torch", version = "2.16.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
 ]
 translate = [
     { name = "sentencepiece" },
@@ -100,14 +106,17 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8.0" },
     { name = "sentencepiece", marker = "extra == 'translate'", specifier = ">=0.2.0" },
     { name = "tiktoken", specifier = ">=0.8.0" },
+    { name = "tokenizers", marker = "extra == 'dev'", specifier = ">=0.21.0" },
     { name = "tokenizers", marker = "extra == 'hf'", specifier = ">=0.21.0" },
+    { name = "tokenizers", marker = "extra == 'train'", specifier = ">=0.21.0" },
     { name = "tokenizers", marker = "extra == 'translate'", specifier = ">=0.21.0" },
+    { name = "torch", marker = "extra == 'train'", specifier = ">=2.5.0" },
     { name = "torch", marker = "extra == 'translate'", specifier = ">=2.5.0" },
     { name = "transformers", marker = "extra == 'hf'", specifier = ">=4.48.0" },
     { name = "transformers", marker = "extra == 'translate'", specifier = ">=4.48.0" },
     { name = "typer", specifier = ">=0.15.0" },
 ]
-provides-extras = ["hf", "translate", "dev"]
+provides-extras = ["hf", "train", "translate", "dev"]
 
 [[package]]
 name = "certifi"

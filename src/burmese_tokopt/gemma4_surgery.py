@@ -3,7 +3,7 @@
 Exploits two architectural gifts in ``google/gemma-4-E2B-it`` / ``E4B-it`` (``V = 262,144``):
   1. **Native Unicode BPE (``▁`` space marker):** Zero ByteLevel UTF-8 ``0xE1 0x80`` corruption!
   2. **``6,127`` Safe Unused Pre-Allocated Slots (``<unused100>..<unused6226>``):**
-     Allows injecting up to ``6,127`` Burmese Hangul syllables & high-frequency Burmese words
+     Allows injecting up to ``6,127`` MyanSyl syllables & high-frequency Burmese words
      with **ZERO embedding/PLE resize (``V = 262,144`` unchanged, 0 extra params, 100% drop-in
      compatible with vanilla Gemma 4 runtimes!)** — OR extending cleanly beyond ``262,144``
      (``+16k / +32k / +48k``) all the way to **`~1.00x` English token parity**!
@@ -14,7 +14,7 @@ Guarantees:
     Chinese, Korean, vision/audio control tokens, and chat templates stay bit-exact identical.
   - **100.000% Reachability & Exact Teacher Tree:** Every new Burmese token is formed strictly
     by merging adjacent tokens emitted by Vanilla Gemma 4, giving an exact decomposition into
-    Vanilla Gemma 4 subwords for exact **PLE (``embed_tokens_per_layer``)** + **``CompHangul``**
+    Vanilla Gemma 4 subwords for exact **PLE (``embed_tokens_per_layer``)** + **``CompSyl``**
     compositional initialization!
   - **100.000% Lossless Round-Trip:** ``decode(encode(s)) == s`` for all NFC Myanmar Unicode.
 """
@@ -29,8 +29,6 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
-
-from tokenizers import Tokenizer
 
 # Match optional leading space + contiguous Burmese letter run + optional clause punctuation (။/၊)
 # Excludes Myanmar digits U+1040..U+1049 (၀..၉) so digits remain 100% atomic for native math!
@@ -109,6 +107,8 @@ def extend_gemma4_tokenizer_burmese(
     cross-space Burmese phrase merges (2-stage SuperBPE: e.g. ``+4800 + 1327 = 6,127`` zero-resize
     achieving ``1.387x`` EN / ``-42.6%`` tokens with ``V = 262,144`` unchanged!).
     """
+    from tokenizers import Tokenizer
+
     docs_list = list(burmese_docs)
     base_cfg = json.loads(base_tokenizer_json)
     base_tok = Tokenizer.from_str(base_tokenizer_json)

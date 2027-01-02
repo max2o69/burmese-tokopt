@@ -17,6 +17,7 @@ def test_top_level_myansyl_and_tokenizer_dropin(tmp_path: Path) -> None:
     nfc = unicodedata.normalize("NFC", sample)
     assert btok.myansyl_decode(btok.myansyl_encode(nfc)) == nfc
 
+    pytest.importorskip("tokenizers")
     corpus = [
         sample,
         "ငါ့ဖုန်း ဘယ်နားမှာ ထားမိမှန်း မသိတော့ဘူး",
@@ -44,6 +45,7 @@ def test_cli_myansyl_demo_and_train_myansyl_tok(tmp_path: Path) -> None:
     assert res.exit_code == 0, res.output
     assert "EXACT PASS" in res.output
 
+    pytest.importorskip("tokenizers")
     corpus_file = tmp_path / "mini.txt"
     corpus_file.write_text(
         "မြန်မာနိုင်ငံတော်ဗဟိုဘဏ်သည် ညွှန်ကြားချက်အသစ် ထုတ်ပြန်ခဲ့သည်။\n"

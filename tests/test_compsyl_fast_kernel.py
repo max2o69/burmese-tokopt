@@ -50,6 +50,7 @@ def _make_bilingual_tok():
 
 def test_sparse_compose_and_active_forward_exact_parity() -> None:
     torch = pytest.importorskip("torch")
+    pytest.importorskip("tokenizers")
     import torch.nn.functional as F
 
     tok = _make_bilingual_tok()
@@ -86,6 +87,7 @@ def test_sparse_compose_and_active_forward_exact_parity() -> None:
 
 def test_step_cache_vjp_matches_uncached_grad_accum_bit_exactly() -> None:
     torch = pytest.importorskip("torch")
+    pytest.importorskip("tokenizers")
     import torch.nn.functional as F
 
     tok = _make_bilingual_tok()
@@ -143,6 +145,7 @@ def test_step_cache_vjp_matches_uncached_grad_accum_bit_exactly() -> None:
 
 def test_step_cache_cleans_up_on_exception() -> None:
     pytest.importorskip("torch")
+    pytest.importorskip("tokenizers")
 
     tok = _make_bilingual_tok()
     emb = create_compsyl_embedding(tok, embed_dim=32, max_syllables=8)
